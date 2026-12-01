@@ -33,6 +33,7 @@ opencode --version   # opencode v2.4.3
 For Alpine / musl:
 
 ```bash
+apk add --no-cache libstdc++
 curl -fLO "https://github.com/red-code-cli/redcodecli/releases/download/v2.4.3/opencode-linux-arm64-musl.tar.gz"
 tar -xzf opencode-linux-arm64-musl.tar.gz -C "$HOME/.local/bin"
 ```

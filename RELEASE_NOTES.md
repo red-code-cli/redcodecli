@@ -6,7 +6,7 @@ Unofficial linux-arm64 build of **OpenCode v2.4.3**, compiled on GitHub Actions 
 ## Assets
 
 - `opencode-linux-arm64.tar.gz` — glibc build (Debian, Ubuntu, Android PRoot, most ARM64 Linux)
-- `opencode-linux-arm64-musl.tar.gz` — musl build (Alpine and musl-only systems)
+- `opencode-linux-arm64-musl.tar.gz` — musl build (Alpine; run `apk add libstdc++` first)
 - `SHA256SUMS` — checksums for both tarballs
 - `BUILD-INFO.txt` — source tag/commit, runner and build timestamp
 

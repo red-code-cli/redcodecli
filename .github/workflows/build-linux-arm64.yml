@@ -154,9 +154,10 @@ jobs:
       - name: Smoke test musl build on arm64 (QEMU)
         run: |
           set -euo pipefail
+          # Bun's musl build dynamically links libstdc++; Alpine base does not ship it.
           docker run --rm --platform linux/arm64 \
             -v "$GITHUB_WORKSPACE/out/musl/cli-linux-arm64-musl/bin:/b:ro" alpine:3.20 \
-            /b/opencode --version
+            sh -c 'set -e; apk add --no-cache libstdc++ >/dev/null; /b/opencode --version; /b/opencode --help > /dev/null; echo "musl: ok"'
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
