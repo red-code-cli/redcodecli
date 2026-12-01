@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Redcode runner — binary lives on the SD card, runs from a cached copy (SD card is noexec).
 #   bash redcode.sh            -> TUI
-#   bash redcode.sh serve      -> web UI at http://127.0.0.1:4096
+#   bash redcode.sh serve      -> web UI at http://127.0.0.1:4097 (4096 is the system service)
 #   bash redcode.sh run "hi"   -> one-shot prompt
 #   bash redcode.sh install    -> fetch/verify only, no launch
 set -euo pipefail
@@ -39,7 +39,7 @@ fi
 
 case "${1:-tui}" in
   install) echo "==> $("$BIN" --version)  ($BIN)"; exit 0 ;;
-  serve)   shift || true; exec "$BIN" serve --port "${PORT:-4096}" --hostname 127.0.0.1 "$@" ;;
+  serve)   shift || true; exec "$BIN" --standalone serve --port "${PORT:-4097}" --hostname 127.0.0.1 "$@" ;;
   run)     shift || true; exec "$BIN" --standalone run "$@" ;;
   tui|"")  exec "$BIN" --standalone ;;
   *)       exec "$BIN" "$@" ;;
