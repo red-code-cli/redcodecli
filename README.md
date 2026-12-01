@@ -65,9 +65,10 @@ OpenCode v2 is a full coding agent, not just a CLI:
 `.github/workflows/build-linux-arm64.yml`:
 
 1. reads `VERSION`, downloads the upstream source tarball for that exact tag
-2. applies `patches/redcode-prompt.patch` (system prompt branding only)
-3. `bun install` + fetches the models.dev catalog snapshot
-4. `packages/cli/script/build.ts` with `OPENCODE_TARGET=linux-arm64` and `linux-arm64-musl`
+2. applies `patches/redcode-prompt.patch` (system prompt branding only) and
+   `patches/build-*.patch` (build script only: multi-target build + network retries)
+3. `bun install` + fetches the models.dev catalog snapshot, both retried up to 3 times
+4. `packages/cli/script/build.ts` with `OPENCODE_TARGET=linux-arm64,linux-arm64-musl` (one invocation, both targets)
 5. checks every embedded ELF image is AArch64 (`NativeArch.verify` inside the build + `readelf` in CI)
 6. runs both binaries under **QEMU arm64** (`ubuntu:24.04` / `alpine:3.20`):
    `--version`, `--help`, and a real `opencode serve` HTTP request

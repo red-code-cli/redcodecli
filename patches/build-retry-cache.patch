@@ -1,0 +1,54 @@
+diff --git a/packages/cli/script/build.ts b/packages/cli/script/build.ts
+index d9f1df9c..7a542052 100755
+--- a/packages/cli/script/build.ts
++++ b/packages/cli/script/build.ts
+@@ -273,7 +273,7 @@ async function compileExecutable(item: (typeof allTargets)[number]) {
+   ]
+     .filter(Boolean)
+     .join("-")
+-  const cache = path.join(outdir, ".bun", release)
++  const cache = path.join(process.env.OPENCODE_COMPILE_CACHE ?? path.join(outdir, ".bun"), release)
+   const executable = path.join(cache, name, item.os === "win32" ? "bun.exe" : "bun")
+   if (await Bun.file(executable).exists()) return executable
+ 
+@@ -286,7 +286,7 @@ async function compileExecutable(item: (typeof allTargets)[number]) {
+   if (!sumsUrl) throw new Error(`Bun release ${release} does not include SHASUMS256.txt`)
+   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN
+   const headers = { Accept: "application/octet-stream", ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+-  const [response, sums] = await Promise.all([fetch(url, { headers }), fetch(sumsUrl, { headers })])
++  const [response, sums] = await Promise.all([fetchRetry(url, { headers }), fetchRetry(sumsUrl, { headers })])
+   if (!response.ok) throw new Error(`Failed to download ${name} from Bun release ${release}: ${response.status}`)
+   if (!sums.ok) throw new Error(`Failed to download Bun release ${release} checksums: ${sums.status}`)
+   const expected = (await sums.text())
+@@ -312,12 +312,30 @@ async function compileExecutable(item: (typeof allTargets)[number]) {
+   return executable
+ }
+ 
++async function fetchRetry(input: string, init?: RequestInit, attempts = 6): Promise<Response> {
++  let last: Error | undefined
++  for (let attempt = 1; attempt <= attempts; attempt++) {
++    try {
++      const response = await fetch(input, init)
++      if (response.ok) return response
++      // 403/429 are usually runner IP rate limits, retry them too.
++      if (response.status < 500 && response.status !== 403 && response.status !== 429) return response
++      last = new Error(`HTTP ${response.status} for ${input}`)
++      await response.body?.cancel()
++    } catch (error) {
++      last = error instanceof Error ? error : new Error(String(error))
++    }
++    if (attempt < attempts) await Bun.sleep(Math.min(1000 * 2 ** attempt, 15000))
++  }
++  throw last ?? new Error(`Request failed: ${input}`)
++}
++
+ function compileReleaseAssets(release: string) {
+   const existing = releaseAssets.get(release)
+   if (existing) return existing
+   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN
+   // Beta builds each CLI in its own job; authenticated requests avoid the per-IP limit on shared runners.
+-  const pending = fetch(`https://api.github.com/repos/oven-sh/bun/releases/tags/${release}?cache=${Date.now()}`, {
++  const pending = fetchRetry(`https://api.github.com/repos/oven-sh/bun/releases/tags/${release}?cache=${Date.now()}`, {
+     headers: token ? { Authorization: `Bearer ${token}` } : {},
+   })
+     .then(async (response) => {

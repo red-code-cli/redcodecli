@@ -6,6 +6,10 @@ Unofficial linux-arm64 build of **OpenCode v2.4.3**, compiled on GitHub Actions 
 **One change only:** the system prompt says `Redcode` instead of `OpenCode`
 (`patches/redcode-prompt.patch`: system prompt, `/init` command and Claude-harness note; prompt text only, no code changes).
 
+The build itself is hardened for repeatability: network calls retry with exponential backoff (GitHub API/asset
+downloads, upstream source, `bun install`, models catalog), so a transient 403/rate limit or dropped
+connection no longer fails the run..
+
 ## Assets
 
 - `opencode-linux-arm64.tar.gz` — glibc build (Debian, Ubuntu, Android PRoot, most ARM64 Linux)

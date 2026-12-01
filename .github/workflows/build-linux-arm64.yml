@@ -34,7 +34,8 @@ jobs:
           set -euo pipefail
           V="${{ steps.v.outputs.version }}"
           echo "upstream tag: v$V"
-          curl -fsSL -o src.tar.gz "https://codeload.github.com/${UPSTREAM}/tar.gz/refs/tags/v${V}"
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 --connect-timeout 20 \
+            -o src.tar.gz "https://codeload.github.com/${UPSTREAM}/tar.gz/refs/tags/v${V}"
           mkdir -p src
           tar -xzf src.tar.gz -C src --strip-components=1
           test -f src/packages/cli/script/build.ts
@@ -47,12 +48,15 @@ jobs:
         run: |
           set -euo pipefail
           patch -p1 -d src < patches/redcode-prompt.patch
+          patch -p1 -d src < patches/build-multi-target.patch
+          patch -p1 -d src < patches/build-retry-cache.patch
           grep -q "running in Redcode" src/packages/core/src/session/runner/prompt/system.txt
           grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt.txt
           grep -q "You are Redcode" src/packages/core/src/plugin/system-prompt/trinity.txt
           grep -q "running in Redcode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
           grep -q "future Redcode sessions" src/packages/core/src/plugin/command/initialize.txt
-          echo "prompt patch applied"
+          grep -q "fetchRetry" src/packages/cli/script/build.ts
+          echo "patches applied"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -64,54 +68,60 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      - name: Cache bun install
-        uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('src/bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
       - name: Install dependencies
         working-directory: src
-        run: bun install --frozen-lockfile
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "bun install attempt $attempt"
+            if bun install --frozen-lockfile; then exit 0; fi
+            sleep $((attempt * 10))
+          done
+          echo "bun install failed after 3 attempts" >&2
+          exit 1
+
+      - name: Cache Bun compile toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bun-compile
+          key: bun-compile-${{ env.BUN_VERSION }}-linux-arm64-v1
 
       - name: Fetch models catalog
-        run: bun src/packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if bun src/packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json; then exit 0; fi
+            sleep $((attempt * 10))
+          done
+          echo "models catalog fetch failed after 3 attempts" >&2
+          exit 1
 
-      - name: Build linux-arm64 (glibc)
+      - name: Build linux-arm64 (glibc + musl)
         working-directory: src/packages/cli
         env:
-          OPENCODE_TARGET: linux-arm64
+          OPENCODE_TARGET: linux-arm64,linux-arm64-musl
           OPENCODE_CHANNEL: latest
           OPENCODE_VERSION: ${{ steps.v.outputs.version }}
           OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
           BUN_COMPILE_RELEASE: bun-v1.4.4
           GH_TOKEN: ${{ github.token }}
-        run: bun run script/build.ts --outdir="$GITHUB_WORKSPACE/out/glibc"
-
-      - name: Build linux-arm64 (musl)
-        working-directory: src/packages/cli
-        env:
-          OPENCODE_TARGET: linux-arm64-musl
-          OPENCODE_CHANNEL: latest
-          OPENCODE_VERSION: ${{ steps.v.outputs.version }}
-          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
-          BUN_COMPILE_RELEASE: bun-v1.4.4
-          GH_TOKEN: ${{ github.token }}
-        run: bun run script/build.ts --outdir="$GITHUB_WORKSPACE/out/musl"
+        run: |
+          set -euo pipefail
+          export OPENCODE_COMPILE_CACHE="$HOME/.cache/bun-compile"
+          bun run script/build.ts --outdir="$GITHUB_WORKSPACE/out"
 
       - name: Package
         run: |
           set -euo pipefail
           V="${{ steps.v.outputs.version }}"
           mkdir -p dist-assets
-          G=out/glibc/cli-linux-arm64/bin/opencode
-          M=out/musl/cli-linux-arm64-musl/bin/opencode
+          G=out/cli-linux-arm64/bin/opencode
+          M=out/cli-linux-arm64-musl/bin/opencode
           test -x "$G"
           test -x "$M"
           ls -lh "$G" "$M"
-          tar -czf dist-assets/opencode-linux-arm64.tar.gz -C out/glibc/cli-linux-arm64/bin opencode
-          tar -czf dist-assets/opencode-linux-arm64-musl.tar.gz -C out/musl/cli-linux-arm64-musl/bin opencode
+          tar -czf dist-assets/opencode-linux-arm64.tar.gz -C out/cli-linux-arm64/bin opencode
+          tar -czf dist-assets/opencode-linux-arm64-musl.tar.gz -C out/cli-linux-arm64-musl/bin opencode
           ( cd dist-assets && sha256sum opencode-linux-arm64.tar.gz opencode-linux-arm64-musl.tar.gz > SHA256SUMS && cat SHA256SUMS )
           {
             echo "name: redcodecli"
@@ -122,6 +132,8 @@ jobs:
             echo "runner: ${{ runner.os }} ${{ runner.arch }} (${{ runner.name }})"
             echo "bun: ${BUN_VERSION}"
             echo "patch: patches/redcode-prompt.patch (system prompt branding: OpenCode -> Redcode)"
+            echo "build: patches/build-multi-target.patch (build script only, does not touch the binary)"
+            echo "retry: patches/build-retry-cache.patch (network retries + toolchain cache, build script only)"
             echo "targets: linux-arm64 (glibc), linux-arm64 (musl)"
           } > dist-assets/BUILD-INFO.txt
           cat dist-assets/BUILD-INFO.txt
@@ -129,7 +141,7 @@ jobs:
       - name: Verify architecture (readelf)
         run: |
           set -euo pipefail
-          for f in out/glibc/cli-linux-arm64/bin/opencode out/musl/cli-linux-arm64-musl/bin/opencode; do
+          for f in out/cli-linux-arm64/bin/opencode out/cli-linux-arm64-musl/bin/opencode; do
             echo "== $f"
             readelf -h "$f" | grep -E 'Class|Machine|Type'
             readelf -h "$f" | grep -q 'AArch64'
@@ -142,7 +154,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --platform linux/arm64 \
-            -v "$GITHUB_WORKSPACE/out/glibc/cli-linux-arm64/bin:/b:ro" ubuntu:24.04 bash -lc '
+            -v "$GITHUB_WORKSPACE/out/cli-linux-arm64/bin:/b:ro" ubuntu:24.04 bash -lc '
               set -e
               /b/opencode --version
               /b/opencode --help > /dev/null
@@ -170,7 +182,7 @@ jobs:
           set -euo pipefail
           # Bun's musl build dynamically links libstdc++; Alpine base does not ship it.
           docker run --rm --platform linux/arm64 \
-            -v "$GITHUB_WORKSPACE/out/musl/cli-linux-arm64-musl/bin:/b:ro" alpine:3.20 \
+            -v "$GITHUB_WORKSPACE/out/cli-linux-arm64-musl/bin:/b:ro" alpine:3.20 \
             sh -c 'set -e; apk add --no-cache libstdc++ >/dev/null; /b/opencode --version; /b/opencode --help > /dev/null; echo "musl: ok"'
 
       - name: Upload build artifacts

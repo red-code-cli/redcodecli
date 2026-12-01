@@ -1,0 +1,13 @@
+diff --git a/packages/cli/script/build.ts b/packages/cli/script/build.ts
+index d9f1df9c..ebcd98fe 100755
+--- a/packages/cli/script/build.ts
++++ b/packages/cli/script/build.ts
+@@ -59,7 +59,7 @@ const allTargets: {
+ 
+ const targets =
+   requestedTarget !== undefined
+-    ? allTargets.filter((item) => targetName(item) === `${binary}-${requestedTarget}`)
++    ? allTargets.filter((item) => requestedTarget.split(",").includes(targetName(item).slice(binary.length + 1)))
+     : singleFlag
+       ? allTargets.filter((item) => {
+           if (item.os !== process.platform || item.arch !== process.arch) return false
