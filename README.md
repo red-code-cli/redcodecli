@@ -2,7 +2,7 @@
 
 Unofficial, reproducible **linux-arm64** build of [OpenCode v2](https://github.com/anomalyco/opencode) (MIT).
 Built here on GitHub Actions directly from the upstream `v2.4.3` source tag, with **one patch only**: the
-system prompt says `Redcode` instead of `OpenCode` (5 lines, no code changes). No other platform is bundled.
+system prompt says `Redcode` instead of `OpenCode` (prompt text only, no code changes). No other platform is bundled.
 
 > This repository is a build/release mirror. Upstream project: <https://github.com/anomalyco/opencode>.
 > All credit for OpenCode goes to its authors. This build is not affiliated with or endorsed by them.

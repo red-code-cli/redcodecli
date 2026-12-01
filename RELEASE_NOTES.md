@@ -4,7 +4,7 @@ Unofficial linux-arm64 build of **OpenCode v2.4.3**, compiled on GitHub Actions 
 `anomalyco/opencode` `v2.4.3` source tag.
 
 **One change only:** the system prompt says `Redcode` instead of `OpenCode`
-(`patches/redcode-prompt.patch`, 5 lines of prompt text, no code changes).
+(`patches/redcode-prompt.patch`: system prompt, `/init` command and Claude-harness note; prompt text only, no code changes).
 
 ## Assets
 
