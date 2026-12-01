@@ -48,7 +48,7 @@ fi
 
 case "${1:-tui}" in
   install) echo "==> $("$BIN" --version)  ($BIN)"; exit 0 ;;
-  serve)   shift || true; exec "$BIN" --standalone serve ${PORT:+--port "$PORT"} --hostname 127.0.0.1 "$@" ;;
+  serve)   shift || true; exec "$BIN" serve ${PORT:+--port "$PORT"} --hostname 127.0.0.1 "$@" ;;
   run)     shift || true; exec "$BIN" --standalone run "$@" ;;
   tui|"")  exec "$BIN" --standalone ;;
   *)       exec "$BIN" "$@" ;;
