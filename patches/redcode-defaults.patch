@@ -1,0 +1,40 @@
+diff --git a/packages/cli/src/commands/handlers/serve.ts b/packages/cli/src/commands/handlers/serve.ts
+index 5e1337a1..5a8b7b08 100644
+--- a/packages/cli/src/commands/handlers/serve.ts
++++ b/packages/cli/src/commands/handlers/serve.ts
+@@ -10,7 +10,8 @@ export default Runtime.handler(
+     return yield* ServerProcess.run({
+       mode: input.service ? "service" : input.stdio ? "stdio" : "default",
+       hostname: Option.getOrUndefined(input.hostname),
+-      port: Option.getOrUndefined(input.port),
++      // Redcode default: 4444, so an official opencode server can keep its own port.
++      port: Option.getOrUndefined(input.port) ?? 4444,
+       cors: input.cors.length > 0 ? input.cors : undefined,
+     })
+   }),
+diff --git a/packages/cli/src/services/service-config.ts b/packages/cli/src/services/service-config.ts
+index a90ac281..96c29357 100644
+--- a/packages/cli/src/services/service-config.ts
++++ b/packages/cli/src/services/service-config.ts
+@@ -48,7 +48,8 @@ const decodeLegacy = Schema.decodeUnknownOption(
+ const decodeRegistration = Schema.decodeUnknownEffect(Schema.fromJsonString(Service.Info))
+ 
+ export function filename(channel = OPENCODE_CHANNEL) {
+-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return "service.json"
++  // Redcode keeps its own registration so it can run next to an official opencode service.
++  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return "service-redcode.json"
+   return `service-${channel.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`
+ }
+ 
+@@ -63,8 +64,9 @@ export function defaultPort(channel = OPENCODE_CHANNEL, platform = process.platf
+ }
+ 
+ function channelPort(channel: string) {
+-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 0xc0de
+-  if (channel === "local") return 0xc0df
++  // Redcode default port (official opencode keeps its own port, so both can listen at once).
++  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 4444
++  if (channel === "local") return 4445
+   return 10_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 50_000)
+ }
+ 
