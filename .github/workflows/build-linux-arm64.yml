@@ -75,6 +75,7 @@ jobs:
           OPENCODE_VERSION: ${{ steps.v.outputs.version }}
           OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
           BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }}
         run: bun run script/build.ts --outdir="$GITHUB_WORKSPACE/out/glibc"
 
       - name: Build linux-arm64 (musl)
@@ -85,6 +86,7 @@ jobs:
           OPENCODE_VERSION: ${{ steps.v.outputs.version }}
           OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
           BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }}
         run: bun run script/build.ts --outdir="$GITHUB_WORKSPACE/out/musl"
 
       - name: Package
