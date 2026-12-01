@@ -1,7 +1,10 @@
 # RedCode CLI 2.4.3 — linux-arm64
 
 Unofficial linux-arm64 build of **OpenCode v2.4.3**, compiled on GitHub Actions from the upstream
-`anomalyco/opencode` `v2.4.3` source tag. Unmodified upstream source.
+`anomalyco/opencode` `v2.4.3` source tag.
+
+**One change only:** the system prompt says `Redcode` instead of `OpenCode`
+(`patches/redcode-prompt.patch`, 5 lines of prompt text, no code changes).
 
 ## Assets
 
@@ -34,3 +37,4 @@ tar -xzf opencode-linux-arm64.tar.gz
 - Upstream: https://github.com/anomalyco/opencode
 - Build workflow: `.github/workflows/build-linux-arm64.yml`
 - License: MIT (upstream). This is an unofficial redistribution.
+- Patch: `patches/redcode-prompt.patch` (system prompt branding only).

@@ -1,8 +1,8 @@
 # RedCode CLI — OpenCode v2 for Linux ARM64
 
 Unofficial, reproducible **linux-arm64** build of [OpenCode v2](https://github.com/anomalyco/opencode) (MIT).
-Built here on GitHub Actions directly from the upstream `v2.4.3` source tag — nothing patched, nothing removed,
-no other platform bundled.
+Built here on GitHub Actions directly from the upstream `v2.4.3` source tag, with **one patch only**: the
+system prompt says `Redcode` instead of `OpenCode` (5 lines, no code changes). No other platform is bundled.
 
 > This repository is a build/release mirror. Upstream project: <https://github.com/anomalyco/opencode>.
 > All credit for OpenCode goes to its authors. This build is not affiliated with or endorsed by them.
@@ -65,12 +65,13 @@ OpenCode v2 is a full coding agent, not just a CLI:
 `.github/workflows/build-linux-arm64.yml`:
 
 1. reads `VERSION`, downloads the upstream source tarball for that exact tag
-2. `bun install` + fetches the models.dev catalog snapshot
-3. `packages/cli/script/build.ts` with `OPENCODE_TARGET=linux-arm64` and `linux-arm64-musl`
-4. checks every embedded ELF image is AArch64 (`NativeArch.verify` inside the build + `readelf` in CI)
-5. runs both binaries under **QEMU arm64** (`ubuntu:24.04` / `alpine:3.20`):
+2. applies `patches/redcode-prompt.patch` (system prompt branding only)
+3. `bun install` + fetches the models.dev catalog snapshot
+4. `packages/cli/script/build.ts` with `OPENCODE_TARGET=linux-arm64` and `linux-arm64-musl`
+5. checks every embedded ELF image is AArch64 (`NativeArch.verify` inside the build + `readelf` in CI)
+6. runs both binaries under **QEMU arm64** (`ubuntu:24.04` / `alpine:3.20`):
    `--version`, `--help`, and a real `opencode serve` HTTP request
-6. packs tarballs, writes `SHA256SUMS` + `BUILD-INFO.txt`, publishes the GitHub Release
+7. packs tarballs, writes `SHA256SUMS` + `BUILD-INFO.txt`, publishes the GitHub Release
 
 To rebuild: Actions → **build-linux-arm64** → *Run workflow*.
 
@@ -87,4 +88,5 @@ tar -xzf opencode-linux-arm64.tar.gz
 ## License
 
 OpenCode is MIT-licensed. See [LICENSE](LICENSE) (upstream license, reproduced here).
-This repository only repackages an unmodified upstream build.
+The only change from upstream is the system-prompt wording (`OpenCode` → `Redcode`), applied by
+`.github/workflows/build-linux-arm64.yml` via `patches/redcode-prompt.patch`.

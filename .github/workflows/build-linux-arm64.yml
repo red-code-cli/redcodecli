@@ -43,6 +43,15 @@ jobs:
           echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
           echo "source commit: $COMMIT"
 
+      - name: Apply RedCode prompt patch
+        run: |
+          set -euo pipefail
+          patch -p1 -d src < patches/redcode-prompt.patch
+          grep -q "running in Redcode" src/packages/core/src/session/runner/prompt/system.txt
+          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt.txt
+          grep -q "You are Redcode" src/packages/core/src/plugin/system-prompt/trinity.txt
+          echo "prompt patch applied"
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -110,6 +119,7 @@ jobs:
             echo "built-at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "runner: ${{ runner.os }} ${{ runner.arch }} (${{ runner.name }})"
             echo "bun: ${BUN_VERSION}"
+            echo "patch: patches/redcode-prompt.patch (system prompt branding: OpenCode -> Redcode)"
             echo "targets: linux-arm64 (glibc), linux-arm64 (musl)"
           } > dist-assets/BUILD-INFO.txt
           cat dist-assets/BUILD-INFO.txt

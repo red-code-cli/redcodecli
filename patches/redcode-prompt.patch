@@ -1,0 +1,50 @@
+diff --git a/packages/core/src/plugin/system-prompt/gpt-6.2.txt b/packages/core/src/plugin/system-prompt/gpt-6.2.txt
+index ab933c42..2839284d 100644
+--- a/packages/core/src/plugin/system-prompt/gpt-6.2.txt
++++ b/packages/core/src/plugin/system-prompt/gpt-6.2.txt
+@@ -1,4 +1,4 @@
+-You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
++You are an AI agent running in Redcode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
+ 
+ # Harness
+ - Responses are rendered as GitHub-flavored Markdown.
+diff --git a/packages/core/src/plugin/system-prompt/gpt-astra.txt b/packages/core/src/plugin/system-prompt/gpt-astra.txt
+index ac93ddcf..0d0208d1 100644
+--- a/packages/core/src/plugin/system-prompt/gpt-astra.txt
++++ b/packages/core/src/plugin/system-prompt/gpt-astra.txt
+@@ -1,4 +1,4 @@
+-You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
++You are an AI agent running in Redcode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
+ 
+ # Harness
+ - Responses are rendered as GitHub-flavored Markdown.
+diff --git a/packages/core/src/plugin/system-prompt/gpt.txt b/packages/core/src/plugin/system-prompt/gpt.txt
+index c42894d6..b846ee0e 100644
+--- a/packages/core/src/plugin/system-prompt/gpt.txt
++++ b/packages/core/src/plugin/system-prompt/gpt.txt
+@@ -1,4 +1,4 @@
+-You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
++You are an AI agent running in Redcode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
+ 
+ # Harness
+ - Responses are rendered as GitHub-flavored Markdown.
+diff --git a/packages/core/src/plugin/system-prompt/trinity.txt b/packages/core/src/plugin/system-prompt/trinity.txt
+index 6cd602c8..c824014a 100644
+--- a/packages/core/src/plugin/system-prompt/trinity.txt
++++ b/packages/core/src/plugin/system-prompt/trinity.txt
+@@ -1,4 +1,4 @@
+-You are opencode, an interactive CLI tool that helps users with software engineering tasks. Use the instructions below and the tools available to you to assist the user.
++You are Redcode, an interactive CLI tool that helps users with software engineering tasks. Use the instructions below and the tools available to you to assist the user.
+ 
+ # Tone and style
+ You should be concise, direct, and to the point. When you run a non-trivial shell command, you should explain what the command does and why you are running it, to make sure the user understands what you are doing (this is especially important when you are running a command that will make changes to the user's system).
+diff --git a/packages/core/src/session/runner/prompt/system.txt b/packages/core/src/session/runner/prompt/system.txt
+index 787e8055..8c37420e 100644
+--- a/packages/core/src/session/runner/prompt/system.txt
++++ b/packages/core/src/session/runner/prompt/system.txt
+@@ -1,4 +1,4 @@
+-You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
++You are an AI agent running in Redcode, a coding agent harness. Help the user accomplish their goals using the tools you have available.
+ 
+ # Harness
+ - Responses are rendered as GitHub-flavored Markdown.
