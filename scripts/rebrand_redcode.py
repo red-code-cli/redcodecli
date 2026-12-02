@@ -1,31 +1,90 @@
 #!/usr/bin/env python3
-"""Rebrand user-facing OpenCode names and paths to Redcode without breaking
-the opencode provider, console integration, or @opencode/client protocol.
+"""Rebrand user-facing OpenCode names, paths, skills, auth/config env vars, and
+prompts to Redcode while strictly preserving @opencode/client, client metadata,
+console integration, and the opencode provider.
 """
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
+
+DOCS_RAW = "https://raw.githubusercontent.com/red-code-cli/redcode-docs/main/docs"
+
+# File/dir renames applied idempotently before text replacements.
+RENAMES: list[tuple[str, str]] = [
+    ("packages/core/src/plugin/skill/opencode.md", "packages/core/src/plugin/skill/redcode.md"),
+    ("packages/core/src/plugin/skill/opencode-api.md", "packages/core/src/plugin/skill/redcode-api.md"),
+    ("packages/core/src/plugin/skill/opencode", "packages/core/src/plugin/skill/redcode"),
+]
 
 # Each entry is (relative_path, [(old_text, new_text), ...]).
 # Replacements are exact and idempotent so unexpected upstream changes fail loudly.
 RULES: list[tuple[str, list[tuple[str, str]]]] = [
-    # --- Filesystem & config paths (redcode) ---
+    # --- Filesystem, config & auth env vars (redcode primary, opencode fallback preserved) ---
     (
         "packages/util/src/global.ts",
         [
             ('const app = "opencode"', 'const app = "redcode"'),
+            (
+                "return process.env.OPENCODE_TEST_HOME ?? os.homedir()",
+                "return process.env.REDCODE_TEST_HOME ?? process.env.OPENCODE_TEST_HOME ?? os.homedir()",
+            ),
+            (
+                "acquire({ config: process.env.OPENCODE_CONFIG_DIR ?? Path.config })",
+                "acquire({ config: process.env.REDCODE_CONFIG_DIR ?? process.env.OPENCODE_CONFIG_DIR ?? Path.config })",
+            ),
         ],
     ),
     (
         "packages/cli/src/database-path.ts",
         [
+            (
+                "process.env.OPENCODE_DB ??",
+                "process.env.REDCODE_DB ??\n    process.env.OPENCODE_DB ??",
+            ),
             ('? "opencode.db"', '? "redcode.db"'),
             (
                 ': `opencode-${OPENCODE_CHANNEL.replace(/[^a-zA-Z0-9._-]/g, "-")}.db`)',
                 ': `redcode-${OPENCODE_CHANNEL.replace(/[^a-zA-Z0-9._-]/g, "-")}.db`)',
             ),
+        ],
+    ),
+    (
+        "packages/cli/src/env.ts",
+        [
+            (
+                """export const password = Config.Redacted("OPENCODE_PASSWORD").pipe(
+  Config.orElse(() => Config.Redacted("OPENCODE_SERVER_PASSWORD")),""",
+                """export const password = Config.Redacted("REDCODE_PASSWORD").pipe(
+  Config.orElse(() => Config.Redacted("REDCODE_SERVER_PASSWORD")),
+  Config.orElse(() => Config.Redacted("OPENCODE_PASSWORD")),
+  Config.orElse(() => Config.Redacted("OPENCODE_SERVER_PASSWORD")),""",
+            ),
+            (
+                'entry[1] !== undefined && entry[0] !== "OPENCODE_PASSWORD" && entry[0] !== "OPENCODE_SERVER_PASSWORD"',
+                'entry[1] !== undefined && entry[0] !== "REDCODE_PASSWORD" && entry[0] !== "REDCODE_SERVER_PASSWORD" && entry[0] !== "OPENCODE_PASSWORD" && entry[0] !== "OPENCODE_SERVER_PASSWORD"',
+            ),
+        ],
+    ),
+    (
+        "packages/cli/src/config/config.ts",
+        [
+            (
+                """    const content = process.env.OPENCODE_CLI_CONFIG_CONTENT
+      ? Option.getOrUndefined(decode(parseRecord(process.env.OPENCODE_CLI_CONFIG_CONTENT)))""",
+                """    const rawCliConfig = process.env.REDCODE_CLI_CONFIG_CONTENT ?? process.env.OPENCODE_CLI_CONFIG_CONTENT
+    const content = rawCliConfig
+      ? Option.getOrUndefined(decode(parseRecord(rawCliConfig)))""",
+            ),
+        ],
+    ),
+    (
+        "packages/core/src/config.ts",
+        [
+            ('source: "OPENCODE_CONFIG_CONTENT",', 'source: "REDCODE_CONFIG_CONTENT",'),
+            ('parseInfo(text, "OPENCODE_CONFIG_CONTENT")', 'parseInfo(text, "REDCODE_CONFIG_CONTENT")'),
         ],
     ),
     (
@@ -58,18 +117,87 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
-        "packages/core/src/plugin/command/initialize.txt",
-        [
-            ("opencode.json", "redcode.json"),
-        ],
-    ),
-    (
         "packages/core/src/plugin/plan.ts",
         [
             ('path.join(global.home, ".opencode", "plan")', 'path.join(global.home, ".redcode", "plan")'),
         ],
     ),
-    # --- Agent prompt skills & tool descriptions (keep API client & opencode:// URIs intact) ---
+    # --- Core system prompts & tool guidance placeholder (matching upgraded local prompts) ---
+    (
+        "packages/core/src/session/system-prompt.ts",
+        [
+            (
+                'return prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\\n"))',
+                'const guidance = instructions.join("\\n")\n  return prompt.replace("${OPENCODE_TOOL_GUIDANCE}", guidance).replace("${REDCODE_TOOL_GUIDANCE}", guidance)',
+            ),
+        ],
+    ),
+    (
+        "packages/core/src/session/runner/prompt/system.txt",
+        [
+            ("running in Redcode,", "running in RedCode,"),
+            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/system-prompt/gpt.txt",
+        [
+            ("running in Redcode,", "running in RedCode,"),
+            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/system-prompt/gpt-6.2.txt",
+        [
+            ("running in Redcode,", "running in RedCode,"),
+            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/system-prompt/gpt-astra.txt",
+        [
+            ("running in Redcode,", "running in RedCode,"),
+            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/system-prompt/trinity.txt",
+        [
+            ("You are Redcode,", "You are RedCode,"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/system-prompt/AGENTS.md",
+        [
+            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/command/initialize.txt",
+        [
+            ("future Redcode sessions", "future RedCode sessions"),
+            ("repo-local Redcode config", "repo-local RedCode config"),
+            ("opencode.json", "redcode.json"),
+        ],
+    ),
+    (
+        "packages/app/src/voice/spec.ts",
+        [
+            ("Adapted from the OpenCode iOS app's", "Adapted from the RedCode iOS app's"),
+            ("You are OpenCode's voice assistant,", "You are RedCode's voice assistant,"),
+            ("behind OpenCode's Desktop voice assistant.", "behind RedCode's Desktop voice assistant."),
+        ],
+    ),
+    # --- Agent prompt skills, Code Mode URI & docs links (keep @opencode/client & tools.opencode intact) ---
+    (
+        "packages/core/src/codemode/api.ts",
+        [
+            (
+                'if (!parsed || !raw.startsWith("opencode:///") || !parsed.pathname.startsWith("/api/"))',
+                'if (!parsed || (!raw.startsWith("opencode:///") && !raw.startsWith("redcode:///")) || !parsed.pathname.startsWith("/api/"))',
+            ),
+        ],
+    ),
     (
         "packages/core/src/tool/plugin/opencode.ts",
         [
@@ -82,6 +210,9 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "packages/core/src/plugin/skill.ts",
         [
+            ('import opencodeContent from "./skill/opencode.md" with { type: "text" }', 'import opencodeContent from "./skill/redcode.md" with { type: "text" }'),
+            ('import apiContent from "./skill/opencode-api.md" with { type: "text" }', 'import apiContent from "./skill/redcode-api.md" with { type: "text" }'),
+            ('import { files } from "./skill/opencode/api.js"', 'import { files } from "./skill/redcode/api.js"'),
             (
                 'export const OpencodeDescription =\n  "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."',
                 'export const OpencodeDescription =\n  "Use this skill for any question about Redcode itself, including how Redcode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the Redcode SDK, clients, server, or API, and contributing to the Redcode codebase. Also use it for Redcode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."',
@@ -90,24 +221,40 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
                 '"Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."',
                 '"Use when the user wants to report a Redcode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."',
             ),
-            (
-                'name: Skill.Name.make("OpenCode"),',
-                'name: Skill.Name.make("Redcode"),',
-            ),
-            (
-                '`- opencode version: ${app.version}`,',
-                '`- redcode version: ${app.version}`,',
-            ),
+            ('id: Skill.ID.make("opencode"),', 'id: Skill.ID.make("redcode"),'),
+            ('name: Skill.Name.make("OpenCode"),', 'name: Skill.Name.make("Redcode"),'),
+            ('path: AbsolutePath.make("skill://opencode/SKILL.md"),', 'path: AbsolutePath.make("skill://redcode/SKILL.md"),'),
+            ('`- opencode version: ${app.version}`,', '`- redcode version: ${app.version}`,'),
         ],
     ),
     (
-        "packages/core/src/plugin/skill/opencode.md",
+        "packages/core/src/plugin/skill/redcode.md",
         [
             ("# OpenCode\n", "# Redcode\n"),
             ("This is an index of core OpenCode concepts.", "This is an index of core Redcode concepts."),
             ("Answer for OpenCode V2.", "Answer for Redcode V2."),
+            ("<https://opencode.ai/docs/llms.txt>", f"<{DOCS_RAW}/llms.txt>"),
+            ("<https://opencode.ai/docs/openapi.json>", f"<{DOCS_RAW}/api.md>"),
+            ("<https://opencode.ai/docs/>", f"<{DOCS_RAW}/index.md>"),
+            ("(https://opencode.ai/docs/cli/config)", f"({DOCS_RAW}/cli/config.md)"),
+            ("(https://opencode.ai/docs/cli/keybinds)", f"({DOCS_RAW}/cli/keybinds.md)"),
+            ("(https://opencode.ai/docs/cli)", f"({DOCS_RAW}/cli/index.md)"),
+            ("(https://opencode.ai/docs/config)", f"({DOCS_RAW}/config.md)"),
+            ("(https://opencode.ai/docs/mcp-servers)", f"({DOCS_RAW}/mcp-servers.md)"),
+            ("(https://opencode.ai/docs/migrate-v1)", f"({DOCS_RAW}/migrate-v1.md)"),
+            ("(https://opencode.ai/docs/build/plugins/cli)", f"({DOCS_RAW}/build/plugins/cli.md)"),
+            ("(https://opencode.ai/docs/build/plugins/rpc)", f"({DOCS_RAW}/build/plugins/rpc.md)"),
+            ("(https://opencode.ai/docs/build/plugins)", f"({DOCS_RAW}/build/plugins/index.md)"),
+            ("(https://opencode.ai/docs/troubleshooting#check-the-background-service)", f"({DOCS_RAW}/troubleshooting.md#check-the-background-service)"),
+            ("(https://opencode.ai/docs/troubleshooting)", f"({DOCS_RAW}/troubleshooting.md)"),
+            ("(https://opencode.ai/docs/api)", f"({DOCS_RAW}/api.md)"),
+            ("(https://opencode.ai/docs/build/client)", f"({DOCS_RAW}/build/client/index.md)"),
+            ("(https://opencode.ai/docs/build/sdk/effect)", f"({DOCS_RAW}/build/sdk/effect.md)"),
+            ("(https://opencode.ai/docs/build/sdk/cloudflare)", f"({DOCS_RAW}/build/sdk/cloudflare.md)"),
+            ("(https://opencode.ai/docs/build/sdk)", f"({DOCS_RAW}/build/sdk/index.md)"),
             ("~/.config/opencode/cli.json", "~/.config/redcode/cli.json"),
             ("$XDG_CONFIG_HOME/opencode/cli.json", "$XDG_CONFIG_HOME/redcode/cli.json"),
+            ("`OPENCODE_CLI_CONFIG_CONTENT`", "`REDCODE_CLI_CONFIG_CONTENT`"),
             ("in `opencode.json(c)`.", "in `redcode.json(c)`."),
             ("## [OpenCode configuration]", "## [Redcode configuration]"),
             ("~/.config/opencode/opencode.json(c)", "~/.config/redcode/redcode.json(c)"),
@@ -129,20 +276,26 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
-        "packages/core/src/plugin/skill/opencode-api.md",
+        "packages/core/src/plugin/skill/redcode-api.md",
         [
+            ("(https://opencode.ai/docs/api)", f"({DOCS_RAW}/api.md)"),
             ("OpenCode exposes an HTTP API from its server.", "Redcode exposes an HTTP API from its server."),
             ("It reaches this OpenCode server,", "It reaches this Redcode server,"),
+            ('fetch("opencode:///api/...")', 'fetch("redcode:///api/...")'),
+            ('fetch("opencode:///api/session/current")', 'fetch("redcode:///api/session/current")'),
+            ("skill://opencode/api.md", "skill://redcode/api.md"),
         ],
     ),
     (
-        "packages/core/src/plugin/skill/opencode/api.md",
+        "packages/core/src/plugin/skill/redcode/api.md",
         [
             ("# OpenCode HTTP API", "# Redcode HTTP API"),
+            ('fetch("opencode:///api/...")', 'fetch("redcode:///api/...")'),
+            ("`opencode:///api/session/current`", "`redcode:///api/session/current`"),
         ],
     ),
     (
-        "packages/core/src/plugin/skill/opencode/api/session/index.md",
+        "packages/core/src/plugin/skill/redcode/api/session/index.md",
         [
             ("Opaque to OpenCode.", "Opaque to Redcode."),
         ],
@@ -152,6 +305,8 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
         [
             ("# Report an opencode Issue", "# Report a Redcode Issue"),
             ("report an opencode issue or bug.", "report a Redcode issue or bug."),
+            ("<https://opencode.ai/docs/>", f"<{DOCS_RAW}/index.md>"),
+            ("anomalyco/opencode", "red-code-cli/redcodecli"),
             ("If OpenCode works as documented,", "If Redcode works as documented,"),
             ("- opencode version: run `opencode --version`.", "- redcode version: run `redcode --version`."),
             ("`opencode run`,", "`redcode run`,"),
@@ -490,7 +645,7 @@ SYSTEM_PROMPT_CLEAN_FILES: list[str] = [
     "packages/core/src/plugin/command/initialize.txt",
 ]
 
-# Invariants that MUST remain intact so the opencode provider, console, and client never break.
+# Invariants that MUST remain intact so the opencode provider, console, client, and metadata never break.
 PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
     (
         "packages/core/src/plugin/provider/opencode.ts",
@@ -525,15 +680,35 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
         ],
     ),
     (
+        "packages/core/src/mcp/oauth.ts",
+        [
+            'export const CLIENT_METADATA_URL = "https://opencode.ai/oauth/opencode/client.json"',
+        ],
+    ),
+    (
+        "packages/app/src/runtime/server/api.ts",
+        [
+            "btoa(`opencode:${input.password}`)",
+        ],
+    ),
+    (
         "packages/util/src/global.ts",
         [
             'const app = "redcode"',
+            "REDCODE_CONFIG_DIR",
         ],
     ),
     (
         "packages/cli/src/database-path.ts",
         [
             '"redcode.db"',
+            "REDCODE_DB",
+        ],
+    ),
+    (
+        "packages/cli/src/env.ts",
+        [
+            'Config.Redacted("REDCODE_PASSWORD")',
         ],
     ),
     (
@@ -568,8 +743,17 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
         "packages/core/src/plugin/skill.ts",
         [
             'name: Skill.Name.make("Redcode")',
-            "any question about Redcode itself",
-            'id: Skill.ID.make("opencode")',
+            'id: Skill.ID.make("redcode")',
+            'skill://redcode/SKILL.md',
+            './skill/redcode.md',
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/redcode.md",
+        [
+            DOCS_RAW,
+            "@opencode/client",
+            "redcode.json(c)",
         ],
     ),
     (
@@ -588,7 +772,22 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
 ]
 
 
+def apply_renames(root: Path) -> None:
+    for old_rel, new_rel in RENAMES:
+        old_path = root / old_rel
+        new_path = root / new_rel
+        if new_path.exists():
+            continue
+        if not old_path.exists():
+            raise FileNotFoundError(f"Expected rename source not found: {old_path}")
+        new_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old_path), str(new_path))
+        print(f"renamed {old_rel} -> {new_rel}")
+
+
 def apply_rules(root: Path) -> None:
+    apply_renames(root)
+
     total_files = 0
     total_replacements = 0
 
@@ -623,8 +822,8 @@ def apply_rules(root: Path) -> None:
         target = root / rel_path
         if not target.is_file():
             raise FileNotFoundError(f"System prompt file not found: {target}")
-        scrubbed = target.read_text(encoding="utf-8").replace("${OPENCODE_TOOL_GUIDANCE}", "")
-        if "opencode" in scrubbed.lower():
+        content = target.read_text(encoding="utf-8")
+        if "opencode" in content.lower():
             raise RuntimeError(f"Lingering 'opencode' reference found in system prompt: {rel_path}")
 
     for rel_path, required_snippets in PROTECTED_INVARIANT_CHECKS:

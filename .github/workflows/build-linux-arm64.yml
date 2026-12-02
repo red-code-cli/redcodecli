@@ -52,21 +52,28 @@ jobs:
           patch -p1 -d src < patches/build-retry-cache.patch
           patch -p1 -d src < patches/redcode-defaults.patch
           python3 scripts/rebrand_redcode.py src
-          grep -q "running in Redcode" src/packages/core/src/session/runner/prompt/system.txt
-          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt.txt
-          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt-6.2.txt
-          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
-          grep -q "You are Redcode" src/packages/core/src/plugin/system-prompt/trinity.txt
-          grep -q "running in Redcode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
-          grep -q "future Redcode sessions" src/packages/core/src/plugin/command/initialize.txt
+          grep -qi "running in RedCode" src/packages/core/src/session/runner/prompt/system.txt
+          grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt.txt
+          grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt-6.2.txt
+          grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
+          grep -qi "You are RedCode" src/packages/core/src/plugin/system-prompt/trinity.txt
+          grep -qi "running in Redcode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
+          grep -qi "future RedCode sessions" src/packages/core/src/plugin/command/initialize.txt
+          test -f src/packages/core/src/plugin/skill/redcode.md
+          test -f src/packages/core/src/plugin/skill/redcode-api.md
           grep -q 'name: Skill.Name.make("Redcode")' src/packages/core/src/plugin/skill.ts
+          grep -q 'id: Skill.ID.make("redcode")' src/packages/core/src/plugin/skill.ts
+          grep -q "redcode-docs" src/packages/core/src/plugin/skill/redcode.md
           grep -q "Tools for managing Redcode itself" src/packages/core/src/tool/plugin/opencode.ts
           grep -q '".redcode"' src/packages/core/src/plugin/plan.ts
+          grep -q "REDCODE_PASSWORD" src/packages/cli/src/env.ts
+          grep -q "REDCODE_CONFIG_DIR" src/packages/util/src/global.ts
           grep -q "fetchRetry" src/packages/cli/script/build.ts
           grep -q "return 4444" src/packages/cli/src/services/service-config.ts
           grep -q "?? 4444" src/packages/cli/src/commands/handlers/serve.ts
           grep -q 'const app = "redcode"' src/packages/util/src/global.ts
           grep -q 'clientID = "opencode-cli"' src/packages/core/src/plugin/provider/opencode.ts
+          grep -q "https://opencode.ai/oauth/opencode/client.json" src/packages/core/src/mcp/oauth.ts
           grep -q "Close this window and try again from Redcode." src/packages/core/src/oauth/page.ts
           grep -q 'const agentName = "Redcode"' src/packages/core/src/plugin/provider/chatgpt.ts
           echo "patches and rebrand applied"
@@ -145,7 +152,7 @@ jobs:
             echo "runner: ${{ runner.os }} ${{ runner.arch }} (${{ runner.name }})"
             echo "bun: ${BUN_VERSION}"
             echo "patch: patches/redcode-prompt.patch (system prompt branding: OpenCode -> Redcode)"
-            echo "rebrand: scripts/rebrand_redcode.py (OpenCode -> Redcode names + redcode paths, opencode provider/client preserved)"
+            echo "rebrand: scripts/rebrand_redcode.py (Redcode skills/docs/auth/config/prompts, @opencode/client & client metadata protected)"
             echo "build: patches/build-multi-target.patch (build script only, does not touch the binary)"
             echo "retry: patches/build-retry-cache.patch (network retries + toolchain cache, build script only)"
             echo "default-port: 4444 (service port + serve default, separate service-redcode.json)"
