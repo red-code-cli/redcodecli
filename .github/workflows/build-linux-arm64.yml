@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    name: Build OpenCode v2 linux-arm64
+    name: Build Redcode CLI linux-arm64
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -44,13 +44,14 @@ jobs:
           echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
           echo "source commit: $COMMIT"
 
-      - name: Apply RedCode prompt patch
+      - name: Apply patches and Redcode rebrand
         run: |
           set -euo pipefail
           patch -p1 -d src < patches/redcode-prompt.patch
           patch -p1 -d src < patches/build-multi-target.patch
           patch -p1 -d src < patches/build-retry-cache.patch
           patch -p1 -d src < patches/redcode-defaults.patch
+          python3 scripts/rebrand_redcode.py src
           grep -q "running in Redcode" src/packages/core/src/session/runner/prompt/system.txt
           grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt.txt
           grep -q "You are Redcode" src/packages/core/src/plugin/system-prompt/trinity.txt
@@ -59,7 +60,9 @@ jobs:
           grep -q "fetchRetry" src/packages/cli/script/build.ts
           grep -q "return 4444" src/packages/cli/src/services/service-config.ts
           grep -q "?? 4444" src/packages/cli/src/commands/handlers/serve.ts
-          echo "patches applied"
+          grep -q 'const app = "redcode"' src/packages/util/src/global.ts
+          grep -q 'clientID = "opencode-cli"' src/packages/core/src/plugin/provider/opencode.ts
+          echo "patches and rebrand applied"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -118,14 +121,14 @@ jobs:
           set -euo pipefail
           V="${{ steps.v.outputs.version }}"
           mkdir -p dist-assets
-          G=out/cli-linux-arm64/bin/opencode
-          M=out/cli-linux-arm64-musl/bin/opencode
+          G=out/cli-linux-arm64/bin/redcode
+          M=out/cli-linux-arm64-musl/bin/redcode
           test -x "$G"
           test -x "$M"
           ls -lh "$G" "$M"
-          tar -czf dist-assets/opencode-linux-arm64.tar.gz -C out/cli-linux-arm64/bin opencode
-          tar -czf dist-assets/opencode-linux-arm64-musl.tar.gz -C out/cli-linux-arm64-musl/bin opencode
-          ( cd dist-assets && sha256sum opencode-linux-arm64.tar.gz opencode-linux-arm64-musl.tar.gz > SHA256SUMS && cat SHA256SUMS )
+          tar -czf dist-assets/redcode-linux-arm64.tar.gz -C out/cli-linux-arm64/bin redcode
+          tar -czf dist-assets/redcode-linux-arm64-musl.tar.gz -C out/cli-linux-arm64-musl/bin redcode
+          ( cd dist-assets && sha256sum redcode-linux-arm64.tar.gz redcode-linux-arm64-musl.tar.gz > SHA256SUMS && cat SHA256SUMS )
           {
             echo "name: redcodecli"
             echo "version: $V"
@@ -135,6 +138,7 @@ jobs:
             echo "runner: ${{ runner.os }} ${{ runner.arch }} (${{ runner.name }})"
             echo "bun: ${BUN_VERSION}"
             echo "patch: patches/redcode-prompt.patch (system prompt branding: OpenCode -> Redcode)"
+            echo "rebrand: scripts/rebrand_redcode.py (OpenCode -> Redcode names + redcode paths, opencode provider/client preserved)"
             echo "build: patches/build-multi-target.patch (build script only, does not touch the binary)"
             echo "retry: patches/build-retry-cache.patch (network retries + toolchain cache, build script only)"
             echo "default-port: 4444 (service port + serve default, separate service-redcode.json)"
@@ -145,7 +149,7 @@ jobs:
       - name: Verify architecture (readelf)
         run: |
           set -euo pipefail
-          for f in out/cli-linux-arm64/bin/opencode out/cli-linux-arm64-musl/bin/opencode; do
+          for f in out/cli-linux-arm64/bin/redcode out/cli-linux-arm64-musl/bin/redcode; do
             echo "== $f"
             readelf -h "$f" | grep -E 'Class|Machine|Type'
             readelf -h "$f" | grep -q 'AArch64'
@@ -160,10 +164,13 @@ jobs:
           docker run --rm --platform linux/arm64 \
             -v "$GITHUB_WORKSPACE/out/cli-linux-arm64/bin:/b:ro" ubuntu:24.04 bash -lc '
               set -e
-              /b/opencode --version
-              /b/opencode --help > /dev/null
+              /b/redcode --version
+              /b/redcode --help | grep -q "redcode"
               echo "help: ok"
-              /b/opencode serve --port 4599 --hostname 127.0.0.1 > /tmp/serve.log 2>&1 &
+              /b/redcode debug paths
+              /b/redcode debug paths | grep -q "/redcode"
+              echo "paths: ok"
+              /b/redcode serve --port 4599 --hostname 127.0.0.1 > /tmp/serve.log 2>&1 &
               pid=$!
               ok=0
               for i in $(seq 1 60); do
@@ -187,12 +194,12 @@ jobs:
           # Bun's musl build dynamically links libstdc++; Alpine base does not ship it.
           docker run --rm --platform linux/arm64 \
             -v "$GITHUB_WORKSPACE/out/cli-linux-arm64-musl/bin:/b:ro" alpine:3.20 \
-            sh -c 'set -e; apk add --no-cache libstdc++ >/dev/null; /b/opencode --version; /b/opencode --help > /dev/null; echo "musl: ok"'
+            sh -c 'set -e; apk add --no-cache libstdc++ >/dev/null; /b/redcode --version; /b/redcode --help | grep -q "redcode"; /b/redcode debug paths | grep -q "/redcode"; echo "musl: ok"'
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: opencode-linux-arm64-v${{ steps.v.outputs.version }}
+          name: redcode-linux-arm64-v${{ steps.v.outputs.version }}
           path: dist-assets/*
           if-no-files-found: error
           retention-days: 14
