@@ -54,9 +54,14 @@ jobs:
           python3 scripts/rebrand_redcode.py src
           grep -q "running in Redcode" src/packages/core/src/session/runner/prompt/system.txt
           grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt.txt
+          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt-6.2.txt
+          grep -q "running in Redcode" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
           grep -q "You are Redcode" src/packages/core/src/plugin/system-prompt/trinity.txt
           grep -q "running in Redcode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
           grep -q "future Redcode sessions" src/packages/core/src/plugin/command/initialize.txt
+          grep -q 'name: Skill.Name.make("Redcode")' src/packages/core/src/plugin/skill.ts
+          grep -q "Tools for managing Redcode itself" src/packages/core/src/tool/plugin/opencode.ts
+          grep -q '".redcode"' src/packages/core/src/plugin/plan.ts
           grep -q "fetchRetry" src/packages/cli/script/build.ts
           grep -q "return 4444" src/packages/cli/src/services/service-config.ts
           grep -q "?? 4444" src/packages/cli/src/commands/handlers/serve.ts

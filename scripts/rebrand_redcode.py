@@ -63,6 +63,108 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
             ("opencode.json", "redcode.json"),
         ],
     ),
+    (
+        "packages/core/src/plugin/plan.ts",
+        [
+            ('path.join(global.home, ".opencode", "plan")', 'path.join(global.home, ".redcode", "plan")'),
+        ],
+    ),
+    # --- Agent prompt skills & tool descriptions (keep API client & opencode:// URIs intact) ---
+    (
+        "packages/core/src/tool/plugin/opencode.ts",
+        [
+            (
+                '"Tools for managing OpenCode itself, such as working with sessions and worktrees, searching the available models, and reading MCP resources.",',
+                '"Tools for managing Redcode itself, such as working with sessions and worktrees, searching the available models, and reading MCP resources.",',
+            ),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill.ts",
+        [
+            (
+                'export const OpencodeDescription =\n  "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."',
+                'export const OpencodeDescription =\n  "Use this skill for any question about Redcode itself, including how Redcode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the Redcode SDK, clients, server, or API, and contributing to the Redcode codebase. Also use it for Redcode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."',
+            ),
+            (
+                '"Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."',
+                '"Use when the user wants to report a Redcode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."',
+            ),
+            (
+                'name: Skill.Name.make("OpenCode"),',
+                'name: Skill.Name.make("Redcode"),',
+            ),
+            (
+                '`- opencode version: ${app.version}`,',
+                '`- redcode version: ${app.version}`,',
+            ),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/opencode.md",
+        [
+            ("# OpenCode\n", "# Redcode\n"),
+            ("This is an index of core OpenCode concepts.", "This is an index of core Redcode concepts."),
+            ("Answer for OpenCode V2.", "Answer for Redcode V2."),
+            ("~/.config/opencode/cli.json", "~/.config/redcode/cli.json"),
+            ("$XDG_CONFIG_HOME/opencode/cli.json", "$XDG_CONFIG_HOME/redcode/cli.json"),
+            ("in `opencode.json(c)`.", "in `redcode.json(c)`."),
+            ("## [OpenCode configuration]", "## [Redcode configuration]"),
+            ("~/.config/opencode/opencode.json(c)", "~/.config/redcode/redcode.json(c)"),
+            ("as `opencode.json(c)` or `.opencode/opencode.json(c)`.", "as `redcode.json(c)` or `.redcode/redcode.json(c)`."),
+            ("direct `opencode.json(c)` files first, then `.opencode/opencode.json(c)`", "direct `redcode.json(c)` files first, then `.redcode/redcode.json(c)`"),
+            ("so any `.opencode` config", "so any `.redcode` config"),
+            ("OpenCode watches config files", "Redcode watches config files"),
+            ("restart OpenCode after editing config.", "restart Redcode after editing config."),
+            ("opencode mcp ", "redcode mcp "),
+            ("V1 config files and `.opencode/` definitions", "V1 config files and `.redcode/` definitions"),
+            ("opencode service restart", "redcode service restart"),
+            ("opencode service status", "redcode service status"),
+            ("fall back to `opencode api`", "fall back to `redcode api`"),
+            ("opencode api get ", "redcode api get "),
+            ("opencode api post ", "redcode api post "),
+            ("Embeds OpenCode in-process", "Embeds Redcode in-process"),
+            ("Run `opencode --standalone`", "Run `redcode --standalone`"),
+            ("~/.local/share/opencode/log/opencode.log", "~/.local/share/redcode/log/redcode.log"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/opencode-api.md",
+        [
+            ("OpenCode exposes an HTTP API from its server.", "Redcode exposes an HTTP API from its server."),
+            ("It reaches this OpenCode server,", "It reaches this Redcode server,"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/opencode/api.md",
+        [
+            ("# OpenCode HTTP API", "# Redcode HTTP API"),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/opencode/api/session/index.md",
+        [
+            ("Opaque to OpenCode.", "Opaque to Redcode."),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/skill/report.md",
+        [
+            ("# Report an opencode Issue", "# Report a Redcode Issue"),
+            ("report an opencode issue or bug.", "report a Redcode issue or bug."),
+            ("If OpenCode works as documented,", "If Redcode works as documented,"),
+            ("- opencode version: run `opencode --version`.", "- redcode version: run `redcode --version`."),
+            ("`opencode run`,", "`redcode run`,"),
+            ("`opencode serve`.", "`redcode serve`."),
+            ("plugins from opencode config", "plugins from redcode config"),
+            ("~/.config/opencode/cli.json", "~/.config/redcode/cli.json"),
+            ("`.opencode/plugin/` or `.opencode/plugins/`", "`.redcode/plugin/` or `.redcode/plugins/`"),
+            ("OpenCode writes logs to `opencode.log`", "Redcode writes logs to `redcode.log`"),
+            ("`opencode-<channel>.log`", "`redcode-<channel>.log`"),
+            ("updating opencode,", "updating redcode,"),
+            ("- opencode version: <!--", "- redcode version: <!--"),
+        ],
+    ),
     # --- CLI binary & command branding ---
     (
         "packages/cli/script/build.ts",
@@ -377,6 +479,17 @@ const WORDMARK = `<span class="wordmark" role="img" aria-label="Redcode" style="
     ),
 ]
 
+# Core system prompt files that must have zero lingering OpenCode wording after patches + rebrand.
+SYSTEM_PROMPT_CLEAN_FILES: list[str] = [
+    "packages/core/src/session/runner/prompt/system.txt",
+    "packages/core/src/plugin/system-prompt/gpt.txt",
+    "packages/core/src/plugin/system-prompt/gpt-6.2.txt",
+    "packages/core/src/plugin/system-prompt/gpt-astra.txt",
+    "packages/core/src/plugin/system-prompt/trinity.txt",
+    "packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts",
+    "packages/core/src/plugin/command/initialize.txt",
+]
+
 # Invariants that MUST remain intact so the opencode provider, console, and client never break.
 PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
     (
@@ -451,6 +564,27 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
             "Codex browser (legacy)",
         ],
     ),
+    (
+        "packages/core/src/plugin/skill.ts",
+        [
+            'name: Skill.Name.make("Redcode")',
+            "any question about Redcode itself",
+            'id: Skill.ID.make("opencode")',
+        ],
+    ),
+    (
+        "packages/core/src/tool/plugin/opencode.ts",
+        [
+            'name: "opencode"',
+            "Tools for managing Redcode itself",
+        ],
+    ),
+    (
+        "packages/core/src/plugin/plan.ts",
+        [
+            '".redcode"',
+        ],
+    ),
 ]
 
 
@@ -484,6 +618,14 @@ def apply_rules(root: Path) -> None:
             print(f"updated {rel_path} ({file_replacements} replacement(s))")
         else:
             print(f"unchanged {rel_path}")
+
+    for rel_path in SYSTEM_PROMPT_CLEAN_FILES:
+        target = root / rel_path
+        if not target.is_file():
+            raise FileNotFoundError(f"System prompt file not found: {target}")
+        scrubbed = target.read_text(encoding="utf-8").replace("${OPENCODE_TOOL_GUIDANCE}", "")
+        if "opencode" in scrubbed.lower():
+            raise RuntimeError(f"Lingering 'opencode' reference found in system prompt: {rel_path}")
 
     for rel_path, required_snippets in PROTECTED_INVARIANT_CHECKS:
         target = root / rel_path
