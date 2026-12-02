@@ -5,6 +5,7 @@
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
 - **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.5`
+- **Frontier Suite Commit**: `4a0662c5e516a6a1807e37ee521d89a32e50a668`
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
 - **Latest Documentation Repo**: `red-code-cli/redcode-docs`
