@@ -9,7 +9,7 @@ These rules apply to **every session** working on `red-code-cli/redcodecli`. Rea
 
 ## 2. Session Continuity (`SESSION.md`)
 - Always read `SESSION.md` at the start of every new session so existing patches, tools, commands, agents, UI changes, and user exclusions are never duplicated or broken.
-- After pushing any change, always update `SESSION.md` (both in repo root `red-code-cli/redcodecli` and workspace root `/root/redcode`) with the new `REDCODE_VERSION`, commit SHA, and summary.
+- After pushing any change, always update `SESSION.md` (both in repo root `red-code-cli/redcodecli` and `/sdcard/SESSION.md`) with the new `REDCODE_VERSION`, commit SHA, and summary.
 
 ## 3. Versioning & GitHub Latest Releases
 - Keep `VERSION` pinned to the upstream `anomalyco/opencode` source tag (currently `2.4.3`) unless explicitly upgrading upstream.
