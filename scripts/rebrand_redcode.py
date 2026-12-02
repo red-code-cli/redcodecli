@@ -263,6 +263,118 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
             ('"voice.assistant": "OpenCode:",', '"voice.assistant": "Redcode:",'),
         ],
     ),
+    # --- OAuth callback UI & ChatGPT OAuth ---
+    (
+        "packages/core/src/oauth/page.ts",
+        [
+            (
+                'message: provider ? `OpenCode is now connected to ${escapeHtml(provider)}.` : "OpenCode is now authorized.",',
+                'message: provider ? `Redcode is now connected to ${escapeHtml(provider)}.` : "Redcode is now authorized.",',
+            ),
+            (
+                '        ? `OpenCode couldn\'t finish connecting to ${escapeHtml(provider)}.`\n        : "OpenCode couldn\'t complete authorization.",',
+                '        ? `Redcode couldn\'t finish connecting to ${escapeHtml(provider)}.`\n        : "Redcode couldn\'t complete authorization.",',
+            ),
+            (
+                'footnote: "Close this window and try again from OpenCode.",',
+                'footnote: "Close this window and try again from Redcode.",',
+            ),
+            (
+                "<title>${escapeHtml(input.title)} · OpenCode</title>",
+                "<title>${escapeHtml(input.title)} · Redcode</title>",
+            ),
+            (
+                'PROVIDER?("OpenCode couldn\'t finish connecting to "+PROVIDER+"."):"OpenCode couldn\'t complete authorization."',
+                'PROVIDER?("Redcode couldn\'t finish connecting to "+PROVIDER+"."):"Redcode couldn\'t complete authorization."',
+            ),
+            (
+                'footnote.textContent="Close this window and try again from OpenCode."',
+                'footnote.textContent="Close this window and try again from Redcode."',
+            ),
+            (
+                'PROVIDER?("OpenCode is now connected to "+PROVIDER+"."):"OpenCode is now authorized."',
+                'PROVIDER?("Redcode is now connected to "+PROVIDER+"."):"Redcode is now authorized."',
+            ),
+            (
+                """// OpenCode wordmark — same path geometry as packages/ui/src/components/logo.tsx (Logo).
+const WORDMARK = `<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 42" fill="none" aria-label="OpenCode" role="img">
+        <path d="M18 30H6V18H18V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M18 12H6V30H18V12ZM24 36H0V6H24V36Z" fill="var(--oc-icon-base)" />
+        <path d="M48 30H36V18H48V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z" fill="var(--oc-icon-base)" />
+        <path d="M84 24V30H66V24H84Z" fill="var(--oc-icon-weak)" />
+        <path d="M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z" fill="var(--oc-icon-base)" />
+        <path d="M108 36H96V18H108V36Z" fill="var(--oc-icon-weak)" />
+        <path d="M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z" fill="var(--oc-icon-base)" />
+        <path d="M144 30H126V18H144V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M144 12H126V30H144V36H120V6H144V12Z" fill="var(--oc-icon-strong)" />
+        <path d="M168 30H156V18H168V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M168 12H156V30H168V12ZM174 36H150V6H174V36Z" fill="var(--oc-icon-strong)" />
+        <path d="M198 30H186V18H198V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z" fill="var(--oc-icon-strong)" />
+        <path d="M234 24V30H216V24H234Z" fill="var(--oc-icon-weak)" />
+        <path d="M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z" fill="var(--oc-icon-strong)" />
+      </svg>`""",
+                """// Redcode wordmark
+const WORDMARK = `<span class="wordmark" role="img" aria-label="Redcode" style="display:inline-flex;align-items:center;font-weight:700;font-size:1.25rem;letter-spacing:-0.025em;line-height:1;color:var(--oc-text-strong)">red<span style="color:var(--oc-text-weak)">code</span></span>`""",
+            ),
+        ],
+    ),
+    (
+        "packages/core/src/plugin/provider/chatgpt.ts",
+        [
+            ('const agentName = "OpenCode"', 'const agentName = "Redcode"'),
+            (
+                """function request<A>(url: string, init: RequestInit, rejected?: string) {
+  return Effect.tryPromise({
+    try: async (signal) => {
+      const response = await fetch(url, { ...init, signal })
+      if (response.ok) return response.json() as Promise<A>
+      if (rejected && Option.isSome(decodeInvalidGrant(await response.text()))) throw new SignInExpired(rejected)
+      throw new Error(`Request failed: ${response.status}`)
+    },
+    catch: (cause) => cause,
+  })
+}""",
+                """function request<A>(url: string, init: RequestInit, rejected?: string) {
+  return Effect.tryPromise({
+    try: async (signal) => {
+      const response = await fetch(url, { ...init, signal })
+      if (response.ok) return response.json() as Promise<A>
+      const body = await response.text().catch(() => "")
+      if (rejected && Option.isSome(decodeInvalidGrant(body))) throw new SignInExpired(rejected)
+      let detail = ""
+      try {
+        const parsed = JSON.parse(body) as {
+          error?: string | { message?: string; code?: string }
+          error_description?: string
+          message?: string
+        }
+        const nested =
+          typeof parsed.error === "object" && parsed.error !== null
+            ? parsed.error.message || parsed.error.code
+            : parsed.error
+        detail =
+          [parsed.error_description, nested, parsed.message]
+            .find((x): x is string => typeof x === "string" && x.trim().length > 0)
+            ?.trim() ?? ""
+      } catch {
+        detail = body.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim()
+      }
+      const shortDetail = detail.length > 240 ? `${detail.slice(0, 237)}...` : detail
+      const hint =
+        !rejected && response.status === 400
+          ? " If your ChatGPT plan does not support token sharing, choose 'Codex browser (legacy)' or an OpenAI API key in Redcode."
+          : ""
+      const base = `Request failed: ${response.status}${shortDetail ? ` (${shortDetail})` : ""}`
+      throw new Error(hint ? `${base}.${hint}` : base)
+    },
+    catch: (cause) => cause,
+  })
+}""",
+            ),
+        ],
+    ),
 ]
 
 # Invariants that MUST remain intact so the opencode provider, console, and client never break.
@@ -323,6 +435,20 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
         [
             'const binary = "redcode"',
             "OPENCODE_CLI_NAME: \"'redcode'\"",
+        ],
+    ),
+    (
+        "packages/core/src/oauth/page.ts",
+        [
+            "Close this window and try again from Redcode.",
+            'aria-label="Redcode"',
+        ],
+    ),
+    (
+        "packages/core/src/plugin/provider/chatgpt.ts",
+        [
+            'const agentName = "Redcode"',
+            "Codex browser (legacy)",
         ],
     ),
 ]

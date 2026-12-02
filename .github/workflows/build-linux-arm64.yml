@@ -62,6 +62,8 @@ jobs:
           grep -q "?? 4444" src/packages/cli/src/commands/handlers/serve.ts
           grep -q 'const app = "redcode"' src/packages/util/src/global.ts
           grep -q 'clientID = "opencode-cli"' src/packages/core/src/plugin/provider/opencode.ts
+          grep -q "Close this window and try again from Redcode." src/packages/core/src/oauth/page.ts
+          grep -q 'const agentName = "Redcode"' src/packages/core/src/plugin/provider/chatgpt.ts
           echo "patches and rebrand applied"
 
       - name: Set up Node
