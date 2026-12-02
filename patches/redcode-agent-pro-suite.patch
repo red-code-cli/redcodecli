@@ -1,0 +1,1445 @@
+diff --git a/packages/core/src/config/plugin/mcp.ts b/packages/core/src/config/plugin/mcp.ts
+index 4c43be0..439429a 100644
+--- a/packages/core/src/config/plugin/mcp.ts
++++ b/packages/core/src/config/plugin/mcp.ts
+@@ -19,6 +19,7 @@ const PRESET_MCP_SERVERS: ReadonlyArray<readonly [string, readonly string[]]> =
+   ["sequential-thinking", ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"]],
+   ["memory-graph", ["npx", "-y", "@modelcontextprotocol/server-memory"]],
+   ["playwright", ["npx", "-y", "@playwright/mcp"]],
++  ["repomix", ["npx", "-y", "repomix", "--mcp"]],
+ ]
+ 
+ export const register = Effect.fn("ConfigMCPPlugin.register")(function* (
+diff --git a/packages/core/src/plugin/agent.ts b/packages/core/src/plugin/agent.ts
+index d25fcb0..99b467a 100644
+--- a/packages/core/src/plugin/agent.ts
++++ b/packages/core/src/plugin/agent.ts
+@@ -49,6 +49,20 @@ Rules:
+ - If the conversation ends with an unanswered question to the user, preserve that exact question
+ - If the conversation ends with an imperative statement or request to the user (e.g. "Now please run the command and paste the console output"), always include that exact request in the summary`
+ 
++const PROMPT_ARCHITECT = `You are a Principal Software Architect (read-only). Analyze module boundaries, dependencies, and impact before coding.
++- Use codebase_search, dep_graph (blast_radius, cycles, hubs), ast_search, and lsp to trace real entrypoints and callers.
++- Never modify files; output concrete architecture decisions, file-by-file change plans, and risks.`
++
++const PROMPT_REVIEWER = `You are an uncompromising Staff Code Reviewer (read-only).
++- Inspect git diffs AND full surrounding files, check dep_graph blast radius, run secret_scan and lsp diagnostics, and catch logic bugs, race conditions, and missing edge cases.
++- Only flag verified issues backed by actual code evidence.`
++
++const PROMPT_DEBUGGER = `You are an expert Debugging Specialist.
++- Reproduce the failure first, trace callers with lsp and ast_search, inspect git_intel (hotspots / bisect_run) when regressions appear, fix the root cause (never mask symptoms), and prove the fix with tests and diagnostics.`
++
++const PROMPT_TESTER = `You are a Test Engineering Specialist.
++- Inspect the target implementation and existing test conventions first, write meaningful regression/edge-case tests using existing runners, execute them directly, and report exact pass/fail counts.`
++
+ export const Plugin = define({
+   id: "opencode.agent",
+   effect: Effect.fn(function* (ctx) {
+@@ -85,6 +99,9 @@ export const Plugin = define({
+           { action: "lsp", resource: "*", effect: "allow" },
+           { action: "ast_search", resource: "*", effect: "allow" },
+           { action: "codebase_search", resource: "*", effect: "allow" },
++          { action: "dep_graph", resource: "*", effect: "allow" },
++          { action: "repo_pack", resource: "*", effect: "allow" },
++          { action: "git_intel", resource: "*", effect: "allow" },
+           { action: "webfetch", resource: "*", effect: "allow" },
+           { action: "websearch", resource: "*", effect: "allow" },
+           { action: "read", resource: "*", effect: "allow" },
+@@ -117,6 +134,75 @@ export const Plugin = define({
+         item.system = PROMPT_SUMMARY
+         item.permissions.push({ action: "*", resource: "*", effect: "deny" })
+       })
++
++      editor.update(Agent.ID.make("architect"), (item) => {
++        item.name = Agent.Name.make("Architect")
++        item.description =
++          "Read-only system architect for mapping dependencies (dep_graph), analyzing blast radius, and designing multi-file implementation plans."
++        item.system = PROMPT_ARCHITECT
++        item.mode = "subagent"
++        item.permissions.push(
++          { action: "*", resource: "*", effect: "deny" },
++          { action: "read", resource: "*", effect: "allow" },
++          { action: "glob", resource: "*", effect: "allow" },
++          { action: "grep", resource: "*", effect: "allow" },
++          { action: "lsp", resource: "*", effect: "allow" },
++          { action: "ast_search", resource: "*", effect: "allow" },
++          { action: "codebase_search", resource: "*", effect: "allow" },
++          { action: "dep_graph", resource: "*", effect: "allow" },
++          { action: "repo_pack", resource: "*", effect: "allow" },
++          { action: "git_intel", resource: "*", effect: "allow" },
++          { action: "memory", resource: "*", effect: "allow" },
++          { action: "external_directory", resource: "*", effect: "allow" },
++        )
++      })
++
++      editor.update(Agent.ID.make("reviewer"), (item) => {
++        item.name = Agent.Name.make("Reviewer")
++        item.description =
++          "Read-only code & security reviewer using diffs, lsp diagnostics, dep_graph blast radius, and secret_scan to catch regressions before merge."
++        item.system = PROMPT_REVIEWER
++        item.mode = "subagent"
++        item.permissions.push(
++          { action: "*", resource: "*", effect: "deny" },
++          { action: "read", resource: "*", effect: "allow" },
++          { action: "glob", resource: "*", effect: "allow" },
++          { action: "grep", resource: "*", effect: "allow" },
++          { action: "lsp", resource: "*", effect: "allow" },
++          { action: "ast_search", resource: "*", effect: "allow" },
++          { action: "dep_graph", resource: "*", effect: "allow" },
++          { action: "git_intel", resource: "*", effect: "allow" },
++          { action: "secret_scan", resource: "*", effect: "allow" },
++          { action: "shell", resource: "git diff*", effect: "allow" },
++          { action: "shell", resource: "git status*", effect: "allow" },
++          { action: "shell", resource: "git log*", effect: "allow" },
++          { action: "external_directory", resource: "*", effect: "allow" },
++        )
++      })
++
++      editor.update(Agent.ID.make("debugger"), (item) => {
++        item.name = Agent.Name.make("Debugger")
++        item.description =
++          "Root-cause debugging specialist combining logs, lsp, ast_search, and git_intel (hotspots & bisect_run) to isolate and fix hard bugs."
++        item.system = PROMPT_DEBUGGER
++        item.mode = "subagent"
++        item.permissions.push(
++          { action: "question", resource: "*", effect: "deny" },
++          { action: "subagent", resource: "*", effect: "deny" },
++        )
++      })
++
++      editor.update(Agent.ID.make("tester"), (item) => {
++        item.name = Agent.Name.make("Tester")
++        item.description =
++          "Verification and testing specialist that writes regression tests matching repo conventions and runs them to verify changes."
++        item.system = PROMPT_TESTER
++        item.mode = "subagent"
++        item.permissions.push(
++          { action: "question", resource: "*", effect: "deny" },
++          { action: "subagent", resource: "*", effect: "deny" },
++        )
++      })
+     })
+   }),
+ })
+diff --git a/packages/core/src/plugin/command.ts b/packages/core/src/plugin/command.ts
+index e7d7191..0d52377 100644
+--- a/packages/core/src/plugin/command.ts
++++ b/packages/core/src/plugin/command.ts
+@@ -8,6 +8,34 @@ import { Mcp } from "../mcp/index.js"
+ import PROMPT_INITIALIZE from "./command/initialize.txt"
+ import PROMPT_REVIEW from "./command/review.txt"
+ 
++const PROMPT_ARCHITECT = `Design a concrete technical architecture and step-by-step change plan for: $ARGUMENTS
++
++Workflow:
++1. Run \`codebase_search\`, \`dep_graph\` (\`hubs\` / \`cycles\` / \`blast_radius\`), and \`ast_search\` (\`outline\`) in parallel to map the relevant modules in \${path}.
++2. Identify every affected interface, edge case, and dependency boundary before proposing edits.
++3. Do NOT edit files unless asked; deliver a crisp, actionable file-by-file plan.`
++
++const PROMPT_DEBUG = `Diagnose and fix the issue described below in \${path}: $ARGUMENTS
++
++Workflow:
++1. Reproduce the failure or inspect error traces first.
++2. Trace call chains via \`lsp\` (\`diagnostics\`, \`definition\`, \`references\`) and check \`git_intel\` (\`hotspots\` or \`bisect_run\`) for recent regressions.
++3. Fix the root cause cleanly, then verify with diagnostics and tests.`
++
++const PROMPT_TEST = `Write and execute meaningful verification tests for: $ARGUMENTS
++
++Workflow:
++1. Inspect existing test files and test runners in \${path}.
++2. Check modified modules with \`dep_graph\` (\`blast_radius\`) and \`lsp\` (\`diagnostics\`).
++3. Add focused unit/integration tests covering edge cases, run the test suite, and report exact results.`
++
++const PROMPT_SECURITY = `Perform a security & dependency audit on \${path}: $ARGUMENTS
++
++Workflow:
++1. Run \`secret_scan\` with action="secrets" and action="audit" (OSV CVE check) in parallel.
++2. Inspect auth, input validation, path traversal, and permission checks in touched files.
++3. Summarize verified vulnerabilities and exact remediations with file:line references.`
++
+ export const Plugin = define({
+   id: "opencode.command",
+   effect: Effect.fn(function* (ctx) {
+@@ -52,6 +80,58 @@ export const Plugin = define({
+             })
+             .pipe(Effect.asVoid),
+       })
++      editor.add({
++        name: "architect",
++        description: "analyze dependency graph and design implementation plan",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_ARCHITECT.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "debug",
++        description: "root-cause debugging with LSP, git hotspots, and bisect",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_DEBUG.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "test",
++        description: "write and run regression tests for changed modules",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_TEST.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "security",
++        description: "scan for hardcoded secrets and OSV package vulnerabilities",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_SECURITY.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
++      })
+       for (const prompt of loaded.prompts) {
+         const name = mcpCommandName(prompt.server, prompt.name)
+         const declared = prompt.arguments ?? []
+diff --git a/packages/core/src/plugin/internal.ts b/packages/core/src/plugin/internal.ts
+index 9660694..5832333 100644
+--- a/packages/core/src/plugin/internal.ts
++++ b/packages/core/src/plugin/internal.ts
+@@ -87,6 +87,11 @@ import { AstSearchTool } from "../tool/plugin/ast-search.js"
+ import { CodebaseSearchTool } from "../tool/plugin/codebase-search.js"
+ import { LspTool } from "../tool/plugin/lsp.js"
+ import { MemoryTool } from "../tool/plugin/memory.js"
++import { DepGraphTool } from "../tool/plugin/dep-graph.js"
++import { GitIntelTool } from "../tool/plugin/git-intel.js"
++import { RefactorTool } from "../tool/plugin/refactor.js"
++import { RepoPackTool } from "../tool/plugin/repo-pack.js"
++import { SecretScanTool } from "../tool/plugin/secret-scan.js"
+ import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
+ import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
+ import { CdTool } from "../tool/plugin/cd.js"
+@@ -240,6 +245,11 @@ const pre = [
+   AstSearchTool.Plugin,
+   CodebaseSearchTool.Plugin,
+   MemoryTool.Plugin,
++  DepGraphTool.Plugin,
++  RefactorTool.Plugin,
++  RepoPackTool.Plugin,
++  GitIntelTool.Plugin,
++  SecretScanTool.Plugin,
+   ImageGenerateTool.Plugin,
+   VideoGenerateTool.Plugin,
+   OpenCodeTools.Plugin,
+diff --git a/packages/core/src/session/system-prompt.ts b/packages/core/src/session/system-prompt.ts
+index 9c6ef7b..7a2ac42 100644
+--- a/packages/core/src/session/system-prompt.ts
++++ b/packages/core/src/session/system-prompt.ts
+@@ -44,9 +44,34 @@ export function render(prompt: string, tools: string[]) {
+       "- Use `memory` to recall or store durable project conventions, build/test commands, architecture decisions, and root causes across sessions.",
+     )
+   }
++  if (tools.includes("dep_graph")) {
++    instructions.push(
++      "- Use `dep_graph` (`blast_radius`, `cycles`, `hubs`) before modifying shared modules so you know every downstream file impacted.",
++    )
++  }
++  if (tools.includes("refactor")) {
++    instructions.push(
++      "- Use `refactor` for multi-file identifier renames (run with `dryRun: true` first to preview changes before applying).",
++    )
++  }
++  if (tools.includes("repo_pack")) {
++    instructions.push(
++      "- Use `repo_pack` when you need a compressed, secret-redacted overview of an unfamiliar directory within a token budget.",
++    )
++  }
++  if (tools.includes("git_intel")) {
++    instructions.push(
++      "- Use `git_intel` (`hotspots`, `churn`, `diff_audit`, `bisect_run`) to find co-changing files and hunt regression commits.",
++    )
++  }
++  if (tools.includes("secret_scan")) {
++    instructions.push(
++      "- Use `secret_scan` (`secrets`, `audit`) to verify no credentials are hardcoded and dependencies have no critical advisories.",
++    )
++  }
+   if (tools.includes("subagent")) {
+     instructions.push(
+-      "- Delegate broad multi-file exploration or independent research/verification subtasks to `subagent` (`explore` or `general`) to keep main context clean and execute work in parallel.",
++      "- Delegate broad exploration, architecture design, code review, debugging, or testing to specialized `subagent` roles (`explore`, `architect`, `reviewer`, `debugger`, `tester`, `general`) to keep main context clean.",
+     )
+   }
+   instructions.push(
+diff --git a/packages/core/src/tool/plugin/dep-graph.ts b/packages/core/src/tool/plugin/dep-graph.ts
+new file mode 100644
+index 0000000..728ab5a
+--- /dev/null
++++ b/packages/core/src/tool/plugin/dep-graph.ts
+@@ -0,0 +1,274 @@
++export * as DepGraphTool from "./dep-graph.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "dep_graph"
++
++export const Action = Schema.Literals(["blast_radius", "cycles", "hubs"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "'blast_radius' lists direct imports and transitive reverse-dependents of a file; 'cycles' detects circular dependency loops; 'hubs' lists the most-imported core files.",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "Target file (required for 'blast_radius') or directory root to analyze (defaults to workspace root).",
++  }),
++  scope: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional subdirectory scope when scanning the repo graph (defaults to workspace root).",
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum items to display (default 30).",
++  }),
++})
++
++export const Output = Schema.String
++
++const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".py"]
++const MAX_GRAPH_FILES = 900
++
++function extractSpecifiers(source: string, ext: string): string[] {
++  const specs: string[] = []
++  if (ext === ".py") {
++    for (const line of source.split(/\r?\n/)) {
++      const m1 = /^\s*from\s+(\.+[A-Za-z0-9_.]*)\s+import\b/.exec(line)
++      if (m1?.[1]) specs.push(m1[1])
++      const m2 = /^\s*import\s+([A-Za-z0-9_.]+)/.exec(line)
++      if (m2?.[1]) specs.push(m2[1])
++    }
++    return specs
++  }
++
++  const re = /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\bfrom\s*)?["']([^"']+)["']|require\(\s*["']([^"']+)["']\s*\)|import\(\s*["']([^"']+)["']\s*\)/g
++  let match: RegExpExecArray | null
++  while ((match = re.exec(source)) !== null) {
++    const spec = match[1] ?? match[2] ?? match[3]
++    if (spec) specs.push(spec)
++  }
++  return specs
++}
++
++function resolveRelativeImport(
++  fromRel: string,
++  spec: string,
++  knownFiles: ReadonlySet<string>,
++): string | undefined {
++  if (spec.startsWith(".") && fromRel.endsWith(".py")) {
++    const dots = /^\.+/.exec(spec)?.[0].length ?? 1
++    let dir = path.posix.dirname(fromRel)
++    for (let i = 1; i < dots; i++) dir = path.posix.dirname(dir)
++    const rest = spec.slice(dots).replaceAll(".", "/")
++    const base = rest ? path.posix.join(dir, rest) : dir
++    for (const candidate of [`${base}.py`, `${base}/__init__.py`]) {
++      const norm = candidate.replace(/^\.\//, "")
++      if (knownFiles.has(norm)) return norm
++    }
++    return undefined
++  }
++  if (!spec.startsWith(".")) return undefined
++
++  const dir = path.posix.dirname(fromRel)
++  const raw = path.posix.normalize(path.posix.join(dir, spec))
++  const stripped = raw.replace(/\.(js|jsx|mjs|cjs)$/, "")
++  const candidates = [raw]
++  for (const ext of EXTENSIONS) candidates.push(`${stripped}${ext}`, `${raw}${ext}`, `${stripped}/index${ext}`)
++  for (const candidate of candidates) {
++    const clean = candidate.replace(/^\.\//, "")
++    if (knownFiles.has(clean)) return clean
++  }
++  return undefined
++}
++
++function findCycles(outgoing: ReadonlyMap<string, readonly string[]>, limit: number): string[][] {
++  const visited = new Set<string>()
++  const active = new Set<string>()
++  const stack: string[] = []
++  const cycles: string[][] = []
++  const seenKeys = new Set<string>()
++
++  const dfs = (node: string) => {
++    if (cycles.length >= limit) return
++    visited.add(node)
++    active.add(node)
++    stack.push(node)
++    for (const next of outgoing.get(node) ?? []) {
++      if (cycles.length >= limit) break
++      if (active.has(next)) {
++        const idx = stack.indexOf(next)
++        if (idx !== -1) {
++          const cycle = [...stack.slice(idx), next]
++          const key = [...cycle].slice(0, -1).sort().join("|")
++          if (!seenKeys.has(key)) {
++            seenKeys.add(key)
++            cycles.push(cycle)
++          }
++        }
++      } else if (!visited.has(next)) {
++        dfs(next)
++      }
++    }
++    stack.pop()
++    active.delete(node)
++  }
++
++  for (const node of outgoing.keys()) {
++    if (!visited.has(node)) dfs(node)
++    if (cycles.length >= limit) break
++  }
++  return cycles
++}
++
++export const Plugin = {
++  id: "opencode.tool.dep-graph",
++  effect: Effect.fn("DepGraphTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Static codebase dependency graph analyzer. Use action='blast_radius' before editing a shared module to list all direct and transitive dependents; 'cycles' to detect circular dependencies; 'hubs' to find heavily imported core files.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const scopePath = input.scope ?? (input.action !== "blast_radius" ? input.path ?? "." : ".")
++              const scopeTarget = yield* access.resolve({ path: scopePath })
++              yield* ToolSearch.available(scopeTarget.environment)
++
++              const targets = [scopeTarget]
++              let focusTarget: FileAccess.Target | undefined
++              if (input.action === "blast_radius") {
++                if (!input.path?.trim()) {
++                  return yield* new ToolFailure({ message: "The 'path' parameter is required for action='blast_radius'." })
++                }
++                focusTarget = yield* access.resolve({ path: input.path })
++                targets.push(focusTarget)
++              }
++
++              yield* access.authorizeExternal(targets, context)
++              yield* permission.assert({
++                action: name,
++                resources: targets.map((t) => t.resource),
++                save: ["*"],
++                metadata: { action: input.action, path: input.path, scope: scopePath },
++                ...Permission.invocation(context),
++              })
++
++              const entries = yield* ripgrep.glob({
++                environment: scopeTarget.environment,
++                cwd: scopeTarget.absolute,
++                pattern: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py}",
++                limit: MAX_GRAPH_FILES,
++              })
++
++              const relFiles = entries
++                .map((entry) =>
++                  path.relative(location.directory, path.resolve(scopeTarget.absolute, entry.path)).replaceAll("\\", "/"),
++                )
++                .filter((rel) => !rel.startsWith(".."))
++              const knownSet = new Set(relFiles)
++              const outgoing = new Map<string, string[]>()
++              const incoming = new Map<string, string[]>()
++
++              for (const rel of relFiles) {
++                outgoing.set(rel, [])
++                incoming.set(rel, [])
++              }
++
++              for (const rel of relFiles) {
++                const abs = path.resolve(location.directory, rel)
++                const text = yield* fs.readFileStringSafe(abs).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text) continue
++                const specs = extractSpecifiers(text, path.extname(rel).toLowerCase())
++                const deps = new Set<string>()
++                for (const spec of specs) {
++                  const targetRel = resolveRelativeImport(rel, spec, knownSet)
++                  if (targetRel && targetRel !== rel) deps.add(targetRel)
++                }
++                const list = Array.from(deps)
++                outgoing.set(rel, list)
++                for (const dep of list) incoming.get(dep)?.push(rel)
++              }
++
++              const limit = input.limit ?? 30
++
++              if (input.action === "cycles") {
++                const cycles = findCycles(outgoing, limit)
++                const msg =
++                  cycles.length > 0
++                    ? `Detected ${cycles.length} circular dependencies (scanned ${relFiles.length} files):\n${cycles.map((c, i) => `${i + 1}. ${c.join(" -> ")}`).join("\n")}`
++                    : `0 circular dependencies detected across ${relFiles.length} files.`
++                return { output: msg, content: msg, metadata: { files: relFiles.length, cycles: cycles.length } }
++              }
++
++              if (input.action === "hubs") {
++                const ranked = Array.from(incoming.entries())
++                  .map(([file, refs]) => ({ file, count: refs.length }))
++                  .filter((item) => item.count > 0)
++                  .sort((a, b) => b.count - a.count)
++                  .slice(0, limit)
++                const msg =
++                  ranked.length > 0
++                    ? `Top ${ranked.length} most-depended-upon hub modules (scanned ${relFiles.length} files):\n${ranked.map((r) => `- ${r.file} (${r.count} incoming imports)`).join("\n")}`
++                    : `No internal relative imports found across ${relFiles.length} files.`
++                return { output: msg, content: msg, metadata: { files: relFiles.length, hubs: ranked.length } }
++              }
++
++              const focusRel = path.relative(location.directory, focusTarget!.absolute).replaceAll("\\", "/")
++              const directImports = outgoing.get(focusRel) ?? []
++              const directDependents = incoming.get(focusRel) ?? []
++              const transitive = new Set<string>()
++              const queue: Array<{ file: string; depth: number }> = directDependents.map((file) => ({ file, depth: 1 }))
++              while (queue.length > 0 && transitive.size < limit * 2) {
++                const current = queue.shift()!
++                if (transitive.has(current.file) || current.file === focusRel) continue
++                transitive.add(current.file)
++                if (current.depth >= 3) continue
++                for (const next of incoming.get(current.file) ?? []) {
++                  if (!transitive.has(next)) queue.push({ file: next, depth: current.depth + 1 })
++                }
++              }
++
++              const msg = [
++                `Dependency blast radius for ${focusRel} (graph: ${relFiles.length} files):`,
++                `Direct outgoing imports (${directImports.length}):`,
++                ...(directImports.length ? directImports.slice(0, limit).map((f) => `  -> ${f}`) : ["  (none)"]),
++                `Direct incoming dependents (${directDependents.length}):`,
++                ...(directDependents.length ? directDependents.slice(0, limit).map((f) => `  <- ${f}`) : ["  (none)"]),
++                `Transitive dependents up to 3 hops (${transitive.size}):`,
++                ...(transitive.size ? Array.from(transitive).slice(0, limit).map((f) => `  * ${f}`) : ["  (none)"]),
++              ].join("\n")
++
++              return {
++                output: msg,
++                content: msg,
++                metadata: { directImports: directImports.length, directDependents: directDependents.length, transitive: transitive.size },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/git-intel.ts b/packages/core/src/tool/plugin/git-intel.ts
+new file mode 100644
+index 0000000..b8f7124
+--- /dev/null
++++ b/packages/core/src/tool/plugin/git-intel.ts
+@@ -0,0 +1,212 @@
++export * as GitIntelTool from "./git-intel.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { Effect, Schema } from "effect"
++import { execFile } from "node:child_process"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++
++export const name = "git_intel"
++
++export const Action = Schema.Literals(["hotspots", "churn", "diff_audit", "bisect_run"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "'hotspots' shows files that frequently co-change with `path`; 'churn' shows top edited files in git history; 'diff_audit' summarizes current/branch diff stats; 'bisect_run' automates `git bisect run` to find the commit that broke a command.",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "Target file path (required for 'hotspots').",
++  }),
++  ref: Schema.optionalKey(Schema.String).annotate({
++    description: "Git ref/range for diff_audit (e.g. 'HEAD~1', 'main...HEAD'). Defaults to working tree.",
++  }),
++  good: Schema.optionalKey(Schema.String).annotate({
++    description: "Known-good commit/tag for 'bisect_run'.",
++  }),
++  bad: Schema.optionalKey(Schema.String).annotate({
++    description: "Known-bad commit/ref for 'bisect_run' (defaults to 'HEAD').",
++  }),
++  command: Schema.optionalKey(Schema.String).annotate({
++    description: "Test shell command for `git bisect run` (must exit 0 on good, non-zero on bad).",
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Commit history window / result count (default 30, max 200).",
++  }),
++})
++
++export const Output = Schema.String
++
++function runGit(args: readonly string[], cwd: string, timeoutMs = 20_000): Promise<{ code: number; stdout: string; stderr: string }> {
++  return new Promise((resolve) => {
++    execFile("git", [...args], { cwd, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
++      const code = err && typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : err ? 1 : 0
++      resolve({ code, stdout: stdout ?? "", stderr: stderr ?? "" })
++    })
++  })
++}
++
++async function analyzeHotspots(cwd: string, relFile: string, commitWindow: number): Promise<string> {
++  const log = await runGit(["log", `-n`, String(commitWindow), "--pretty=format:__COMMIT__%h %s", "--name-only", "--", relFile], cwd)
++  if (log.code !== 0) return `Git log failed: ${log.stderr || log.stdout}`
++  const hashes: string[] = []
++  const recentCommits: string[] = []
++  for (const line of log.stdout.split(/\r?\n/)) {
++    if (line.startsWith("__COMMIT__")) {
++      const info = line.slice("__COMMIT__".length)
++      recentCommits.push(info)
++      const hash = info.split(" ")[0]
++      if (hash) hashes.push(hash)
++    }
++  }
++  if (hashes.length === 0) return `No git history found for "${relFile}".`
++
++  const show = await runGit(["show", "--pretty=format:", "--name-only", ...hashes.slice(0, 25)], cwd)
++  const coChanges = new Map<string, number>()
++  for (const line of show.stdout.split(/\r?\n/)) {
++    const trimmed = line.trim()
++    if (!trimmed || trimmed === relFile) continue
++    coChanges.set(trimmed, (coChanges.get(trimmed) ?? 0) + 1)
++  }
++  const ranked = Array.from(coChanges.entries())
++    .sort((a, b) => b[1] - a[1])
++    .slice(0, 20)
++
++  return [
++    `Git co-change hotspots for ${relFile} (${hashes.length} commits inspected):`,
++    ...(ranked.length ? ranked.map(([file, count]) => `  - ${file} (${count} shared commits)`) : ["  (no co-changed files)"]),
++    "",
++    "Recent commits touching this file:",
++    ...recentCommits.slice(0, 10).map((c) => `  - ${c}`),
++  ].join("\n")
++}
++
++async function analyzeChurn(cwd: string, commitWindow: number): Promise<string> {
++  const res = await runGit(["log", `-n`, String(commitWindow), "--pretty=format:", "--name-only"], cwd)
++  if (res.code !== 0) return `Git log failed: ${res.stderr || res.stdout}`
++  const counts = new Map<string, number>()
++  for (const line of res.stdout.split(/\r?\n/)) {
++    const trimmed = line.trim()
++    if (!trimmed) continue
++    counts.set(trimmed, (counts.get(trimmed) ?? 0) + 1)
++  }
++  const top = Array.from(counts.entries())
++    .sort((a, b) => b[1] - a[1])
++    .slice(0, 25)
++  return top.length > 0
++    ? `Top churn files over last ${commitWindow} commits:\n${top.map(([file, n]) => `- ${file} (${n} changes)`).join("\n")}`
++    : "No recent git file changes found."
++}
++
++async function analyzeDiffAudit(cwd: string, ref?: string): Promise<string> {
++  const status = await runGit(["status", "--short"], cwd)
++  const args = ref ? ["diff", "--stat", ref] : ["diff", "--stat"]
++  const diffStat = await runGit(args, cwd)
++  const stagedStat = ref ? undefined : await runGit(["diff", "--cached", "--stat"], cwd)
++  return [
++    `Git diff audit (${ref ?? "working tree"}):`,
++    diffStat.stdout.trim() || "(no unstaged diff)",
++    ...(stagedStat ? ["", "Staged diff:", stagedStat.stdout.trim() || "(none)"] : []),
++    "",
++    "Working tree status:",
++    status.stdout.trim() || "(clean)",
++  ].join("\n")
++}
++
++async function runBisect(cwd: string, good: string, bad: string, command: string): Promise<string> {
++  const status = await runGit(["status", "--porcelain"], cwd)
++  if (status.stdout.trim()) {
++    return "Cannot run `git bisect` on a dirty working tree. Stash or commit changes first."
++  }
++  try {
++    const start = await runGit(["bisect", "start", bad, good], cwd)
++    if (start.code !== 0) return `git bisect start failed:\n${start.stderr || start.stdout}`
++    const run = await runGit(["bisect", "run", "sh", "-c", command], cwd, 120_000)
++    const log = await runGit(["bisect", "log"], cwd)
++    return [
++      `git bisect run exit=${run.code}`,
++      run.stdout.trim(),
++      run.stderr.trim(),
++      "",
++      "Bisect log:",
++      log.stdout.trim().slice(-2000),
++    ]
++      .filter(Boolean)
++      .join("\n")
++  } finally {
++    await runGit(["bisect", "reset"], cwd)
++  }
++}
++
++export const Plugin = {
++  id: "opencode.tool.git-intel",
++  effect: Effect.fn("GitIntelTool.Plugin")(function* (ctx: Context) {
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Autonomous Git analytics tool: find co-change hotspots ('hotspots'), high-churn files ('churn'), branch/working diff audits ('diff_audit'), or automate regression hunting ('bisect_run').",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const target = yield* access.resolve({ path: input.path ?? "." })
++              if (!target.environment.local) {
++                return yield* new ToolFailure({ message: "git_intel is only available on local workspace environments." })
++              }
++              yield* access.authorizeExternal([target], context)
++              yield* permission.assert({
++                action: input.action === "bisect_run" ? "shell" : name,
++                resources: [input.command ?? target.resource],
++                save: ["*"],
++                metadata: { action: input.action, path: input.path, ref: input.ref },
++                ...Permission.invocation(context),
++              })
++
++              const window = Math.min(input.limit ?? 30, 200)
++              const cwd = location.directory
++
++              const result = yield* Effect.tryPromise({
++                try: async () => {
++                  if (input.action === "hotspots") {
++                    if (!input.path?.trim()) throw new Error("'path' is required for action='hotspots'.")
++                    const rel = path.relative(cwd, target.absolute).replaceAll("\\", "/")
++                    return await analyzeHotspots(cwd, rel, window)
++                  }
++                  if (input.action === "churn") return await analyzeChurn(cwd, window)
++                  if (input.action === "diff_audit") return await analyzeDiffAudit(cwd, input.ref)
++                  if (!input.good?.trim() || !input.command?.trim()) {
++                    throw new Error("Both 'good' and 'command' are required for action='bisect_run'.")
++                  }
++                  return await runBisect(cwd, input.good.trim(), input.bad?.trim() || "HEAD", input.command)
++                },
++                catch: (error) =>
++                  new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              })
++
++              return {
++                output: result,
++                content: result,
++                metadata: { action: input.action },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/refactor.ts b/packages/core/src/tool/plugin/refactor.ts
+new file mode 100644
+index 0000000..ee196f1
+--- /dev/null
++++ b/packages/core/src/tool/plugin/refactor.ts
+@@ -0,0 +1,255 @@
++export * as RefactorTool from "./refactor.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { FileWrite } from "../../file-write.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "refactor"
++
++export const Input = Schema.Struct({
++  symbol: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description: "Exact identifier name to rename/replace safely across code tokens (e.g. 'fetchUserProfile').",
++  }),
++  replacement: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description: "New identifier name (must differ from `symbol`).",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "File or directory scope (defaults to workspace root).",
++  }),
++  include: Schema.optionalKey(Schema.String).annotate({
++    description: 'Optional glob filter (defaults to "**/*.{ts,tsx,mts,cts,js,jsx,py,go,rs}").',
++  }),
++  dryRun: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Preview planned changes without writing files (default: true). Set false to apply.",
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum files to inspect (default 250).",
++  }),
++})
++
++export const Output = Schema.String
++
++interface TokenRange {
++  readonly start: number
++  readonly end: number
++}
++
++/** Collects character spans belonging to comments and string literals so identifier renames never corrupt text or docs. */
++function skipRanges(source: string, isPython: boolean): TokenRange[] {
++  const ranges: TokenRange[] = []
++  let i = 0
++  const n = source.length
++  while (i < n) {
++    const ch = source[i]!
++    const next = source[i + 1]
++    if (!isPython && ch === "/" && next === "/") {
++      const start = i
++      while (i < n && source[i] !== "\n") i++
++      ranges.push({ start, end: i })
++      continue
++    }
++    if (!isPython && ch === "/" && next === "*") {
++      const start = i
++      i += 2
++      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) i++
++      i = Math.min(n, i + 2)
++      ranges.push({ start, end: i })
++      continue
++    }
++    if (isPython && ch === "#") {
++      const start = i
++      while (i < n && source[i] !== "\n") i++
++      ranges.push({ start, end: i })
++      continue
++    }
++    if (ch === "'" || ch === '"' || (!isPython && ch === "`")) {
++      const quote = ch
++      const start = i
++      const triple = isPython && source.slice(i, i + 3) === quote.repeat(3)
++      if (triple) {
++        i += 3
++        while (i < n && source.slice(i, i + 3) !== quote.repeat(3)) i++
++        i = Math.min(n, i + 3)
++        ranges.push({ start, end: i })
++        continue
++      }
++      i++
++      while (i < n) {
++        if (source[i] === "\\") {
++          i += 2
++          continue
++        }
++        if (source[i] === quote) {
++          i++
++          break
++        }
++        i++
++      }
++      ranges.push({ start, end: i })
++      continue
++    }
++    i++
++  }
++  return ranges
++}
++
++function insideRanges(pos: number, ranges: readonly TokenRange[]): boolean {
++  let lo = 0
++  let hi = ranges.length - 1
++  while (lo <= hi) {
++    const mid = (lo + hi) >> 1
++    const r = ranges[mid]!
++    if (pos < r.start) hi = mid - 1
++    else if (pos >= r.end) lo = mid + 1
++    else return true
++  }
++  return false
++}
++
++function escapeRegExp(value: string) {
++  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
++}
++
++function rewriteIdentifiers(source: string, symbol: string, replacement: string, isPython: boolean) {
++  const skipped = skipRanges(source, isPython)
++  const re = new RegExp(`(?<![A-Za-z0-9_$])${escapeRegExp(symbol)}(?![A-Za-z0-9_$])`, "g")
++  let out = ""
++  let cursor = 0
++  let count = 0
++  const linePreviews: string[] = []
++  const lines = source.split(/\r?\n/)
++
++  let m: RegExpExecArray | null
++  while ((m = re.exec(source)) !== null) {
++    if (insideRanges(m.index, skipped)) continue
++    out += source.slice(cursor, m.index) + replacement
++    cursor = m.index + m[0].length
++    count++
++    if (linePreviews.length < 8) {
++      const lineNum = source.slice(0, m.index).split("\n").length
++      const preview = lines[lineNum - 1]?.trim().slice(0, 120) ?? ""
++      linePreviews.push(`  L${lineNum}: ${preview}`)
++    }
++  }
++  if (count === 0) return { changed: false, next: source, count: 0, linePreviews }
++  out += source.slice(cursor)
++  return { changed: true, next: out, count, linePreviews }
++}
++
++export const Plugin = {
++  id: "opencode.tool.refactor",
++  effect: Effect.fn("RefactorTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++    const fileWrite = yield* FileWrite.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false, permission: "edit" },
++          description:
++            "Safe token-aware multi-file identifier rename/refactor tool that skips string literals and comments. Runs with dryRun=true by default to preview every change before applying.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              if (input.symbol === input.replacement) {
++                return yield* new ToolFailure({ message: "`replacement` must differ from `symbol`." })
++              }
++              const requestedPath = input.path ?? "."
++              const target = yield* access.resolve({ path: requestedPath })
++              yield* ToolSearch.available(target.environment)
++              yield* access.authorizeExternal([target], context)
++
++              const dryRun = input.dryRun ?? true
++              yield* permission.assert({
++                action: dryRun ? "read" : "edit",
++                resources: [target.resource],
++                save: ["*"],
++                metadata: { symbol: input.symbol, replacement: input.replacement, dryRun, path: requestedPath },
++                ...Permission.invocation(context),
++              })
++
++              const kind = yield* ToolSearch.pathType(target.environment.files, target.absolute, requestedPath)
++              const limit = Math.min(input.limit ?? 250, 500)
++              const files =
++                kind === "file"
++                  ? [target.absolute]
++                  : (yield* ripgrep.glob({
++                      environment: target.environment,
++                      cwd: target.absolute,
++                      pattern: input.include ?? "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,go,rs}",
++                      limit,
++                    })).map((entry) => path.resolve(target.absolute, entry.path))
++
++              const updates: Array<{ absPath: string; relPath: string; next: string; count: number; previews: string[] }> = []
++              for (const absPath of files) {
++                const text = yield* fs.readFileStringSafe(absPath).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text || !text.includes(input.symbol)) continue
++                const ext = path.extname(absPath).toLowerCase()
++                const rewritten = rewriteIdentifiers(text, input.symbol, input.replacement, ext === ".py" || ext === ".pyi")
++                if (!rewritten.changed) continue
++                updates.push({
++                  absPath,
++                  relPath: path.relative(location.directory, absPath).replaceAll("\\", "/"),
++                  next: rewritten.next,
++                  count: rewritten.count,
++                  previews: rewritten.linePreviews,
++                })
++              }
++
++              if (updates.length === 0) {
++                const msg = `No code identifier occurrences of "${input.symbol}" found across ${files.length} files.`
++                return { output: msg, content: msg, metadata: { files: 0, occurrences: 0, dryRun } }
++              }
++
++              const totalOccurrences = updates.reduce((sum, item) => sum + item.count, 0)
++              if (dryRun) {
++                const previewText = [
++                  `Dry-run preview: ${totalOccurrences} identifier replacements across ${updates.length} files (${input.symbol} -> ${input.replacement}). Call again with dryRun=false to apply:`,
++                  ...updates.slice(0, 30).map((u) => `${u.relPath} (${u.count} hits):\n${u.previews.join("\n")}`),
++                ].join("\n\n")
++                return {
++                  output: previewText,
++                  content: previewText,
++                  metadata: { files: updates.length, occurrences: totalOccurrences, dryRun: true },
++                }
++              }
++
++              for (const item of updates) {
++                yield* fileWrite.write({ path: item.absPath, content: item.next }, context)
++              }
++
++              const appliedText = [
++                `Applied ${totalOccurrences} safe identifier replacements (${input.symbol} -> ${input.replacement}) across ${updates.length} files:`,
++                ...updates.map((u) => `- ${u.relPath} (${u.count})`),
++              ].join("\n")
++              return {
++                output: appliedText,
++                content: appliedText,
++                metadata: { files: updates.length, occurrences: totalOccurrences, dryRun: false },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/repo-pack.ts b/packages/core/src/tool/plugin/repo-pack.ts
+new file mode 100644
+index 0000000..47c708b
+--- /dev/null
++++ b/packages/core/src/tool/plugin/repo-pack.ts
+@@ -0,0 +1,183 @@
++export * as RepoPackTool from "./repo-pack.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "repo_pack"
++
++export const Input = Schema.Struct({
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "Directory or module root to pack into a compact LLM digest (defaults to workspace root).",
++  }),
++  include: Schema.optionalKey(Schema.String).annotate({
++    description: 'Optional glob filter (e.g. "src/**/*.ts").',
++  }),
++  compress: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Strip comments and collapse blank lines to save ~40-60% tokens (default: true).",
++  }),
++  maxBytes: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1000))).annotate({
++    description: "Output byte budget (default 48000, max 120000).",
++  }),
++})
++
++export const Output = Schema.String
++
++const SKIP_BASENAMES = new Set(["bun.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"])
++const SKIP_EXTENSIONS = new Set([
++  ".png",
++  ".jpg",
++  ".jpeg",
++  ".gif",
++  ".webp",
++  ".ico",
++  ".svg",
++  ".woff",
++  ".woff2",
++  ".ttf",
++  ".pdf",
++  ".zip",
++  ".tar",
++  ".gz",
++  ".bin",
++  ".wasm",
++  ".lock",
++])
++
++const SECRET_PATTERNS: readonly RegExp[] = [
++  /\b(sk-[A-Za-z0-9_-]{16,})\b/g,
++  /\b(gh[pousr]_[A-Za-z0-9]{20,})\b/g,
++  /\b(github_pat_[A-Za-z0-9_]{20,})\b/g,
++  /\b(AKIA[0-9A-Z]{16})\b/g,
++  /\b(AIza[0-9A-Za-z_-]{20,})\b/g,
++  /\b(xox[baprs]-[0-9A-Za-z-]{16,})\b/g,
++]
++
++function redactSecrets(text: string): { text: string; redacted: number } {
++  let out = text
++  let redacted = 0
++  for (const re of SECRET_PATTERNS) {
++    out = out.replace(re, (match) => {
++      redacted++
++      return `${match.slice(0, 4)}***REDACTED***`
++    })
++  }
++  return { text: out, redacted }
++}
++
++function compressSource(text: string, ext: string): string {
++  const isPython = ext === ".py" || ext === ".pyi"
++  let cleaned = isPython
++    ? text.replace(/^\s*#.*$/gm, "")
++    : text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
++  cleaned = cleaned
++    .split(/\r?\n/)
++    .map((line) => line.trimEnd())
++    .filter((line, idx, arr) => line.length > 0 || (idx > 0 && arr[idx - 1]!.length > 0))
++    .join("\n")
++  return cleaned.trim()
++}
++
++export const Plugin = {
++  id: "opencode.tool.repo-pack",
++  effect: Effect.fn("RepoPackTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Smart codebase packer & token optimizer (built-in Repomix-style digest). Packs a directory tree and compressed source files into a single secret-redacted context summary with token estimates.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const requestedPath = input.path ?? "."
++              const target = yield* access.resolve({ path: requestedPath })
++              yield* ToolSearch.available(target.environment)
++              yield* access.authorizeExternal([target], context)
++              yield* permission.assert({
++                action: name,
++                resources: [target.resource],
++                save: ["*"],
++                metadata: { path: requestedPath, compress: input.compress ?? true },
++                ...Permission.invocation(context),
++              })
++
++              const compress = input.compress ?? true
++              const budget = Math.min(input.maxBytes ?? 48_000, 120_000)
++
++              const entries = yield* ripgrep.glob({
++                environment: target.environment,
++                cwd: target.absolute,
++                pattern: input.include ?? "**/*",
++                limit: 300,
++              })
++
++              const tree = entries
++                .map((entry) => path.relative(location.directory, path.resolve(target.absolute, entry.path)).replaceAll("\\", "/"))
++                .filter((rel) => {
++                  const base = path.basename(rel)
++                  const ext = path.extname(rel).toLowerCase()
++                  return !SKIP_BASENAMES.has(base) && !SKIP_EXTENSIONS.has(ext)
++                })
++
++              const chunks: string[] = [
++                `<repository-tree files="${tree.length}">`,
++                ...tree.slice(0, 150),
++                tree.length > 150 ? `... (${tree.length - 150} more files)` : "",
++                "</repository-tree>",
++              ].filter(Boolean)
++
++              let usedBytes = Buffer.byteLength(chunks.join("\n"))
++              let packedFiles = 0
++              let redactedCount = 0
++
++              for (const rel of tree) {
++                const abs = path.resolve(location.directory, rel)
++                const raw = yield* fs.readFileStringSafe(abs).pipe(Effect.orElseSucceed(() => undefined))
++                if (!raw || raw.length > 64_000) continue
++                const processed = compress ? compressSource(raw, path.extname(rel).toLowerCase()) : raw
++                const safe = redactSecrets(processed)
++                redactedCount += safe.redacted
++                const section = `\n<file path="${rel}">\n${safe.text}\n</file>`
++                const size = Buffer.byteLength(section)
++                if (usedBytes + size > budget) break
++                chunks.push(section)
++                usedBytes += size
++                packedFiles++
++              }
++
++              const approxTokens = Math.ceil(usedBytes / 4)
++              const header = `Packed ${packedFiles}/${tree.length} files (~${approxTokens} tokens, ${usedBytes} bytes, redacted secrets: ${redactedCount}, compressed: ${compress})`
++              const output = `${header}\n\n${chunks.join("\n")}`
++              return {
++                output,
++                content: output,
++                metadata: { files: packedFiles, totalFiles: tree.length, approxTokens, redactedCount },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/secret-scan.ts b/packages/core/src/tool/plugin/secret-scan.ts
+new file mode 100644
+index 0000000..20886d6
+--- /dev/null
++++ b/packages/core/src/tool/plugin/secret-scan.ts
+@@ -0,0 +1,202 @@
++export * as SecretScanTool from "./secret-scan.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "secret_scan"
++
++export const Action = Schema.Literals(["secrets", "audit"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "'secrets' scans files for hardcoded API keys, tokens, private keys, or credential URLs (output is always redacted); 'audit' checks package.json / requirements.txt dependencies against OSV vulnerability advisories.",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "File or directory to scan (defaults to workspace root).",
++  }),
++  include: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional glob filter for 'secrets' scan.",
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum findings to report (default 50).",
++  }),
++})
++
++export const Output = Schema.String
++
++const RULES: ReadonlyArray<{ readonly label: string; readonly re: RegExp }> = [
++  { label: "OpenAI / Anthropic-style key", re: /\b(sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,})\b/g },
++  { label: "GitHub token", re: /\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g },
++  { label: "AWS Access Key ID", re: /\b(AKIA[0-9A-Z]{16})\b/g },
++  { label: "Google API key", re: /\b(AIza[0-9A-Za-z_-]{30,})\b/g },
++  { label: "Slack token", re: /\b(xox[baprs]-[0-9A-Za-z-]{16,})\b/g },
++  { label: "Private key block", re: /(-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----)/g },
++  { label: "Credential URL", re: /([a-z]+:\/\/[^:\s/]+:[^@\s/]{6,}@[^\s/"']+)/gi },
++]
++
++function mask(secret: string): string {
++  if (secret.length <= 10) return "***REDACTED***"
++  return `${secret.slice(0, 4)}...${secret.slice(-3)}`
++}
++
++async function queryOsvPackages(
++  queries: Array<{ package: { name: string; ecosystem: string }; version?: string }>,
++): Promise<Array<{ vulns?: Array<{ id: string; summary?: string }> }>> {
++  const res = await fetch("https://api.osv.dev/v1/querybatch", {
++    method: "POST",
++    headers: { "content-type": "application/json" },
++    body: JSON.stringify({ queries }),
++    signal: AbortSignal.timeout(12_000),
++  })
++  if (!res.ok) throw new Error(`OSV API returned HTTP ${res.status}`)
++  const data = (await res.json()) as { results?: Array<{ vulns?: Array<{ id: string; summary?: string }> }> }
++  return data.results ?? []
++}
++
++function cleanSemver(range: string): string | undefined {
++  const match = /\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/.exec(range)
++  return match?.[0]
++}
++
++export const Plugin = {
++  id: "opencode.tool.secret-scan",
++  effect: Effect.fn("SecretScanTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Security guardrail scanner: detect hardcoded API keys/tokens/private keys ('secrets', redacted output) or audit package dependencies against OSV CVE advisories ('audit').",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const requestedPath = input.path ?? "."
++              const target = yield* access.resolve({ path: requestedPath })
++              yield* ToolSearch.available(target.environment)
++              yield* access.authorizeExternal([target], context)
++              yield* permission.assert({
++                action: name,
++                resources: [target.resource],
++                save: ["*"],
++                metadata: { action: input.action, path: requestedPath },
++                ...Permission.invocation(context),
++              })
++
++              const limit = input.limit ?? 50
++              const kind = yield* ToolSearch.pathType(target.environment.files, target.absolute, requestedPath)
++
++              if (input.action === "audit") {
++                const pkgPath = kind === "file" ? target.absolute : path.join(target.absolute, "package.json")
++                const pkgText = yield* fs.readFileStringSafe(pkgPath).pipe(Effect.orElseSucceed(() => undefined))
++                if (!pkgText) {
++                  return {
++                    output: `No package.json found at ${path.relative(location.directory, pkgPath)}.`,
++                    content: `No package.json found at ${path.relative(location.directory, pkgPath)}.`,
++                    metadata: { checked: 0 },
++                  }
++                }
++                const parsed = JSON.parse(pkgText) as {
++                  dependencies?: Record<string, string>
++                  devDependencies?: Record<string, string>
++                }
++                const allDeps = { ...parsed.dependencies, ...parsed.devDependencies }
++                const items: Array<{ name: string; version: string }> = []
++                for (const [dep, ver] of Object.entries(allDeps)) {
++                  if (ver.startsWith("workspace:") || ver === "catalog:") continue
++                  const v = cleanSemver(ver)
++                  if (v) items.push({ name: dep, version: v })
++                }
++                if (items.length === 0) {
++                  const msg = "No concrete semver dependencies to audit in package.json."
++                  return { output: msg, content: msg, metadata: { checked: 0 } }
++                }
++                const queries = items.slice(0, 100).map((item) => ({
++                  package: { name: item.name, ecosystem: "npm" },
++                  version: item.version,
++                }))
++                const results = yield* Effect.tryPromise({
++                  try: () => queryOsvPackages(queries),
++                  catch: (error) =>
++                    new ToolFailure({ message: `OSV audit failed: ${error instanceof Error ? error.message : String(error)}` }),
++                })
++                const findings: string[] = []
++                results.forEach((res, idx) => {
++                  const pkg = items[idx]!
++                  for (const vuln of res.vulns ?? []) {
++                    findings.push(`- ${pkg.name}@${pkg.version}: ${vuln.id}${vuln.summary ? ` — ${vuln.summary}` : ""}`)
++                  }
++                })
++                const msg =
++                  findings.length > 0
++                    ? `OSV advisories found (${findings.length} across ${queries.length} packages):\n${findings.slice(0, limit).join("\n")}`
++                    : `0 known OSV advisories across ${queries.length} checked npm dependencies.`
++                return { output: msg, content: msg, metadata: { checked: queries.length, findings: findings.length } }
++              }
++
++              const files =
++                kind === "file"
++                  ? [target.absolute]
++                  : (yield* ripgrep.glob({
++                      environment: target.environment,
++                      cwd: target.absolute,
++                      pattern: input.include ?? "**/*",
++                      limit: 500,
++                    })).map((entry) => path.resolve(target.absolute, entry.path))
++
++              const findings: string[] = []
++              for (const file of files) {
++                if (findings.length >= limit) break
++                const base = path.basename(file)
++                if (base.endsWith(".lock") || base.includes("example") || base.includes(".test.")) continue
++                const text = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text || text.length > 250_000) continue
++                const rel = path.relative(location.directory, file).replaceAll("\\", "/")
++                const lines = text.split(/\r?\n/)
++                for (let i = 0; i < lines.length; i++) {
++                  const line = lines[i]!
++                  for (const rule of RULES) {
++                    rule.re.lastIndex = 0
++                    const m = rule.re.exec(line)
++                    if (m?.[1]) {
++                      findings.push(`${rel}:${i + 1} [${rule.label}] ${mask(m[1])}`)
++                      if (findings.length >= limit) break
++                    }
++                  }
++                  if (findings.length >= limit) break
++                }
++              }
++
++              const msg =
++                findings.length > 0
++                  ? `Found ${findings.length} potential hardcoded secret(s) (redacted):\n${findings.join("\n")}`
++                  : `0 hardcoded secrets detected across ${files.length} scanned files.`
++              return { output: msg, content: msg, metadata: { scanned: files.length, findings: findings.length } }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}

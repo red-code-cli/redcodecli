@@ -1,0 +1,49 @@
+# RedCode Session State Ledger (`SESSION.md`)
+
+> Read this file before modifying `red-code-cli/redcodecli` so existing work is never duplicated, overwritten, or broken.
+
+## Current Release State
+- **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.4`
+- **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
+- **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
+- **Latest Documentation Repo**: `red-code-cli/redcode-docs`
+
+---
+
+## Implemented Patches & Capabilities (Do Not Duplicate)
+
+### 1. Rebrand, Port Isolation & Build Hardening
+- `patches/redcode-prompt.patch`: Rebrands system prompts & `/init` prompt from OpenCode to Redcode.
+- `patches/redcode-defaults.patch`: Sets default server port `4444` (local `4445`) and `service-redcode.json`.
+- `patches/build-multi-target.patch` & `patches/build-retry-cache.patch`: Multi-target `linux-arm64` (glibc + musl) build + retries & compile cache.
+- `scripts/rebrand_redcode.py`: Rebrands config dirs (`.redcode`, `redcode.json`, `REDCODE_PASSWORD`, `REDCODE_CONFIG_DIR`, `REDCODE_DB`), skills (`redcode.md`, `redcode-api.md`), OAuth page text (`Close this window and try again from Redcode.`), while protecting `@opencode/client`, `CLIENT_METADATA_URL`, console access, and `opencode` provider.
+
+### 2. Web UI/UX (`patches/redcode-webui-chat-demo.patch`)
+- `chat-demo` inspired neutral-bluish light & dark surface tokens (`packages/ui/src/styles/tokens/theme.css`).
+- Vertical project-grouped sidebar by default (`tabLayout: "vertical"`, `sidebarOrganize: "customize"` in `packages/app/src/settings/model.tsx`), width `261`, floating `CollapsedSidebarToggle`, `RedCode` brand header, capsule `New session` pill, **Projects** (`vertical-tabs-projects`), **Search**, **Terminal** (`vertical-tabs-terminal`), **Automations**, bottom docked **Settings**, and mobile drawer buttons (`mobile-tabs-projects`, `mobile-tabs-terminal`).
+- `rounded-[24px]` prompt composer, `15px` text/placeholder, pill model/attach buttons, circular `34px` crisp white-on-accent `composer-submit`, `RedCode` welcome hero animation (`redcode-welcome-hero`), `22px` user message bubbles, turn fade-in animations, and Terminal toggle in session header.
+
+### 3. Agent Powerups — Batch 1 (`patches/redcode-agent-powerups.patch`)
+- `lsp` (`packages/core/src/tool/plugin/lsp.ts`): Pure JSON-RPC 2.0 stdio LSP tool (`diagnostics`, `definition`, `references`, `hover`, `symbols`) auto-detecting `typescript-language-server`, `pyright-langserver`/`pylsp`, `rust-analyzer`, `gopls`, `clangd`, `bash-language-server` + `tsc --noEmit` fallback.
+- `ast_search` (`packages/core/src/tool/plugin/ast-search.ts`): `outline` (exact symbol line spans) & structural `pattern` (`$VAR` / `$$$ARGS` skipping strings/comments, optional `ast-grep`/`sg`).
+- `memory` (`packages/core/src/tool/plugin/memory.ts`): Cross-session project/global JSON knowledge memory (`save`, `recall`, `list`, `forget`) + auto-inject `<redcode-memory>` & `.redcode/MEMORY.md` on `context` & `compaction` hooks.
+- `codebase_search` (`packages/core/src/tool/plugin/codebase-search.ts`): BM25 + camelCase/snake_case identifier-aware ranked repo search.
+- Ready-to-connect disabled-by-default MCP presets (`packages/core/src/config/plugin/mcp.ts`): `context7`, `sequential-thinking`, `memory-graph`, `playwright`.
+- Claude-Code execution discipline injected via `packages/core/src/session/system-prompt.ts` & `packages/core/src/session/runner/prompt/system.txt`.
+
+### 4. Agent Pro Suite — Batch 2 (`patches/redcode-agent-pro-suite.patch`)
+- `dep_graph` (`packages/core/src/tool/plugin/dep-graph.ts`): `blast_radius` (direct imports + transitive reverse dependents), `cycles`, `hubs`.
+- `refactor` (`packages/core/src/tool/plugin/refactor.ts`): Comment/string-safe multi-file identifier rename (`dryRun: true` default, applies via `FileWrite.Service`).
+- `repo_pack` (`packages/core/src/tool/plugin/repo-pack.ts`): Repomix-style compressed, secret-redacted context digest with token count.
+- `git_intel` (`packages/core/src/tool/plugin/git-intel.ts`): Co-change `hotspots`, file `churn`, `diff_audit`, and automated `bisect_run` (with guaranteed `git bisect reset`).
+- `secret_scan` (`packages/core/src/tool/plugin/secret-scan.ts`): Redacted credential scanner (`secrets`) + live OSV CVE dependency check (`audit`).
+- Additional MCP preset in `mcp.ts`: `repomix` (`npx -y repomix --mcp`, `disabled: true`).
+- Specialist subagents (`packages/core/src/plugin/agent.ts`): `architect`, `reviewer`, `debugger`, `tester` (+ `explore` upgraded with `lsp`, `ast_search`, `codebase_search`, `dep_graph`, `repo_pack`, `git_intel`).
+- Built-in slash commands (`packages/core/src/plugin/command.ts`): `/architect`, `/debug`, `/test`, `/security` (preserving `/init` and `/review`).
+
+---
+
+## Explicitly Excluded (Do Not Implement Unless Requested)
+- `#4` (`@anthropic-ai/sandbox-runtime` / `srt` & blocking Pre/Post/Stop hooks)
+- `#7` (Web UI CodeMirror editor / Live Subagent Monitor / screenshot export)
