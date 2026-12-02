@@ -51,6 +51,7 @@ jobs:
           patch -p1 -d src < patches/build-multi-target.patch
           patch -p1 -d src < patches/build-retry-cache.patch
           patch -p1 -d src < patches/redcode-defaults.patch
+          patch -p1 -d src < patches/redcode-webui-chat-demo.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "running in RedCode" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt.txt
@@ -76,6 +77,13 @@ jobs:
           grep -q "https://opencode.ai/oauth/opencode/client.json" src/packages/core/src/mcp/oauth.ts
           grep -q "Close this window and try again from Redcode." src/packages/core/src/oauth/page.ts
           grep -q 'const agentName = "Redcode"' src/packages/core/src/plugin/provider/chatgpt.ts
+          grep -q 'tabLayout: "vertical"' src/packages/app/src/settings/model.tsx
+          grep -q 'sidebarOrganize: "customize"' src/packages/app/src/settings/model.tsx
+          grep -q 'data-slot="sidebar-brand"' src/packages/app/src/shell/titlebar/titlebar.tsx
+          grep -q 'vertical-tabs-projects' src/packages/app/src/shell/titlebar/titlebar.tsx
+          grep -q 'vertical-tabs-terminal' src/packages/app/src/shell/titlebar/titlebar.tsx
+          grep -q 'rounded-\[24px\]' src/packages/app/src/composer/editor/editor.tsx
+          grep -q 'redcode-welcome-hero' src/packages/app/src/new-session/view.tsx
           echo "patches and rebrand applied"
 
       - name: Set up Node

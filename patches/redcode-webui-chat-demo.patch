@@ -1,0 +1,874 @@
+diff --git a/packages/app/src/composer/editor/editor.css b/packages/app/src/composer/editor/editor.css
+index 02eb5ad..40b1019 100644
+--- a/packages/app/src/composer/editor/editor.css
++++ b/packages/app/src/composer/editor/editor.css
+@@ -99,3 +99,57 @@
+   background: transparent !important;
+   box-shadow: none !important;
+ }
++
++/* chat-demo inspired composer polish, pill controls & popover motion */
++[data-component="composer"]:focus-within {
++  border-color: color-mix(in srgb, var(--v2-text-text-accent) 42%, var(--v2-border-border-base));
++  box-shadow:
++    0 6px 24px rgba(0, 0, 0, 0.06),
++    var(--v2-elevation-raised);
++}
++
++[data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
++  border-radius: 9999px;
++  height: 32px;
++  padding-inline: 12px;
++  border: 1px solid var(--v2-border-border-muted);
++  transition: background-color 180ms ease, border-color 180ms ease;
++}
++
++[data-component="composer"] [data-action="composer-attach"] {
++  border-radius: 9999px;
++}
++
++/* chat-demo primary circular send/stop button (always crisp white glyph on brand accent) */
++[data-component="composer"] [data-action="composer-submit"][data-variant="submit"] {
++  background: var(--v2-background-bg-accent) !important;
++  color: #ffffff !important;
++  box-shadow: none !important;
++  transition:
++    background-color 150ms ease,
++    transform 150ms ease,
++    opacity 150ms ease;
++}
++
++[data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:hover:not(:disabled) {
++  background: color-mix(in srgb, var(--v2-background-bg-accent) 88%, #ffffff) !important;
++}
++
++[data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:disabled {
++  opacity: 0.4;
++}
++
++[data-component="composer-suggestions"] {
++  animation: redcode-composer-popover-in 150ms cubic-bezier(0.215, 0.61, 0.355, 1);
++}
++
++@keyframes redcode-composer-popover-in {
++  from {
++    opacity: 0;
++    transform: translateY(calc(-100% + 6px)) scale(0.985);
++  }
++}
++
++:root[data-motion="reduce"] [data-component="composer-suggestions"] {
++  animation: none;
++}
+diff --git a/packages/app/src/composer/editor/editor.tsx b/packages/app/src/composer/editor/editor.tsx
+index 45fc69a..e0f5f24 100644
+--- a/packages/app/src/composer/editor/editor.tsx
++++ b/packages/app/src/composer/editor/editor.tsx
+@@ -257,7 +257,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+         ref={composer}
+         data-component="composer"
+         data-dock-border-underlay={props.borderUnderlay ? "true" : undefined}
+-        class="group/composer relative w-full overflow-clip rounded-xl bg-v2-background-bg-base"
++        class="group/composer relative w-full overflow-clip rounded-[24px] border border-v2-border-border-base bg-v2-background-bg-base transition-[border-color,box-shadow] duration-200"
+         style={{ height: historyHeight() === undefined ? undefined : `${historyHeight()}px` }}
+         classList={{
+           "shadow-[var(--v2-elevation-raised)]": !props.borderUnderlay,
+@@ -330,7 +330,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+               spellcheck={mode() === "normal"}
+               // @ts-expect-error
+               autocomplete="off"
+-              class="relative z-10 block w-full whitespace-pre-wrap bg-transparent ps-4 pe-[var(--composer-scroll-end)] pt-4 pb-2 text-[13px] font-[440] leading-5 text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type [&_[data-mention=reference]]:text-v2-text-text-muted"
++              class="relative z-10 block w-full whitespace-pre-wrap bg-transparent ps-4 pe-[var(--composer-scroll-end)] pt-4 pb-2 text-[15px] font-[440] leading-6 text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type [&_[data-mention=reference]]:text-v2-text-text-muted"
+               classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell", "opacity-50": props.disabled }}
+               style={{
+                 "unicode-bidi": mode() === "normal" ? "plaintext" : undefined,
+@@ -447,7 +447,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+             <Show when={!props.controller.value()}>
+               <div
+                 dir={mode() === "normal" ? "auto" : "ltr"}
+-                class="pointer-events-none absolute inset-x-0 top-0 ps-4 pe-[var(--composer-scroll-end)] pt-4 text-[13px] font-[440] leading-5 text-v2-text-text-faint"
++                class="pointer-events-none absolute inset-x-0 top-0 ps-4 pe-[var(--composer-scroll-end)] pt-4 text-[15px] font-[440] leading-6 text-v2-text-text-faint"
+                 classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell" }}
+                 style={{ "unicode-bidi": mode() === "normal" ? "plaintext" : undefined, "text-align": "start" }}
+               >
+@@ -460,7 +460,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+           </div>
+         </div>
+ 
+-        <div class="flex h-11 shrink-0 items-center px-2" classList={{ hidden: touch() && mode() === "shell" }}>
++        <div class="flex h-12 shrink-0 items-center px-3 pb-1" classList={{ hidden: touch() && mode() === "shell" }}>
+           <Show when={!touch()}>
+             <div
+               class="flex shrink-0 items-center"
+@@ -1335,14 +1335,14 @@ function ComposerEditorPopover(props: {
+   createResizeObserver(boundary, (rect) => resize(rect.height))
+ 
+   return (
+-    <div
+-      ref={container}
+-      data-component="composer-suggestions"
+-      class="absolute inset-x-0 -top-2 z-40 flex -translate-y-full scroll-pb-[18px] flex-col rounded-xl bg-v2-background-bg-base p-1.5 shadow-[var(--v2-elevation-raised)] no-scrollbar"
+-      classList={{ "overflow-auto": !props.history, "overflow-hidden": !!props.history }}
+-      style={{ "max-height": `${store.maxHeight}px` }}
+-      onMouseDown={(event) => event.preventDefault()}
+-    >
++      <div
++        ref={container}
++        data-component="composer-suggestions"
++        class="absolute inset-x-0 -top-2 z-40 flex -translate-y-full scroll-pb-[18px] flex-col rounded-2xl border border-v2-border-border-muted bg-v2-background-bg-base p-1.5 shadow-[var(--v2-elevation-floating)] no-scrollbar"
++        classList={{ "overflow-auto": !props.history, "overflow-hidden": !!props.history }}
++        style={{ "max-height": `${store.maxHeight}px` }}
++        onMouseDown={(event) => event.preventDefault()}
++      >
+       <Show when={props.history}>
+         <Show when={props.search}>
+           {(search) => (
+@@ -1575,7 +1575,7 @@ function ComposerEditorSubmitButton(props: {
+         }
+         aria-busy={props.busy && !props.stopping}
+         variant="submit"
+-        class="size-7 rounded-md p-[6px]"
++        class="size-[34px] rounded-full p-0 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+         aria-label={props.stopping ? props.stopLabel : props.sendLabel}
+         onClick={(event) => {
+           event.preventDefault()
+diff --git a/packages/app/src/index.css b/packages/app/src/index.css
+index 4c48fee..835710d 100644
+--- a/packages/app/src/index.css
++++ b/packages/app/src/index.css
+@@ -578,4 +578,28 @@
+     height: 24px;
+     padding-block: 0;
+   }
++
++  /* chat-demo inspired welcome animation & clean session frame transitions */
++  [data-slot="redcode-welcome-hero"] {
++    animation: redcode-welcome-enter 260ms cubic-bezier(0.215, 0.61, 0.355, 1);
++  }
++
++  @keyframes redcode-welcome-enter {
++    from {
++      opacity: 0;
++      transform: translateY(8px);
++    }
++  }
++
++  :root[data-motion="reduce"] [data-slot="redcode-welcome-hero"] {
++    animation: none;
++  }
++
++  [data-component="composer"] [data-action="composer-model"] {
++    border-radius: 9999px;
++    height: 32px;
++    padding-inline: 12px;
++    border: 1px solid var(--v2-border-border-muted);
++    transition: background-color 180ms ease, border-color 180ms ease;
++  }
+ }
+diff --git a/packages/app/src/new-session/view.tsx b/packages/app/src/new-session/view.tsx
+index 11418fc..6c18363 100644
+--- a/packages/app/src/new-session/view.tsx
++++ b/packages/app/src/new-session/view.tsx
+@@ -28,7 +28,6 @@ import { createProviderTip, ProviderTip } from "@/providers/connect/tip"
+ import { NEW_SESSION_CONTENT_WIDTH } from "@/new-session/layout"
+ import { Persist, persisted } from "@/runtime/persistence/storage"
+ import { Persistence } from "@/runtime/persistence/schema"
+-import { useSettings } from "@/settings/model"
+ import type { NewSessionWorkspaceController } from "./workspace/controller"
+ import {
+   CHECKOUT_PLACEHOLDER_DELAY_MS,
+@@ -38,16 +37,6 @@ import {
+   type CheckoutLabelEvent,
+ } from "./workspace/checkout-machine"
+ import { BaseBranchPicker } from "./workspace/selector"
+-import { NewSessionBrickBreaker } from "./brick-breaker"
+-import { NewSessionPinBoard } from "./pin-board"
+-import { NewSessionWordmark } from "./wordmark"
+-import {
+-  createWordmarkState,
+-  selectBrickBreaker,
+-  selectPinBoard,
+-  transitionWordmark,
+-  type WordmarkEvent,
+-} from "./wordmark-machine"
+ 
+ export const WorkspaceOnboardingSchema = Persistence.struct({
+   used: Schema.Boolean,
+@@ -65,19 +54,6 @@ export function NewSessionView(props: {
+     { used: false },
+   )
+ 
+-  const settings = useSettings()
+-
+-  const [wordmark, setWordmark] = createSignal(createWordmarkState(false))
+-  const [logo, setLogo] = createSignal<HTMLDivElement>()
+-
+-  const dispatchWordmark = (event: WordmarkEvent) =>
+-    untrack(() => {
+-      const next = transitionWordmark(wordmark(), event)
+-      setWordmark(next.state)
+-
+-      if (next.effects.some((effect) => effect.type === "focus.composer")) props.composer.restoreFocus()
+-    })
+-
+   const location = (project?: PromptProject) =>
+     props.location({
+       project,
+@@ -86,12 +62,9 @@ export function NewSessionView(props: {
+       },
+     })
+ 
+-  let panel!: HTMLDivElement
+-
+   return (
+     <div class="@container relative flex flex-col min-h-0 h-full flex-1">
+       <div
+-        ref={panel}
+         data-component="new-session"
+         data-focus-scope
+         class="relative isolate flex-1 min-h-0 overflow-hidden rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
+@@ -100,16 +73,20 @@ export function NewSessionView(props: {
+           active={props.composer.state.drag === "active"}
+           input={props.composer.model.selection.current()?.capabilities.input}
+         />
+-        <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
++        <div class="absolute inset-x-0 top-[22%] flex justify-center px-6">
+           <div class={NEW_SESSION_CONTENT_WIDTH}>
+-            <NewSessionWordmark
+-              ref={setLogo}
+-              state={wordmark}
+-              onEvent={dispatchWordmark}
+-              play
+-              sound={settings.sounds.interfaceEnabled}
+-            />
+-            <div class="mt-8 flex flex-col gap-3">
++            <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-2 text-center select-none">
++              <div class="inline-flex items-center gap-2.5">
++                <span class="size-2.5 rounded-full bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.55)]" />
++                <span class="text-[28px] font-semibold tracking-[-0.03em] text-v2-text-text-base">
++                  Red<span class="text-v2-text-text-accent">Code</span>
++                </span>
++              </div>
++              <p class="text-[14px] leading-5 text-v2-text-text-muted">
++                How can I help you build today?
++              </p>
++            </div>
++            <div class="mt-7 flex flex-col gap-3">
+               <div data-slot="new-session-composer" class="flex flex-col gap-1">
+                 <div class="relative z-10">
+                   <Composer model={props.composer} />
+@@ -133,28 +110,6 @@ export function NewSessionView(props: {
+             </div>
+           </div>
+         </div>
+-        <Show when={selectPinBoard(wordmark(), logo())}>
+-          {(board) => (
+-            <NewSessionPinBoard
+-              logo={board().logo}
+-              sound={settings.sounds.interfaceEnabled}
+-              entrance={board().entrance}
+-              closing={board().closing}
+-              ref={(handle) => dispatchWordmark({ type: "board.mounted", board: handle })}
+-            />
+-          )}
+-        </Show>
+-        <Show when={selectBrickBreaker(wordmark())}>
+-          {(game) => (
+-            <NewSessionBrickBreaker
+-              panel={panel}
+-              board={game().board}
+-              ball={game().ball}
+-              sound={settings.sounds.interfaceEnabled}
+-              onDone={() => dispatchWordmark({ type: "game.done" })}
+-            />
+-          )}
+-        </Show>
+         <NewSessionTips selection={props.composer.model.selection} onDone={props.composer.restoreFocus} />
+       </div>
+     </div>
+diff --git a/packages/app/src/session/header/session-header-actions.tsx b/packages/app/src/session/header/session-header-actions.tsx
+index 5305229..00537c0 100644
+--- a/packages/app/src/session/header/session-header-actions.tsx
++++ b/packages/app/src/session/header/session-header-actions.tsx
+@@ -18,6 +18,10 @@ export function SessionReviewToggle(props: { onToggle: () => void; glyph?: (fill
+   return (
+     <SessionHeaderActions
+       state={{
++        terminalLabel: language.t("desktop.menu.toggleTerminal"),
++        terminalKeybind: command.keybindParts("terminal.toggle"),
++        terminalVisible: !!command.title("terminal.toggle"),
++        onTerminalToggle: () => void command.trigger("terminal.toggle"),
+         reviewLabel: language.t("command.review.toggle"),
+         reviewKeybind: command.keybindParts("review.toggle"),
+         reviewVisible: true,
+@@ -30,6 +34,10 @@ export function SessionReviewToggle(props: { onToggle: () => void; glyph?: (fill
+ }
+ 
+ export type SessionHeaderActionsState = {
++  terminalLabel?: string
++  terminalKeybind?: string[]
++  terminalVisible?: boolean
++  onTerminalToggle?: () => void
+   reviewLabel: string
+   reviewKeybind: string[]
+   reviewVisible: boolean
+@@ -41,7 +49,32 @@ export type SessionHeaderActionsState = {
+ 
+ export function SessionHeaderActions(props: { state: SessionHeaderActionsState }) {
+   return (
+-    <div class="flex items-center gap-2">
++    <div class="flex items-center gap-1.5">
++      <Show when={props.state.terminalVisible && props.state.onTerminalToggle}>
++        <Tooltip
++          class="shrink-0"
++          placement="bottom"
++          value={
++            <>
++              {props.state.terminalLabel}
++              <Show when={(props.state.terminalKeybind?.length ?? 0) > 0}>
++                <Keybind keys={props.state.terminalKeybind ?? []} variant="neutral" />
++              </Show>
++            </>
++          }
++        >
++          <IconButton
++            type="button"
++            variant="ghost-muted"
++            size="large"
++            class="shrink-0"
++            onMouseDown={(event) => event.preventDefault()}
++            onClick={() => props.state.onTerminalToggle?.()}
++            aria-label={props.state.terminalLabel ?? "Terminal"}
++            icon={<Icon name="terminal" />}
++          />
++        </Tooltip>
++      </Show>
+       <Show when={props.state.reviewVisible}>
+         <Tooltip
+           class="shrink-0"
+diff --git a/packages/app/src/settings/model.test.ts b/packages/app/src/settings/model.test.ts
+index cea3fd8..81dd9fd 100644
+--- a/packages/app/src/settings/model.test.ts
++++ b/packages/app/src/settings/model.test.ts
+@@ -102,7 +102,7 @@ describe("settings schema", () => {
+         timelineWidth: "comfortable",
+         foldUserMessages: false,
+         wrapCodeBlocks: false,
+-        sidebarOrganize: "list",
++        sidebarOrganize: "customize",
+         mobileTitlebarPosition: "top",
+         followUpBehavior: "steer",
+         questionSubmitKey: "enter",
+@@ -112,7 +112,7 @@ describe("settings schema", () => {
+         mono: "",
+         sans: "",
+         terminal: "",
+-        tabLayout: "horizontal",
++        tabLayout: "vertical",
+         reduceMotion: "system",
+       },
+       keybinds: {},
+@@ -147,7 +147,7 @@ describe("settings schema", () => {
+   })
+ 
+   test("the retired Recent sessions switch does not opt into Recent organization", () => {
+-    expect(decode({ general: { recentSessions: true } }).general.sidebarOrganize).toBe("list")
++    expect(decode({ general: { recentSessions: true } }).general.sidebarOrganize).toBe("customize")
+   })
+ 
+   test("defaults invalid preferences locally while retaining valid siblings", () => {
+@@ -180,7 +180,7 @@ describe("settings schema", () => {
+       questionSubmitKey: "enter",
+       backgroundActivity: "left",
+       timelineWidth: "comfortable",
+-      sidebarOrganize: "list",
++      sidebarOrganize: "customize",
+     })
+     expect(settings.appearance).toEqual({
+       fontSize: 14,
+diff --git a/packages/app/src/settings/model.tsx b/packages/app/src/settings/model.tsx
+index bbf1cb3..9e506e6 100644
+--- a/packages/app/src/settings/model.tsx
++++ b/packages/app/src/settings/model.tsx
+@@ -319,12 +319,12 @@ export const defaultSettings: Settings = {
+     timelineWidth: "comfortable",
+     foldUserMessages: false,
+     wrapCodeBlocks: false,
+-    sidebarOrganize: "list",
++    sidebarOrganize: "customize",
+     mobileTitlebarPosition: "top",
+     followUpBehavior: "steer",
+     questionSubmitKey: "enter",
+   },
+-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
++  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "vertical", reduceMotion: "system" },
+   keybinds: {},
+   permissions: { autoApprove: false, autoApproveProjects: {} },
+   workspaces: { defaultDestination: "last-used", lastUsed: {} },
+@@ -363,7 +363,7 @@ export function resolveSidebarOrganize(
+ ): SidebarOrganize {
+   if (value === "projects") return options.includes("consolidated") ? "consolidated" : "customize"
+ 
+-  return value && options.includes(value) ? value : "list"
++  return value && options.includes(value) ? value : "customize"
+ }
+ 
+ export const { use: useSettings, provider: SettingsProvider } = createSimpleContext({
+diff --git a/packages/app/src/shell/shell.tsx b/packages/app/src/shell/shell.tsx
+index 5f9d2ed..26be61b 100644
+--- a/packages/app/src/shell/shell.tsx
++++ b/packages/app/src/shell/shell.tsx
+@@ -55,7 +55,7 @@ export default function Layout(props: ParentProps) {
+     tabsAside: HTMLElement | undefined
+     tabsPanel: HTMLElement | undefined
+   }>({
+-    tabsWidth: 240,
++    tabsWidth: 261,
+     tabsMount: undefined,
+     tabsAside: undefined,
+     tabsPanel: undefined,
+@@ -218,8 +218,8 @@ export default function Layout(props: ParentProps) {
+         // Mobile panels only need clearance for their outer border.
+         "--shell-inline-inset": mobile() ? "1px" : "8px",
+         "--session-header-inset-end": verticalTabs() ? "10px" : "12px",
+-        "--sidebar-inset-start": "11px",
+-        "--sidebar-inset-end": "3px",
++        "--sidebar-inset-start": "12px",
++        "--sidebar-inset-end": "8px",
+         "--sidebar-divider-bleed":
+           preferences.appearance.tabLayout() === "inbox" || organizedSidebar() ? "var(--shell-inline-inset)" : "0px",
+         // A bottom mobile titlebar leaves main's top edge to the safe area. Native Windows chrome supplies the gap;
+@@ -284,7 +284,7 @@ export default function Layout(props: ParentProps) {
+               <div
+                 ref={(element) => setState("tabsMount", element)}
+                 data-slot="vertical-tabs-mount"
+-                class="absolute inset-y-0 end-0 contain-strict [overflow-clip-margin:var(--sidebar-divider-bleed,0px)] will-change-[opacity] flex min-h-0 flex-col bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pb-[var(--shell-bottom-inset,8px)] pt-[var(--shell-top-inset,8px)]"
++                class="absolute inset-y-0 end-0 contain-strict [overflow-clip-margin:var(--sidebar-divider-bleed,0px)] will-change-[opacity] flex min-h-0 flex-col border-e border-v2-border-border-muted bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pb-[var(--shell-bottom-inset,8px)] pt-[var(--shell-top-inset,8px)]"
+                 style={{
+                   width: "var(--sidebar-peek-width)",
+                   "padding-bottom": "max(10px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+diff --git a/packages/app/src/shell/sidebar-toggle.tsx b/packages/app/src/shell/sidebar-toggle.tsx
+index 4f838a0..86485a0 100644
+--- a/packages/app/src/shell/sidebar-toggle.tsx
++++ b/packages/app/src/shell/sidebar-toggle.tsx
+@@ -233,7 +233,7 @@ export function CollapsedSidebarToggle() {
+         class={`absolute top-[calc(var(--shell-top-inset,8px)+10px)] start-[calc(var(--shell-inline-inset,8px)+10px)] z-40 flex shrink-0 justify-end`}
+         inert={slot.open()}
+       >
+-        <div class="flex shrink-0 pe-1">
++        <div class="flex shrink-0 items-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-base/95 p-0.5 shadow-[var(--v2-elevation-raised)] backdrop-blur-sm dark:bg-v2-background-bg-layer-01/95">
+           <SidebarToggle handoff="in" />
+         </div>
+       </div>
+diff --git a/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx b/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
+index dd34711..b381fe7 100644
+--- a/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
++++ b/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
+@@ -110,15 +110,15 @@ export function RecentlyClosedTabsMenu(props: {
+         <Menu.Context.Trigger
+           as="button"
+           type="button"
+-          data-titlebar-tab-action
++          data-redcode-new-session
+           data-action="vertical-tabs-new-session"
+-          class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:text-v2-text-text-base"
++          class="group flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-full border border-v2-border-border-muted bg-v2-background-bg-base px-4 text-[14px] font-medium leading-5 text-v2-text-text-base shadow-[var(--v2-elevation-raised)] transition-all duration-200 hover:shadow-[var(--v2-elevation-floating)] dark:bg-v2-background-bg-layer-01 dark:border-transparent"
+           onClick={props.onNewTab}
+           aria-label={language.t("command.session.new")}
+         >
+-          <Icon name="edit" class="shrink-0" />
++          <Icon name="edit" class="shrink-0 text-v2-text-text-accent" />
+           <span class="min-w-0 truncate">{language.t("command.session.new")}</span>
+-          <div class="ms-auto hidden shrink-0 group-hover:block group-focus-visible:block" aria-hidden="true">
++          <div class="hidden shrink-0 opacity-70 group-hover:block group-focus-visible:block" aria-hidden="true">
+             <Keybind keys={props.keybind ?? []} variant="neutral" dir="ltr" />
+           </div>
+         </Menu.Context.Trigger>
+diff --git a/packages/app/src/shell/titlebar/tab-nav.css b/packages/app/src/shell/titlebar/tab-nav.css
+index 18e12b6..5057e30 100644
+--- a/packages/app/src/shell/titlebar/tab-nav.css
++++ b/packages/app/src/shell/titlebar/tab-nav.css
+@@ -579,3 +579,24 @@
+   outline: 2px solid var(--v2-border-border-focus);
+   outline-offset: -2px;
+ }
++
++/* chat-demo inspired vertical sidebar pill styling & smooth hover/active states */
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"] {
++  border-radius: 12px;
++  min-height: 36px;
++  transition: background-color 150ms ease, color 150ms ease;
++}
++
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"] {
++  --tab-base: var(--dsw-sidebar-active, var(--v2-background-bg-layer-02));
++  --tab-overlay: transparent;
++}
++
++[data-slot="vertical-tabs-sidebar"]
++  [data-titlebar-tab][data-orientation="vertical"]:not([data-state="pressed"]):hover {
++  --tab-overlay: var(--dsw-sidebar-hover, var(--v2-overlay-simple-overlay-hover));
++}
++
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action]:hover {
++  background-color: var(--dsw-sidebar-hover, var(--v2-overlay-simple-overlay-hover));
++}
+diff --git a/packages/app/src/shell/titlebar/titlebar.tsx b/packages/app/src/shell/titlebar/titlebar.tsx
+index 1bbdbda..ab65065 100644
+--- a/packages/app/src/shell/titlebar/titlebar.tsx
++++ b/packages/app/src/shell/titlebar/titlebar.tsx
+@@ -99,7 +99,7 @@ function SidebarAction(props: {
+       data-titlebar-tab-action
+       data-action={props.action}
+       data-state={props.pressed || props.current ? "pressed" : undefined}
+-      class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
++      class="group flex h-8 w-full shrink-0 items-center gap-2.5 rounded-[12px] px-2.5 text-[13px] font-medium leading-[var(--line-height-compact)] text-v2-text-text-muted transition-colors duration-150 hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
+       aria-label={props.label}
+       aria-pressed={props.pressed}
+       aria-current={props.current ? "page" : undefined}
+@@ -502,6 +502,44 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+               <RecentlyClosedTabsMenu vertical onNewTab={openNewTab} keybind={command.keybindParts("tab.new")} />
+             )
+ 
++            const projectsButton = () => (
++              <SidebarAction
++                action="vertical-tabs-projects"
++                icon="folder"
++                label={language.t("project.browse.title")}
++                keybind={command.keybindParts("project.select")}
++                onClick={() => browseProjects()}
++              />
++            )
++
++            const openTerminal = () => {
++              if (command.title("terminal.toggle")) {
++                void command.trigger("terminal.toggle")
++                return
++              }
++              const recent = tabs.recentKey()
++              const target =
++                tabsStore.find((tab) => tab.type === "session" && tabKey(tab) === recent) ??
++                tabsStore.find((tab) => tab.type === "session") ??
++                (layout.route().type === "home" ? undefined : currentTab())
++              if (target && target.type === "session") {
++                tabs.select(target)
++                setTimeout(() => void command.trigger("terminal.toggle"), 150)
++                return
++              }
++              void command.trigger("sessions.search")
++            }
++
++            const terminalButton = () => (
++              <SidebarAction
++                action="vertical-tabs-terminal"
++                icon="terminal"
++                label={language.t("desktop.menu.toggleTerminal")}
++                keybind={command.keybindParts("terminal.toggle")}
++                onClick={openTerminal}
++              />
++            )
++
+             const settingsButton = () => {
+               const show = useSettingsCommand()
+ 
+@@ -517,12 +555,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+               )
+             }
+ 
+-            const firstSidebarAction = () => (
+-              <Show when={projectNavigation() || settings.appearance.navigationPrototype()} fallback={homeButton(true)}>
+-                {newSessionButton()}
+-              </Show>
+-            )
+-
+             const automationsButton = (vertical = false) => (
+               <Show
+                 when={vertical}
+@@ -930,12 +962,38 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                     {language.t("command.session.new")}
+                                   </button>
+                                   <div class="flex shrink-0 flex-col gap-1 border-t border-v2-border-border-muted pt-2">
++                                    <button
++                                      type="button"
++                                      data-action="mobile-tabs-projects"
++                                      class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                      onClick={() => {
++                                        closeMobileTabs()
++                                        browseProjects()
++                                      }}
++                                    >
++                                      <Icon name="folder" />
++                                      {language.t("project.browse.title")}
++                                    </button>
++                                    <Show when={command.title("terminal.toggle")}>
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-terminal"
++                                        class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        onClick={() => {
++                                          closeMobileTabs()
++                                          openTerminal()
++                                        }}
++                                      >
++                                        <Icon name="terminal" />
++                                        {language.t("desktop.menu.toggleTerminal")}
++                                      </button>
++                                    </Show>
+                                     <button
+                                       type="button"
+                                       data-action="mobile-tabs-home"
+                                       data-state={layout.route().type === "home" ? "pressed" : undefined}
+                                       aria-current={layout.route().type === "home" ? "page" : undefined}
+-                                      class="flex h-7 w-full items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint data-[state=pressed]:text-v2-text-text-base focus-visible:-outline-offset-2"
++                                      class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-faint data-[state=pressed]:text-v2-text-text-base focus-visible:-outline-offset-2"
+                                       onClick={() => {
+                                         if (layout.route().type !== "home") toggleHome()
+                                         closeMobileTabs()
+@@ -1022,15 +1080,11 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                       <div
+                                         data-slot="sidebar-header"
+                                         data-has-action={actionInSidebarHeader() || linux() ? "" : undefined}
+-                                        class="flex w-full shrink-0 gap-2"
+-                                        classList={{
+-                                          "items-start pt-2.5 pb-[3px]": actionInSidebarHeader(),
+-                                          "mb-0.5 h-12 items-center": !actionInSidebarHeader(),
+-                                        }}
++                                        class="flex w-full shrink-0 items-center justify-between gap-2 pb-2 pt-1.5"
+                                         style={{
+                                           "min-height": macVerticalTabs()
+                                             ? `${macTrafficLightsTopClearance / zoom()}px`
+-                                            : undefined,
++                                            : "44px",
+                                         }}
+                                         data-tauri-drag-region
+                                       >
+@@ -1050,34 +1104,33 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                             <WindowsAppMenu command={command} platform={platform} />
+                                           </div>
+                                         </Show>
+-                                        <Show when={actionInSidebarHeader()} fallback={<div class="flex-1" />}>
+-                                          <div class="min-w-0 flex-1">{firstSidebarAction()}</div>
+-                                        </Show>
++                                        <button
++                                          type="button"
++                                          data-slot="sidebar-brand"
++                                          onClick={toggleHome}
++                                          class="flex min-w-0 items-center gap-2 rounded-[10px] px-1.5 py-1 text-start transition-opacity hover:opacity-85 [app-region:no-drag]"
++                                          aria-label={language.t("home.title")}
++                                        >
++                                          <span class="size-2 shrink-0 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" />
++                                          <span class="truncate text-[18px] font-semibold tracking-[-0.02em] text-v2-text-text-base">
++                                            Red<span class="text-v2-text-text-accent">Code</span>
++                                          </span>
++                                        </button>
+                                         <SidebarToggle handoff="out" />
+                                       </div>
+                                     </Show>
+-                                    <div class="flex w-full shrink-0 flex-col gap-[3px]">
+-                                      <Show when={!actionInSidebarHeader()}>{firstSidebarAction()}</Show>
+-                                      <Show
+-                                        when={settings.appearance.navigationPrototype()}
+-                                        fallback={
+-                                          <>
+-                                            {searchButton(true)}
+-                                            {automationsButton(true)}
+-                                            <Show when={projectNavigation()} fallback={newSessionButton()}>
+-                                              {settingsButton()}
+-                                            </Show>
+-                                          </>
+-                                        }
+-                                      >
+-                                        {homeButton(true)}
++                                    <div class="flex w-full shrink-0 flex-col gap-2 pb-1">
++                                      <div class="px-0.5">{newSessionButton()}</div>
++                                      <div class="flex w-full flex-col gap-0.5 pt-1">
++                                        {projectsButton()}
++                                        {searchButton(true)}
++                                        {terminalButton()}
+                                         {automationsButton(true)}
+-                                        {settingsButton()}
+-                                      </Show>
++                                      </div>
+                                     </div>
+                                     <Show
+                                       when={isGroupedSidebarList()}
+-                                      fallback={<div class="h-4 w-full shrink-0" aria-hidden="true" />}
++                                      fallback={<div class="h-3 w-full shrink-0" aria-hidden="true" />}
+                                     >
+                                       <VerticalTabGroupsControls />
+                                     </Show>
+@@ -1107,11 +1160,17 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                         </Match>
+                                       </Switch>
+                                     </div>
+-                                    <Show when={titlebarItems.ids().length > 0}>
+-                                      <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
+-                                        <TitlebarItems items={titlebarItems} vertical />
+-                                      </div>
+-                                    </Show>
++                                    <div
++                                      data-slot="vertical-tabs-bottom"
++                                      class="mt-2 flex w-full shrink-0 flex-col gap-1 border-t border-v2-border-border-muted pt-2"
++                                    >
++                                      {settingsButton()}
++                                      <Show when={titlebarItems.ids().length > 0}>
++                                        <div data-slot="vertical-tabs-footer" class="flex w-full shrink-0 flex-col">
++                                          <TitlebarItems items={titlebarItems} vertical />
++                                        </div>
++                                      </Show>
++                                    </div>
+                                   </Portal>
+                                 )}
+                               </Show>
+diff --git a/packages/session-ui/src/components/message-part.css b/packages/session-ui/src/components/message-part.css
+index 239588b..a8ab52e 100644
+--- a/packages/session-ui/src/components/message-part.css
++++ b/packages/session-ui/src/components/message-part.css
+@@ -165,13 +165,13 @@
+     word-break: break-word;
+     overflow: hidden;
+     unicode-bidi: plaintext;
+-    background: var(--v2-background-bg-layer-02);
++    background: var(--dsw-user-bubble, var(--v2-background-bg-layer-02));
+     border: none;
+-    padding: 8px 12px;
+-    border-radius: 10px;
+-    /* Where two bubbles of a run meet, their trailing corners tighten to 4px. */
+-    border-start-end-radius: calc(10px - 6px * var(--user-run-top, 0));
+-    border-end-end-radius: calc(10px - 6px * var(--user-run-bottom, 0));
++    padding: 10px 16px;
++    border-radius: 22px;
++    /* Where two bubbles of a run meet, their trailing corners tighten to 6px. */
++    border-start-end-radius: calc(22px - 16px * var(--user-run-top, 0));
++    border-end-end-radius: calc(22px - 16px * var(--user-run-bottom, 0));
+     transition:
+       background-color 150ms ease-out,
+       color 150ms ease-out;
+diff --git a/packages/session-ui/src/components/session-turn.css b/packages/session-ui/src/components/session-turn.css
+index 09a5f21..fbe989f 100644
+--- a/packages/session-ui/src/components/session-turn.css
++++ b/packages/session-ui/src/components/session-turn.css
+@@ -60,6 +60,7 @@
+     font-weight: var(--font-weight-medium);
+     line-height: 20px;
+     min-height: 20px;
++    animation: redcode-turn-fade-in 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+ 
+     [data-component="spinner"] {
+       width: 16px;
+@@ -67,6 +68,22 @@
+     }
+   }
+ 
++  [data-slot="session-turn-message-container"] {
++    animation: redcode-turn-fade-in 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
++  }
++
++  @keyframes redcode-turn-fade-in {
++    from {
++      opacity: 0;
++      transform: translateY(4px);
++    }
++  }
++
++  :root[data-motion="reduce"] & [data-slot="session-turn-thinking"],
++  :root[data-motion="reduce"] & [data-slot="session-turn-message-container"] {
++    animation: none;
++  }
++
+   [data-component="text-reveal"].session-turn-thinking-heading {
+     flex: 1 1 auto;
+     min-width: 0;
+diff --git a/packages/ui/src/styles/tokens/theme.css b/packages/ui/src/styles/tokens/theme.css
+index 663153d..0238b05 100644
+--- a/packages/ui/src/styles/tokens/theme.css
++++ b/packages/ui/src/styles/tokens/theme.css
+@@ -2,28 +2,31 @@
+   :root {
+     color-scheme: light;
+ 
+-    /* ── Background ── */
+-    --v2-background-bg-base: var(--v2-grey-50);
+-    --v2-background-bg-deep: var(--v2-grey-100);
+-    --v2-background-bg-layer-01: var(--v2-grey-100);
+-    --v2-background-bg-layer-02: var(--v2-grey-200);
+-    --v2-background-bg-layer-03: var(--v2-grey-300);
+-    --v2-background-bg-layer-04: var(--v2-grey-400);
++    /* ── Background (inspired by chat-demo crisp bluish-neutral surface hierarchy) ── */
++    --v2-background-bg-base: #ffffffff;
++    --v2-background-bg-deep: #f9fafbff;
++    --v2-background-bg-layer-01: #f5f6f7ff;
++    --v2-background-bg-layer-02: #f1f3f5ff;
++    --v2-background-bg-layer-03: #ebeef2ff;
++    --v2-background-bg-layer-04: #e1e5eeff;
+     --v2-background-bg-inverse: var(--v2-grey-1100);
+     --v2-background-bg-contrast: var(--v2-grey-1000);
+     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
+-    --v2-background-bg-button-neutral: var(--v2-grey-50);
+-    --v2-background-bg-accent: var(--v2-blue-600);
++    --v2-background-bg-button-neutral: #ffffffff;
++    --v2-background-bg-accent: #3964feff;
+     --v2-background-bg-code-path: var(--v2-cyan-100);
++    --dsw-user-bubble: #edf3feff;
++    --dsw-sidebar-active: #d3e2ffff;
++    --dsw-sidebar-hover: #f1f3f5ff;
+ 
+     /* ── Text ── */
+-    --v2-text-text-base: var(--v2-grey-1100);
+-    --v2-text-text-muted: var(--v2-grey-700);
+-    --v2-text-text-faint: var(--v2-grey-600);
++    --v2-text-text-base: #0f1115ff;
++    --v2-text-text-muted: #61666bff;
++    --v2-text-text-faint: #81858cff;
+     --v2-text-text-inverse: var(--v2-grey-50);
+     --v2-text-text-contrast: var(--v2-grey-50);
+-    --v2-text-text-accent: var(--v2-blue-600);
+-    --v2-text-text-accent-hover: var(--v2-blue-700);
++    --v2-text-text-accent: #3964feff;
++    --v2-text-text-accent-hover: #2c52e0ff;
+     --v2-text-text-code-accent: var(--v2-blue-900);
+     --v2-text-text-code-path: var(--v2-blue-900);
+ 
+@@ -395,25 +398,28 @@
+   [data-color-scheme="dark"] {
+     color-scheme: dark;
+ 
+-    --v2-background-bg-base: var(--v2-grey-1100);
+-    --v2-background-bg-deep: var(--v2-grey-1200);
+-    --v2-background-bg-layer-01: var(--v2-grey-1000);
+-    --v2-background-bg-layer-02: var(--v2-grey-900);
+-    --v2-background-bg-layer-03: var(--v2-grey-800);
+-    --v2-background-bg-layer-04: var(--v2-grey-700);
++    --v2-background-bg-base: #151517ff;
++    --v2-background-bg-deep: #1b1b1cff;
++    --v2-background-bg-layer-01: #2c2c2eff;
++    --v2-background-bg-layer-02: #353638ff;
++    --v2-background-bg-layer-03: #43454aff;
++    --v2-background-bg-layer-04: #61666bff;
+     --v2-background-bg-inverse: var(--v2-grey-50);
+     --v2-background-bg-contrast: var(--v2-grey-700);
+     --v2-background-bg-icon-button-contrast: var(--v2-grey-400);
+-    --v2-background-bg-button-neutral: var(--v2-alpha-light-6);
+-    --v2-background-bg-accent: var(--v2-blue-600);
++    --v2-background-bg-button-neutral: #2c2c2eff;
++    --v2-background-bg-accent: #5686feff;
+     --v2-background-bg-code-path: var(--v2-cyan-1200);
+-
+-    --v2-text-text-base: var(--v2-grey-100);
+-    --v2-text-text-muted: var(--v2-grey-500);
+-    --v2-text-text-faint: var(--v2-grey-600);
+-    --v2-text-text-inverse: var(--v2-grey-1100);
++    --dsw-user-bubble: #2c2c2eff;
++    --dsw-sidebar-active: #353638ff;
++    --dsw-sidebar-hover: #2c2c2eff;
++
++    --v2-text-text-base: #f9fafbff;
++    --v2-text-text-muted: #adb2b8ff;
++    --v2-text-text-faint: #81858cff;
++    --v2-text-text-inverse: #ffffffff;
+     --v2-text-text-contrast: var(--v2-grey-50);
+-    --v2-text-text-accent: var(--v2-blue-400);
++    --v2-text-text-accent: #679efeff;
+     --v2-text-text-accent-hover: var(--v2-blue-300);
+     --v2-text-text-code-accent: var(--v2-blue-400);
+     --v2-text-text-code-path: var(--v2-blue-300);
