@@ -52,6 +52,7 @@ jobs:
           patch -p1 -d src < patches/build-retry-cache.patch
           patch -p1 -d src < patches/redcode-defaults.patch
           patch -p1 -d src < patches/redcode-webui-chat-demo.patch
+          patch -p1 -d src < patches/redcode-agent-powerups.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "running in RedCode" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt.txt
@@ -84,6 +85,12 @@ jobs:
           grep -q 'vertical-tabs-terminal' src/packages/app/src/shell/titlebar/titlebar.tsx
           grep -q 'rounded-\[24px\]' src/packages/app/src/composer/editor/editor.tsx
           grep -q 'redcode-welcome-hero' src/packages/app/src/new-session/view.tsx
+          test -f src/packages/core/src/tool/plugin/lsp.ts
+          test -f src/packages/core/src/tool/plugin/ast-search.ts
+          test -f src/packages/core/src/tool/plugin/memory.ts
+          test -f src/packages/core/src/tool/plugin/codebase-search.ts
+          grep -q 'LspTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q '@upstash/context7-mcp' src/packages/core/src/config/plugin/mcp.ts
           echo "patches and rebrand applied"
 
       - name: Set up Node

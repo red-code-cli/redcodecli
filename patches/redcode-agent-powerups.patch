@@ -1,0 +1,1631 @@
+diff --git a/packages/core/src/config/plugin/mcp.ts b/packages/core/src/config/plugin/mcp.ts
+index 8806276..4c43be0 100644
+--- a/packages/core/src/config/plugin/mcp.ts
++++ b/packages/core/src/config/plugin/mcp.ts
+@@ -14,6 +14,13 @@ export const Plugin = define({
+   }),
+ })
+ 
++const PRESET_MCP_SERVERS: ReadonlyArray<readonly [string, readonly string[]]> = [
++  ["context7", ["npx", "-y", "@upstash/context7-mcp"]],
++  ["sequential-thinking", ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"]],
++  ["memory-graph", ["npx", "-y", "@modelcontextprotocol/server-memory"]],
++  ["playwright", ["npx", "-y", "@playwright/mcp"]],
++]
++
+ export const register = Effect.fn("ConfigMCPPlugin.register")(function* (
+   events: Stream.Stream<{ readonly type: string }, unknown>,
+ ) {
+@@ -53,5 +60,15 @@ export const register = Effect.fn("ConfigMCPPlugin.register")(function* (
+       if (editor.get(name)) continue
+       editor.set(name, { ...server, timeout: { ...timeout, ...server.timeout } })
+     }
++    // Ready-to-connect high-IQ MCP presets (disabled by default so startup stays instant & offline-safe).
++    for (const [name, command] of PRESET_MCP_SERVERS) {
++      if (editor.get(name)) continue
++      editor.set(name, {
++        type: "local",
++        command: [...command],
++        disabled: true,
++        timeout,
++      } satisfies ServerConfig)
++    }
+   })
+ })
+diff --git a/packages/core/src/plugin/agent.ts b/packages/core/src/plugin/agent.ts
+index 241f008..d25fcb0 100644
+--- a/packages/core/src/plugin/agent.ts
++++ b/packages/core/src/plugin/agent.ts
+@@ -82,6 +82,9 @@ export const Plugin = define({
+           { action: "shell", resource: "*", effect: "allow" },
+           { action: "grep", resource: "*", effect: "allow" },
+           { action: "glob", resource: "*", effect: "allow" },
++          { action: "lsp", resource: "*", effect: "allow" },
++          { action: "ast_search", resource: "*", effect: "allow" },
++          { action: "codebase_search", resource: "*", effect: "allow" },
+           { action: "webfetch", resource: "*", effect: "allow" },
+           { action: "websearch", resource: "*", effect: "allow" },
+           { action: "read", resource: "*", effect: "allow" },
+diff --git a/packages/core/src/plugin/internal.ts b/packages/core/src/plugin/internal.ts
+index ca9ae52..9660694 100644
+--- a/packages/core/src/plugin/internal.ts
++++ b/packages/core/src/plugin/internal.ts
+@@ -83,6 +83,10 @@ import { PatchTool } from "../tool/plugin/patch.js"
+ import { EditTool } from "../tool/plugin/edit.js"
+ import { GlobTool } from "../tool/plugin/glob.js"
+ import { GrepTool } from "../tool/plugin/grep.js"
++import { AstSearchTool } from "../tool/plugin/ast-search.js"
++import { CodebaseSearchTool } from "../tool/plugin/codebase-search.js"
++import { LspTool } from "../tool/plugin/lsp.js"
++import { MemoryTool } from "../tool/plugin/memory.js"
+ import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
+ import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
+ import { CdTool } from "../tool/plugin/cd.js"
+@@ -232,6 +236,10 @@ const pre = [
+   EditTool.Plugin,
+   GlobTool.Plugin,
+   GrepTool.Plugin,
++  LspTool.Plugin,
++  AstSearchTool.Plugin,
++  CodebaseSearchTool.Plugin,
++  MemoryTool.Plugin,
+   ImageGenerateTool.Plugin,
+   VideoGenerateTool.Plugin,
+   OpenCodeTools.Plugin,
+diff --git a/packages/core/src/session/runner/prompt/system.txt b/packages/core/src/session/runner/prompt/system.txt
+index 787e805..e8e7740 100644
+--- a/packages/core/src/session/runner/prompt/system.txt
++++ b/packages/core/src/session/runner/prompt/system.txt
+@@ -14,3 +14,5 @@ ${OPENCODE_TOOL_GUIDANCE}
+ # Working in codebases
+ - Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.
+ - Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.
++- Read relevant files before modifying them, inspect callers/references before refactoring shared APIs, and verify changes with available diagnostics, linters, typechecks, or tests before concluding.
++- Persist through tool errors and fix root causes rather than guessing or skipping verification.
+diff --git a/packages/core/src/session/system-prompt.ts b/packages/core/src/session/system-prompt.ts
+index ea83625..9c6ef7b 100644
+--- a/packages/core/src/session/system-prompt.ts
++++ b/packages/core/src/session/system-prompt.ts
+@@ -24,5 +24,33 @@ export function render(prompt: string, tools: string[]) {
+       "- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.",
+     )
+   }
++  if (tools.includes("lsp")) {
++    instructions.push(
++      "- Use the `lsp` tool for real-time compiler diagnostics, definitions, references, hover types, and symbol outlines; run `diagnostics` after code edits and inspect `references` before refactoring shared symbols.",
++    )
++  }
++  if (tools.includes("ast_search")) {
++    instructions.push(
++      "- Use `ast_search` (`outline` or structural `pattern` with `$NAME` / `$$$ARGS`) to inspect symbol boundaries in large files and find syntax-aware call sites while ignoring comments and strings.",
++    )
++  }
++  if (tools.includes("codebase_search")) {
++    instructions.push(
++      "- Use `codebase_search` when exploring unfamiliar modules or searching by natural-language concepts rather than exact identifiers.",
++    )
++  }
++  if (tools.includes("memory")) {
++    instructions.push(
++      "- Use `memory` to recall or store durable project conventions, build/test commands, architecture decisions, and root causes across sessions.",
++    )
++  }
++  if (tools.includes("subagent")) {
++    instructions.push(
++      "- Delegate broad multi-file exploration or independent research/verification subtasks to `subagent` (`explore` or `general`) to keep main context clean and execute work in parallel.",
++    )
++  }
++  instructions.push(
++    "- Always read target files before editing, batch independent read/search/LSP calls in parallel, fix root causes rather than workarounds, and verify edits with diagnostics/typecheck/tests before reporting completion.",
++  )
+   return prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\n"))
+ }
+diff --git a/packages/core/src/tool/plugin/ast-search.ts b/packages/core/src/tool/plugin/ast-search.ts
+new file mode 100644
+index 0000000..6cc86ed
+--- /dev/null
++++ b/packages/core/src/tool/plugin/ast-search.ts
+@@ -0,0 +1,426 @@
++export * as AstSearchTool from "./ast-search.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import { execFile } from "node:child_process"
++import path from "node:path"
++import which from "which"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "ast_search"
++
++export const Action = Schema.Literals(["outline", "pattern"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "'outline' extracts structural symbols (functions, classes, types, methods, structs) with exact line spans; 'pattern' finds structural code patterns (e.g. 'useEffect($$$)' or '$OBJ.assert($$$)') skipping comments and string literals.",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "File or directory to inspect (defaults to workspace root).",
++  }),
++  pattern: Schema.optionalKey(Schema.String).annotate({
++    description: "Structural search pattern when action is 'pattern'. Supports wildcards $NAME and $$$ARGS.",
++  }),
++  include: Schema.optionalKey(Schema.String).annotate({
++    description: 'Optional glob filter (e.g. "**/*.{ts,tsx}" or "*.py").',
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum results to return (default 60).",
++  }),
++})
++
++export const Output = Schema.String
++
++interface SymbolSpan {
++  readonly kind: string
++  readonly name: string
++  readonly startLine: number
++  readonly endLine: number
++  readonly signature: string
++}
++
++const CODE_EXTENSIONS = new Set([
++  ".ts",
++  ".tsx",
++  ".mts",
++  ".cts",
++  ".js",
++  ".jsx",
++  ".mjs",
++  ".cjs",
++  ".py",
++  ".pyi",
++  ".rs",
++  ".go",
++  ".java",
++  ".kt",
++  ".c",
++  ".cpp",
++  ".cc",
++  ".h",
++  ".hpp",
++  ".sh",
++  ".bash",
++  ".css",
++])
++
++/** Replaces string literals and comments with spaces of identical line breaks so structural scanning stays accurate. */
++function stripNonCodePreserveLines(source: string, isPython: boolean): string {
++  const out: string[] = []
++  let i = 0
++  const n = source.length
++  while (i < n) {
++    const ch = source[i]!
++    const next = source[i + 1]
++    if (!isPython && ch === "/" && next === "/") {
++      while (i < n && source[i] !== "\n") {
++        out.push(" ")
++        i++
++      }
++      continue
++    }
++    if (!isPython && ch === "/" && next === "*") {
++      out.push(" ", " ")
++      i += 2
++      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) {
++        out.push(source[i] === "\n" ? "\n" : " ")
++        i++
++      }
++      if (i < n) {
++        out.push(" ", " ")
++        i += 2
++      }
++      continue
++    }
++    if (isPython && ch === "#") {
++      while (i < n && source[i] !== "\n") {
++        out.push(" ")
++        i++
++      }
++      continue
++    }
++    if (ch === "'" || ch === '"' || (!isPython && ch === "`")) {
++      const quote = ch
++      const triple = isPython && source.slice(i, i + 3) === quote.repeat(3)
++      if (triple) {
++        out.push(" ", " ", " ")
++        i += 3
++        while (i < n && source.slice(i, i + 3) !== quote.repeat(3)) {
++          out.push(source[i] === "\n" ? "\n" : " ")
++          i++
++        }
++        if (i < n) {
++          out.push(" ", " ", " ")
++          i += 3
++        }
++        continue
++      }
++      out.push(" ")
++      i++
++      while (i < n) {
++        if (source[i] === "\\") {
++          out.push(" ", source[i + 1] === "\n" ? "\n" : " ")
++          i += 2
++          continue
++        }
++        if (source[i] === quote) {
++          out.push(" ")
++          i++
++          break
++        }
++        out.push(source[i] === "\n" ? "\n" : " ")
++        i++
++      }
++      continue
++    }
++    out.push(ch)
++    i++
++  }
++  return out.join("")
++}
++
++function findBraceBlockEnd(lines: readonly string[], startIndex: number): number {
++  let depth = 0
++  let opened = false
++  const maxScan = Math.min(lines.length, startIndex + 400)
++  for (let i = startIndex; i < maxScan; i++) {
++    const line = lines[i]!
++    for (let j = 0; j < line.length; j++) {
++      if (line[j] === "{") {
++        depth++
++        opened = true
++      } else if (line[j] === "}" && opened) {
++        depth--
++        if (depth <= 0) return i + 1
++      }
++    }
++    if (!opened && i > startIndex + 2) return startIndex + 1
++  }
++  return startIndex + 1
++}
++
++function findIndentBlockEnd(rawLines: readonly string[], startIndex: number): number {
++  const baseIndent = rawLines[startIndex]?.match(/^(\s*)/)?.[1]?.length ?? 0
++  let end = startIndex + 1
++  for (let i = startIndex + 1; i < Math.min(rawLines.length, startIndex + 400); i++) {
++    const line = rawLines[i]!
++    if (!line.trim()) continue
++    const indent = line.match(/^(\s*)/)?.[1]?.length ?? 0
++    if (indent <= baseIndent) break
++    end = i + 1
++  }
++  return end
++}
++
++const OUTLINE_RULES: ReadonlyArray<{ readonly kind: string; readonly re: RegExp }> = [
++  { kind: "class", re: /^(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/ },
++  { kind: "interface", re: /^(?:export\s+)?interface\s+([A-Za-z_$][\w$]*)/ },
++  { kind: "type", re: /^(?:export\s+)?type\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*=/ },
++  { kind: "enum", re: /^(?:export\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ },
++  { kind: "function", re: /^(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*[<(]/ },
++  {
++    kind: "const",
++    re: /^(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>/,
++  },
++  { kind: "def", re: /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/ },
++  { kind: "class", re: /^class\s+([A-Za-z_]\w*)\s*[:(]/ },
++  { kind: "fn", re: /^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)/ },
++  { kind: "struct", re: /^(?:pub\s+)?(?:struct|enum|trait|impl)\s+([A-Za-z_][\w:<>, ]*)/ },
++  { kind: "func", re: /^func\s+(?:\([^)]*\)\s+)?([A-Za-z_]\w*)\s*\(/ },
++]
++
++function extractOutline(source: string, filepath: string): SymbolSpan[] {
++  const ext = path.extname(filepath).toLowerCase()
++  const isPython = ext === ".py" || ext === ".pyi"
++  const clean = stripNonCodePreserveLines(source, isPython)
++  const rawLines = source.split(/\r?\n/)
++  const cleanLines = clean.split(/\r?\n/)
++  const symbols: SymbolSpan[] = []
++
++  for (let i = 0; i < cleanLines.length; i++) {
++    const trimmed = cleanLines[i]!.trim()
++    if (!trimmed) continue
++    for (const rule of OUTLINE_RULES) {
++      const m = rule.re.exec(trimmed)
++      if (!m?.[1]) continue
++      const endLine = isPython ? findIndentBlockEnd(rawLines, i) : findBraceBlockEnd(cleanLines, i)
++      const sig = rawLines[i]!.trim().slice(0, 110)
++      symbols.push({
++        kind: rule.kind,
++        name: m[1].trim(),
++        startLine: i + 1,
++        endLine,
++        signature: sig,
++      })
++      break
++    }
++  }
++  return symbols
++}
++
++function compileStructuralRegex(pattern: string): RegExp {
++  let out = ""
++  let i = 0
++  while (i < pattern.length) {
++    if (pattern.startsWith("$$$", i)) {
++      const rest = pattern.slice(i + 3).match(/^([A-Za-z_]\w*)?/)
++      const tokenLen = 3 + (rest?.[0]?.length ?? 0)
++      out += "[\\s\\S]*?"
++      i += tokenLen
++      continue
++    }
++    if (pattern[i] === "$" && /[A-Za-z_]/.test(pattern[i + 1] ?? "")) {
++      const rest = pattern.slice(i + 1).match(/^[A-Za-z_]\w*/)
++      const tokenLen = 1 + (rest?.[0]?.length ?? 0)
++      out += "[A-Za-z_$][\\w$.]*"
++      i += tokenLen
++      continue
++    }
++    const ch = pattern[i]!
++    if (/\s/.test(ch)) {
++      while (i < pattern.length && /\s/.test(pattern[i]!)) i++
++      out += "\\s+"
++      continue
++    }
++    out += ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
++    i++
++  }
++  return new RegExp(out, "g")
++}
++
++async function tryExternalAstGrep(
++  pattern: string,
++  targetPath: string,
++  workspaceRoot: string,
++  limit: number,
++): Promise<string | undefined> {
++  let sg: string | undefined
++  for (const bin of ["ast-grep", "sg"]) {
++    try {
++      sg = await which(bin)
++      if (sg) break
++    } catch {
++      // Try next binary name.
++    }
++  }
++  if (!sg) return undefined
++  return await new Promise((resolve) => {
++    execFile(
++      sg!,
++      ["run", "--json=stream", "--pattern", pattern, targetPath],
++      { cwd: workspaceRoot, timeout: 15_000, maxBuffer: 4 * 1024 * 1024 },
++      (err, stdout) => {
++        if (err && !stdout.trim()) {
++          resolve(undefined)
++          return
++        }
++        const rows = stdout
++          .trim()
++          .split(/\r?\n/)
++          .filter(Boolean)
++          .slice(0, limit)
++          .flatMap((line) => {
++            try {
++              const item = JSON.parse(line) as {
++                file?: string
++                text?: string
++                range?: { start?: { line?: number } }
++              }
++              if (!item.file) return []
++              const rel = path.relative(workspaceRoot, path.resolve(workspaceRoot, item.file))
++              const ln = (item.range?.start?.line ?? 0) + 1
++              const snippet = (item.text ?? "").replace(/\s+/g, " ").trim().slice(0, 140)
++              return [`${rel}:${ln}: ${snippet}`]
++            } catch {
++              return []
++            }
++          })
++        resolve(rows.length > 0 ? `AST matches (${rows.length}):\n${rows.join("\n")}` : "No structural AST matches found.")
++      },
++    )
++  })
++}
++
++export const Plugin = {
++  id: "opencode.tool.ast-search",
++  effect: Effect.fn("AstSearchTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Structural AST search and symbol outline tool. Use action='outline' to extract functions, classes, interfaces, and types with exact line spans; use action='pattern' (with $VAR / $$$ARGS wildcards) to match code syntax while ignoring comments and strings.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const requestedPath = input.path ?? "."
++              const target = yield* access.resolve({ path: requestedPath })
++              yield* ToolSearch.available(target.environment)
++              yield* access.authorizeExternal([target], context)
++              yield* permission.assert({
++                action: name,
++                resources: [target.resource],
++                save: ["*"],
++                metadata: { action: input.action, path: requestedPath, pattern: input.pattern },
++                ...Permission.invocation(context),
++              })
++
++              const limit = input.limit ?? 60
++              const kind = yield* ToolSearch.pathType(target.environment.files, target.absolute, requestedPath)
++
++              if (input.action === "pattern") {
++                if (!input.pattern?.trim()) {
++                  return yield* new ToolFailure({ message: "The 'pattern' field is required when action is 'pattern'." })
++                }
++                if (target.environment.local) {
++                  const external = yield* Effect.tryPromise({
++                    try: () => tryExternalAstGrep(input.pattern!, target.absolute, location.directory, limit),
++                    catch: () => new Error("ast-grep failed"),
++                  }).pipe(Effect.orElseSucceed(() => undefined))
++                  if (external !== undefined) {
++                    return { output: external, content: external, metadata: { engine: "ast-grep" } }
++                  }
++                }
++              }
++
++              const files =
++                kind === "file"
++                  ? [target.absolute]
++                  : (yield* ripgrep.glob({
++                      environment: target.environment,
++                      cwd: target.absolute,
++                      pattern: input.include ?? "**/*",
++                      limit: 250,
++                    })).map((entry) => path.resolve(target.absolute, entry.path))
++
++              const codeFiles = files.filter((file) => CODE_EXTENSIONS.has(path.extname(file).toLowerCase()))
++
++              if (input.action === "outline") {
++                const sections: string[] = []
++                let total = 0
++                for (const file of codeFiles) {
++                  if (total >= limit) break
++                  const text = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
++                  if (!text) continue
++                  const symbols = extractOutline(text, file)
++                  if (symbols.length === 0) continue
++                  const rel = path.relative(location.directory, file)
++                  const chunk = symbols.slice(0, limit - total)
++                  total += chunk.length
++                  sections.push(
++                    `${rel}:\n${chunk.map((s) => `  L${s.startLine}-${s.endLine} [${s.kind}] ${s.name} — ${s.signature}`).join("\n")}`,
++                  )
++                }
++                const result = sections.length > 0 ? sections.join("\n\n") : "No structural symbols found."
++                return { output: result, content: result, metadata: { count: total } }
++              }
++
++              const regex = compileStructuralRegex(input.pattern!)
++              const hits: string[] = []
++              for (const file of codeFiles) {
++                if (hits.length >= limit) break
++                const text = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text) continue
++                const ext = path.extname(file).toLowerCase()
++                const clean = stripNonCodePreserveLines(text, ext === ".py" || ext === ".pyi")
++                const rawLines = text.split(/\r?\n/)
++                regex.lastIndex = 0
++                let m: RegExpExecArray | null
++                while ((m = regex.exec(clean)) !== null) {
++                  const lineNum = clean.slice(0, m.index).split("\n").length
++                  const rel = path.relative(location.directory, file)
++                  const preview = rawLines[lineNum - 1]?.trim().slice(0, 140) ?? ""
++                  hits.push(`${rel}:${lineNum}: ${preview}`)
++                  if (hits.length >= limit) break
++                  if (m[0].length === 0) regex.lastIndex++
++                }
++              }
++              const result = hits.length > 0 ? `Found ${hits.length} structural matches:\n${hits.join("\n")}` : "No structural matches found."
++              return { output: result, content: result, metadata: { count: hits.length, engine: "builtin" } }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/codebase-search.ts b/packages/core/src/tool/plugin/codebase-search.ts
+new file mode 100644
+index 0000000..1d22b0f
+--- /dev/null
++++ b/packages/core/src/tool/plugin/codebase-search.ts
+@@ -0,0 +1,234 @@
++export * as CodebaseSearchTool from "./codebase-search.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "codebase_search"
++
++export const Input = Schema.Struct({
++  query: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description:
++      "Natural-language or multi-keyword concept query (e.g. 'oauth token refresh flow' or 'sidebar project drawer state').",
++  }),
++  path: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional subdirectory to restrict search scope (defaults to workspace root).",
++  }),
++  include: Schema.optionalKey(Schema.String).annotate({
++    description: 'Optional glob filter (e.g. "**/*.{ts,tsx}").',
++  }),
++  limit: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum ranked files to return (default 12, max 30).",
++  }),
++})
++
++export const Output = Schema.String
++
++const MAX_FILES_INDEXED = 600
++const MAX_FILE_BYTES = 180_000
++const STOPWORDS = new Set([
++  "the",
++  "and",
++  "for",
++  "with",
++  "that",
++  "this",
++  "from",
++  "into",
++  "where",
++  "when",
++  "how",
++  "what",
++  "are",
++  "was",
++  "were",
++  "have",
++  "has",
++  "had",
++  "can",
++  "does",
++  "not",
++  "use",
++  "get",
++  "set",
++])
++
++/** Splits camelCase, PascalCase, snake_case, and paths into normalized search tokens. */
++function tokenize(input: string): string[] {
++  const expanded = input.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
++  return expanded
++    .toLowerCase()
++    .split(/[^a-z0-9]+/)
++    .filter((token) => token.length >= 2 && !STOPWORDS.has(token))
++}
++
++interface IndexedDoc {
++  relPath: string
++  absPath: string
++  pathTokens: Set<string>
++  tf: Map<string, number>
++  length: number
++  lines: string[]
++}
++
++function buildDoc(absPath: string, relPath: string, text: string): IndexedDoc {
++  const pathTokens = new Set(tokenize(relPath))
++  const tf = new Map<string, number>()
++  const lines = text.split(/\r?\n/)
++  let length = 0
++  for (const line of lines) {
++    for (const token of tokenize(line)) {
++      tf.set(token, (tf.get(token) ?? 0) + 1)
++      length++
++    }
++  }
++  return { relPath, absPath, pathTokens, tf, length: Math.max(1, length), lines }
++}
++
++function rankDocs(docs: readonly IndexedDoc[], queryTokens: readonly string[], limit: number) {
++  const N = docs.length
++  if (N === 0 || queryTokens.length === 0) return []
++  const avgLen = docs.reduce((sum, doc) => sum + doc.length, 0) / N
++  const k1 = 1.4
++  const b = 0.7
++
++  const df = new Map<string, number>()
++  for (const qt of queryTokens) {
++    let count = 0
++    for (const doc of docs) if (doc.tf.has(qt) || doc.pathTokens.has(qt)) count++
++    df.set(qt, count)
++  }
++
++  const scored = docs
++    .map((doc) => {
++      let score = 0
++      let matchedTerms = 0
++      for (const qt of queryTokens) {
++        const freq = doc.tf.get(qt) ?? 0
++        const inPath = doc.pathTokens.has(qt)
++        if (freq > 0 || inPath) matchedTerms++
++        if (freq > 0) {
++          const idf = Math.log(1 + (N - (df.get(qt) ?? 0) + 0.5) / ((df.get(qt) ?? 0) + 0.5))
++          const tfNorm = (freq * (k1 + 1)) / (freq + k1 * (1 - b + (b * doc.length) / avgLen))
++          score += idf * tfNorm
++        }
++        if (inPath) score += 2.5
++      }
++      // Bonus when multiple distinct query concepts co-occur in the same file.
++      if (matchedTerms > 1) score *= 1 + 0.25 * (matchedTerms - 1)
++      return { doc, score, matchedTerms }
++    })
++    .filter((item) => item.score > 0)
++    .sort((a, b) => b.score - a.score)
++    .slice(0, limit)
++
++  return scored
++}
++
++function bestSnippets(doc: IndexedDoc, queryTokens: readonly string[], maxSnippets = 3): string[] {
++  const lineScores: Array<{ lineNum: number; score: number; text: string }> = []
++  for (let i = 0; i < doc.lines.length; i++) {
++    const raw = doc.lines[i]!
++    const trimmed = raw.trim()
++    if (!trimmed) continue
++    const lineTokens = new Set(tokenize(trimmed))
++    let hits = 0
++    for (const qt of queryTokens) if (lineTokens.has(qt)) hits++
++    if (hits > 0) lineScores.push({ lineNum: i + 1, score: hits, text: trimmed.slice(0, 140) })
++  }
++  lineScores.sort((a, b) => b.score - a.score)
++  return lineScores.slice(0, maxSnippets).map((s) => `  L${s.lineNum}: ${s.text}`)
++}
++
++export const Plugin = {
++  id: "opencode.tool.codebase-search",
++  effect: Effect.fn("CodebaseSearchTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "BM25 + identifier-aware semantic codebase search. Ranks the most relevant files and line snippets across the repository for natural-language or multi-keyword queries (better than regex grep when exact symbol names are unknown).",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const requestedPath = input.path ?? "."
++              const target = yield* access.resolve({ path: requestedPath })
++              yield* ToolSearch.available(target.environment)
++              yield* access.authorizeExternal([target], context)
++              yield* permission.assert({
++                action: name,
++                resources: [input.query],
++                save: ["*"],
++                metadata: { query: input.query, path: requestedPath, include: input.include },
++                ...Permission.invocation(context),
++              })
++
++              const queryTokens = Array.from(new Set(tokenize(input.query)))
++              if (queryTokens.length === 0) {
++                return yield* new ToolFailure({ message: "Query must contain searchable keywords." })
++              }
++
++              const limit = Math.min(input.limit ?? 12, 30)
++              const entries = yield* ripgrep.glob({
++                environment: target.environment,
++                cwd: target.absolute,
++                pattern: input.include ?? "**/*",
++                limit: MAX_FILES_INDEXED,
++              })
++
++              const docs: IndexedDoc[] = []
++              for (const entry of entries) {
++                const absPath = path.resolve(target.absolute, entry.path)
++                const relPath = path.relative(location.directory, absPath)
++                const text = yield* fs.readFileStringSafe(absPath).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text || text.length > MAX_FILE_BYTES) continue
++                docs.push(buildDoc(absPath, relPath, text))
++              }
++
++              const ranked = rankDocs(docs, queryTokens, limit)
++              if (ranked.length === 0) {
++                const msg = `No relevant files found for query "${input.query}" (scanned ${docs.length} files).`
++                return { output: msg, content: msg, metadata: { scanned: docs.length, results: 0 } }
++              }
++
++              const output = [
++                `Top ${ranked.length} relevant files (scanned ${docs.length} files):`,
++                ...ranked.map(({ doc, score }) => {
++                  const snippets = bestSnippets(doc, queryTokens)
++                  return `${doc.relPath} (score ${score.toFixed(1)}):\n${snippets.join("\n")}`
++                }),
++              ].join("\n\n")
++
++              return {
++                output,
++                content: output,
++                metadata: { scanned: docs.length, results: ranked.length },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/lsp.ts b/packages/core/src/tool/plugin/lsp.ts
+new file mode 100644
+index 0000000..4445c6f
+--- /dev/null
++++ b/packages/core/src/tool/plugin/lsp.ts
+@@ -0,0 +1,586 @@
++export * as LspTool from "./lsp.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import { execFile, spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
++import { accessSync, constants } from "node:fs"
++import path from "node:path"
++import { fileURLToPath, pathToFileURL } from "node:url"
++import which from "which"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++
++export const name = "lsp"
++
++export const Action = Schema.Literals(["diagnostics", "definition", "references", "hover", "symbols"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "LSP operation: 'diagnostics' (compiler errors/warnings), 'definition', 'references', 'hover' (type/docs), or 'symbols' (file outline or workspace search).",
++  }),
++  path: Schema.String.annotate({
++    description: "Target source file path (relative to workspace or absolute).",
++  }),
++  line: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "1-based line number (required for definition, references, hover).",
++  }),
++  character: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "1-based column number (defaults to 1).",
++  }),
++  query: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional symbol query when action is 'symbols' to search workspace symbols.",
++  }),
++})
++
++export const Output = Schema.String
++
++interface ServerSpec {
++  readonly bin: string
++  readonly args: readonly string[]
++  readonly languageId: string
++  readonly installHint: string
++}
++
++const SERVER_MAP: ReadonlyArray<{ readonly exts: readonly string[]; readonly spec: readonly ServerSpec[] }> = [
++  {
++    exts: [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
++    spec: [
++      {
++        bin: "typescript-language-server",
++        args: ["--stdio"],
++        languageId: "typescript",
++        installHint: "npm install -g typescript-language-server typescript",
++      },
++    ],
++  },
++  {
++    exts: [".py", ".pyi"],
++    spec: [
++      {
++        bin: "pyright-langserver",
++        args: ["--stdio"],
++        languageId: "python",
++        installHint: "npm install -g pyright",
++      },
++      {
++        bin: "pylsp",
++        args: [],
++        languageId: "python",
++        installHint: "pip install python-lsp-server",
++      },
++    ],
++  },
++  {
++    exts: [".rs"],
++    spec: [
++      {
++        bin: "rust-analyzer",
++        args: [],
++        languageId: "rust",
++        installHint: "rustup component add rust-analyzer",
++      },
++    ],
++  },
++  {
++    exts: [".go"],
++    spec: [
++      {
++        bin: "gopls",
++        args: [],
++        languageId: "go",
++        installHint: "go install golang.org/x/tools/gopls@latest",
++      },
++    ],
++  },
++  {
++    exts: [".c", ".cpp", ".cc", ".cxx", ".h", ".hpp"],
++    spec: [
++      {
++        bin: "clangd",
++        args: [],
++        languageId: "cpp",
++        installHint: "install clangd via your system package manager",
++      },
++    ],
++  },
++  {
++    exts: [".sh", ".bash"],
++    spec: [
++      {
++        bin: "bash-language-server",
++        args: ["start"],
++        languageId: "shellscript",
++        installHint: "npm install -g bash-language-server",
++      },
++    ],
++  },
++]
++
++function languageIdFor(filepath: string, fallback: string) {
++  switch (path.extname(filepath).toLowerCase()) {
++    case ".tsx":
++      return "typescriptreact"
++    case ".jsx":
++      return "javascriptreact"
++    case ".js":
++    case ".mjs":
++    case ".cjs":
++      return "javascript"
++    case ".c":
++    case ".h":
++      return "c"
++    default:
++      return fallback
++  }
++}
++
++function isExecutable(filepath: string) {
++  try {
++    accessSync(filepath, constants.X_OK)
++    return true
++  } catch {
++    return false
++  }
++}
++
++async function resolveBinary(bin: string, workspaceRoot: string): Promise<string | undefined> {
++  const localBin = path.join(workspaceRoot, "node_modules", ".bin", bin)
++  if (isExecutable(localBin)) return localBin
++  try {
++    return await which(bin)
++  } catch {
++    return undefined
++  }
++}
++
++async function findServer(filepath: string, workspaceRoot: string) {
++  const ext = path.extname(filepath).toLowerCase()
++  const group = SERVER_MAP.find((item) => item.exts.includes(ext))
++  if (!group) return { kind: "unsupported" as const, ext }
++  for (const candidate of group.spec) {
++    const resolved = await resolveBinary(candidate.bin, workspaceRoot)
++    if (resolved) {
++      return {
++        kind: "found" as const,
++        bin: resolved,
++        args: candidate.args,
++        languageId: languageIdFor(filepath, candidate.languageId),
++      }
++    }
++  }
++  return {
++    kind: "missing" as const,
++    ext,
++    installHint: group.spec[0]!.installHint,
++    bin: group.spec[0]!.bin,
++  }
++}
++
++async function runTscFallback(workspaceRoot: string, targetFile: string): Promise<string | undefined> {
++  const tsc = await resolveBinary("tsc", workspaceRoot)
++  if (!tsc) return undefined
++  return await new Promise((resolve) => {
++    execFile(tsc, ["--noEmit", "--pretty", "false"], { cwd: workspaceRoot, timeout: 15_000, maxBuffer: 1024 * 1024 }, (_err, stdout, stderr) => {
++      const combined = `${stdout}\n${stderr}`.trim()
++      if (!combined) {
++        resolve("TypeScript (`tsc --noEmit`): 0 diagnostics.")
++        return
++      }
++      const rel = path.relative(workspaceRoot, targetFile)
++      const lines = combined.split(/\r?\n/)
++      const filtered = lines.filter((line) => line.includes(rel) || line.includes(path.basename(targetFile)))
++      const shown = (filtered.length > 0 ? filtered : lines).slice(0, 60)
++      resolve(`TypeScript (\`tsc --noEmit\`) diagnostics:\n${shown.join("\n")}`)
++    })
++  })
++}
++
++class LspRpcClient {
++  private proc: ChildProcessWithoutNullStreams
++  private nextId = 1
++  private buffer = Buffer.alloc(0)
++  private pending = new Map<number, { resolve: (value: unknown) => void; reject: (err: Error) => void }>()
++  private notificationListeners = new Map<string, Array<(params: unknown) => void>>()
++
++  constructor(bin: string, args: readonly string[], cwd: string) {
++    this.proc = spawn(bin, [...args], { cwd, stdio: ["pipe", "pipe", "pipe"] })
++    this.proc.stdout.on("data", (chunk: Buffer) => this.onData(chunk))
++    this.proc.on("error", (err) => this.failAll(err))
++    this.proc.on("exit", (code) => this.failAll(new Error(`LSP server exited (${code ?? "signal"})`)))
++  }
++
++  private failAll(err: Error) {
++    for (const entry of this.pending.values()) entry.reject(err)
++    this.pending.clear()
++  }
++
++  private onData(chunk: Buffer) {
++    this.buffer = Buffer.concat([this.buffer, chunk])
++    while (true) {
++      const headerEnd = this.buffer.indexOf("\r\n\r\n")
++      if (headerEnd === -1) return
++      const header = this.buffer.subarray(0, headerEnd).toString("ascii")
++      const match = /Content-Length:\s*(\d+)/i.exec(header)
++      if (!match) {
++        this.buffer = this.buffer.subarray(headerEnd + 4)
++        continue
++      }
++      const length = Number(match[1])
++      const messageStart = headerEnd + 4
++      if (this.buffer.length < messageStart + length) return
++      const body = this.buffer.subarray(messageStart, messageStart + length).toString("utf8")
++      this.buffer = this.buffer.subarray(messageStart + length)
++      try {
++        const msg = JSON.parse(body) as {
++          id?: number
++          method?: string
++          params?: unknown
++          result?: unknown
++          error?: { message?: string }
++        }
++        if (typeof msg.id === "number" && this.pending.has(msg.id)) {
++          const entry = this.pending.get(msg.id)!
++          this.pending.delete(msg.id)
++          if (msg.error) entry.reject(new Error(msg.error.message ?? "LSP request failed"))
++          else entry.resolve(msg.result)
++        } else if (msg.method) {
++          const listeners = this.notificationListeners.get(msg.method)
++          if (listeners) for (const fn of listeners) fn(msg.params)
++        }
++      } catch {
++        // Ignore malformed JSON frames from noisy servers.
++      }
++    }
++  }
++
++  private writeFrame(payload: Record<string, unknown>) {
++    const json = JSON.stringify(payload)
++    const body = Buffer.from(json, "utf8")
++    const header = Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, "ascii")
++    this.proc.stdin.write(Buffer.concat([header, body]))
++  }
++
++  notify(method: string, params: unknown) {
++    this.writeFrame({ jsonrpc: "2.0", method, params })
++  }
++
++  request<T = unknown>(method: string, params: unknown, timeoutMs = 10_000): Promise<T> {
++    const id = this.nextId++
++    return new Promise<T>((resolve, reject) => {
++      const timer = setTimeout(() => {
++        if (this.pending.delete(id)) reject(new Error(`LSP request "${method}" timed out after ${timeoutMs}ms`))
++      }, timeoutMs)
++      this.pending.set(id, {
++        resolve: (value) => {
++          clearTimeout(timer)
++          resolve(value as T)
++        },
++        reject: (err) => {
++          clearTimeout(timer)
++          reject(err)
++        },
++      })
++      this.writeFrame({ jsonrpc: "2.0", id, method, params })
++    })
++  }
++
++  onNotification(method: string, handler: (params: unknown) => void) {
++    const list = this.notificationListeners.get(method) ?? []
++    list.push(handler)
++    this.notificationListeners.set(method, list)
++  }
++
++  async close() {
++    try {
++      await Promise.race([this.request("shutdown", null, 1_500), new Promise((r) => setTimeout(r, 1_500))])
++      this.notify("exit", null)
++    } catch {
++      // Best-effort graceful shutdown.
++    } finally {
++      this.proc.kill()
++    }
++  }
++}
++
++interface LspPosition {
++  line: number
++  character: number
++}
++
++interface LspRange {
++  start: LspPosition
++  end?: LspPosition
++}
++
++interface LspLocation {
++  uri?: string
++  targetUri?: string
++  range?: LspRange
++  targetSelectionRange?: LspRange
++  targetRange?: LspRange
++}
++
++function severityLabel(severity?: number) {
++  switch (severity) {
++    case 1:
++      return "ERROR"
++    case 2:
++      return "WARN"
++    case 3:
++      return "INFO"
++    case 4:
++      return "HINT"
++    default:
++      return "DIAG"
++  }
++}
++
++function formatLocation(loc: LspLocation, workspaceRoot: string) {
++  const uri = loc.uri ?? loc.targetUri
++  const range = loc.range ?? loc.targetSelectionRange ?? loc.targetRange
++  if (!uri) return ""
++  const fsPath = uri.startsWith("file://") ? fileURLToPath(uri) : uri
++  const rel = path.relative(workspaceRoot, fsPath) || fsPath
++  if (!range) return rel
++  return `${rel}:${range.start.line + 1}:${range.start.character + 1}`
++}
++
++function formatHover(result: unknown): string {
++  if (!result || typeof result !== "object") return "No hover type/documentation at this position."
++  const contents = (result as { contents?: unknown }).contents
++  if (!contents) return "No hover type/documentation at this position."
++  if (typeof contents === "string") return contents
++  if (Array.isArray(contents)) {
++    return contents
++      .map((item) => (typeof item === "string" ? item : typeof item === "object" && item && "value" in item ? String((item as { value: unknown }).value) : ""))
++      .filter(Boolean)
++      .join("\n\n")
++  }
++  if (typeof contents === "object" && "value" in contents) return String((contents as { value: unknown }).value)
++  return JSON.stringify(contents, null, 2)
++}
++
++interface RawSymbol {
++  name: string
++  kind?: number
++  detail?: string
++  range?: LspRange
++  location?: LspLocation
++  children?: RawSymbol[]
++}
++
++const SYMBOL_KIND: Record<number, string> = {
++  5: "class",
++  6: "method",
++  7: "property",
++  9: "constructor",
++  10: "enum",
++  11: "interface",
++  12: "function",
++  13: "variable",
++  14: "constant",
++  23: "struct",
++  26: "type",
++}
++
++function formatSymbols(items: RawSymbol[], workspaceRoot: string, depth = 0): string[] {
++  const lines: string[] = []
++  for (const sym of items) {
++    const kind = (sym.kind && SYMBOL_KIND[sym.kind]) || "symbol"
++    const loc = sym.location ? formatLocation(sym.location, workspaceRoot) : sym.range ? `L${sym.range.start.line + 1}` : ""
++    const detail = sym.detail ? ` — ${sym.detail}` : ""
++    lines.push(`${"  ".repeat(depth)}[${kind}] ${sym.name}${loc ? ` (${loc})` : ""}${detail}`)
++    if (sym.children?.length) lines.push(...formatSymbols(sym.children, workspaceRoot, depth + 1))
++  }
++  return lines
++}
++
++async function executeLsp(
++  input: typeof Input.Type,
++  workspaceRoot: string,
++  fileAbsolute: string,
++  fileText: string,
++): Promise<string> {
++  const resolved = await findServer(fileAbsolute, workspaceRoot)
++  if (resolved.kind === "unsupported") {
++    return `No built-in LSP configuration for "${resolved.ext || path.basename(fileAbsolute)}".`
++  }
++  if (resolved.kind === "missing") {
++    if (input.action === "diagnostics" && [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts"].includes(resolved.ext)) {
++      const fallback = await runTscFallback(workspaceRoot, fileAbsolute)
++      if (fallback) return fallback
++    }
++    return `LSP server "${resolved.bin}" is not installed on this machine. Install it with: \`${resolved.installHint}\``
++  }
++
++  const client = new LspRpcClient(resolved.bin, resolved.args, workspaceRoot)
++  const fileUri = pathToFileURL(fileAbsolute).href
++  const rootUri = pathToFileURL(workspaceRoot).href
++  const collectedDiagnostics: Array<{ uri: string; diagnostics: Array<{ severity?: number; message: string; source?: string; range: LspRange }> }> = []
++
++  client.onNotification("textDocument/publishDiagnostics", (params) => {
++    if (!params || typeof params !== "object") return
++    const payload = params as { uri?: string; diagnostics?: Array<{ severity?: number; message: string; source?: string; range: LspRange }> }
++    if (payload.uri && Array.isArray(payload.diagnostics)) {
++      collectedDiagnostics.push({ uri: payload.uri, diagnostics: payload.diagnostics })
++    }
++  })
++
++  try {
++    await client.request("initialize", {
++      processId: process.pid,
++      rootUri,
++      capabilities: {
++        textDocument: {
++          publishDiagnostics: { relatedInformation: true },
++          definition: { linkSupport: true },
++          references: {},
++          hover: { contentFormat: ["markdown", "plaintext"] },
++          documentSymbol: { hierarchicalDocumentSymbolSupport: true },
++        },
++        workspace: { symbol: {} },
++      },
++      workspaceFolders: [{ uri: rootUri, name: path.basename(workspaceRoot) }],
++    })
++    client.notify("initialized", {})
++    client.notify("textDocument/didOpen", {
++      textDocument: {
++        uri: fileUri,
++        languageId: resolved.languageId,
++        version: 1,
++        text: fileText,
++      },
++    })
++
++    if (input.action === "diagnostics") {
++      // Wait briefly for publishDiagnostics notification to arrive after didOpen.
++      const deadline = Date.now() + 2_500
++      while (Date.now() < deadline && !collectedDiagnostics.some((item) => item.uri === fileUri)) {
++        await new Promise((r) => setTimeout(r, 100))
++      }
++      const match = collectedDiagnostics.findLast((item) => item.uri === fileUri)
++      const diags = match?.diagnostics ?? []
++      if (diags.length === 0) return `0 diagnostics reported by ${path.basename(resolved.bin)} for ${path.relative(workspaceRoot, fileAbsolute)}.`
++      const formatted = diags.slice(0, 60).map((d) => {
++        const line = d.range.start.line + 1
++        const col = d.range.start.character + 1
++        const src = d.source ? `[${d.source}] ` : ""
++        return `${severityLabel(d.severity)} ${path.relative(workspaceRoot, fileAbsolute)}:${line}:${col} ${src}${d.message}`
++      })
++      return formatted.join("\n")
++    }
++
++    if (input.action === "symbols") {
++      if (input.query) {
++        const res = await client.request<RawSymbol[] | null>("workspace/symbol", { query: input.query })
++        if (!res || res.length === 0) return `No workspace symbols matched "${input.query}".`
++        return formatSymbols(res.slice(0, 80), workspaceRoot).join("\n")
++      }
++      const res = await client.request<RawSymbol[] | null>("textDocument/documentSymbol", {
++        textDocument: { uri: fileUri },
++      })
++      if (!res || res.length === 0) return `No symbols found in ${path.relative(workspaceRoot, fileAbsolute)}.`
++      return formatSymbols(res, workspaceRoot).slice(0, 120).join("\n")
++    }
++
++    if (input.line === undefined) {
++      return `The "${input.action}" action requires a 1-based \`line\` parameter.`
++    }
++    const position = {
++      line: input.line - 1,
++      character: (input.character ?? 1) - 1,
++    }
++
++    if (input.action === "hover") {
++      const res = await client.request("textDocument/hover", { textDocument: { uri: fileUri }, position })
++      return formatHover(res)
++    }
++
++    if (input.action === "definition") {
++      const res = await client.request<LspLocation | LspLocation[] | null>("textDocument/definition", {
++        textDocument: { uri: fileUri },
++        position,
++      })
++      const list = Array.isArray(res) ? res : res ? [res] : []
++      const formatted = list.map((item) => formatLocation(item, workspaceRoot)).filter(Boolean)
++      return formatted.length > 0 ? `Definitions:\n${formatted.join("\n")}` : "No definition found at this position."
++    }
++
++    const res = await client.request<LspLocation[] | null>("textDocument/references", {
++      textDocument: { uri: fileUri },
++      position,
++      context: { includeDeclaration: true },
++    })
++    const formatted = (res ?? []).map((item) => formatLocation(item, workspaceRoot)).filter(Boolean)
++    return formatted.length > 0
++      ? `Found ${formatted.length} references:\n${formatted.slice(0, 80).join("\n")}`
++      : "No references found at this position."
++  } finally {
++    await client.close()
++  }
++}
++
++export const Plugin = {
++  id: "opencode.tool.lsp",
++  effect: Effect.fn("LspTool.Plugin")(function* (ctx: Context) {
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const location = yield* Location.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Query Language Server Protocol (LSP) intelligence for compiler diagnostics, go-to-definition, find-references, type hover, and document/workspace symbols. Supports TypeScript/JS, Python, Rust, Go, C/C++, and Bash.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const target = yield* access.authorizeRead(input.path, context)
++              if (!target.environment.local) {
++                return yield* new ToolFailure({ message: "LSP is only available on local workspace environments." })
++              }
++              yield* permission.assert({
++                action: name,
++                resources: [target.resource],
++                save: ["*"],
++                metadata: { action: input.action, path: input.path, line: input.line, character: input.character },
++                ...Permission.invocation(context),
++              })
++              const content = yield* fs
++                .readFileStringSafe(target.absolute)
++                .pipe(Effect.mapError((error) => new ToolFailure({ message: `Unable to read ${input.path}`, error })))
++              if (content === undefined) {
++                return yield* new ToolFailure({ message: `File not found: ${input.path}` })
++              }
++              const result = yield* Effect.tryPromise({
++                try: () => executeLsp(input, location.directory, target.absolute, content),
++                catch: (error) =>
++                  new ToolFailure({
++                    message: error instanceof Error ? error.message : String(error),
++                  }),
++              })
++              return {
++                output: result,
++                content: result,
++                metadata: { action: input.action, path: input.path },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
+diff --git a/packages/core/src/tool/plugin/memory.ts b/packages/core/src/tool/plugin/memory.ts
+new file mode 100644
+index 0000000..9f47f70
+--- /dev/null
++++ b/packages/core/src/tool/plugin/memory.ts
+@@ -0,0 +1,239 @@
++export * as MemoryTool from "./memory.js"
++
++import { SystemPart, ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import type { SessionHooks } from "@opencode/plugin/effect/session"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Global } from "@opencode/util/global"
++import { Effect, Schema } from "effect"
++import path from "node:path"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++
++export const name = "memory"
++
++export const Action = Schema.Literals(["save", "recall", "list", "forget"])
++export const Scope = Schema.Literals(["project", "global"])
++export const Category = Schema.Literals(["architecture", "convention", "preference", "bugfix", "fact"])
++
++export const Input = Schema.Struct({
++  action: Action.annotate({
++    description:
++      "Memory operation: 'save' (store/update a fact), 'recall' (search relevant memories), 'list' (show all memories), or 'forget' (remove a memory by key).",
++  }),
++  key: Schema.optionalKey(Schema.String).annotate({
++    description: "Short identifier slug (e.g. 'build-command', 'auth-client-rule'). Required for 'save' and 'forget'.",
++  }),
++  content: Schema.optionalKey(Schema.String).annotate({
++    description: "Concise durable fact, convention, command, or root cause to remember. Required for 'save'.",
++  }),
++  query: Schema.optionalKey(Schema.String).annotate({
++    description: "Search keywords when action is 'recall'.",
++  }),
++  category: Schema.optionalKey(Category).annotate({
++    description: "Optional category tag (default 'fact').",
++  }),
++  scope: Schema.optionalKey(Scope).annotate({
++    description: "Storage scope: 'project' (this repo only, default) or 'global' (shared across projects).",
++  }),
++  tags: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
++    description: "Optional keywords for faster recall.",
++  }),
++})
++
++export const Output = Schema.String
++
++interface MemoryEntry {
++  key: string
++  content: string
++  category: typeof Category.Type
++  scope: typeof Scope.Type
++  tags: string[]
++  updatedAt: string
++}
++
++interface MemoryStoreFile {
++  entries: MemoryEntry[]
++}
++
++const MAX_INJECT_ENTRIES = 20
++const MAX_INJECT_CHARS = 3_000
++
++function tokenize(text: string): string[] {
++  return text
++    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
++    .toLowerCase()
++    .split(/[^a-z0-9]+/)
++    .filter((token) => token.length >= 2)
++}
++
++function scoreMemory(entry: MemoryEntry, queryTokens: readonly string[]): number {
++  if (queryTokens.length === 0) return 1
++  const haystack = `${entry.key} ${entry.category} ${entry.tags.join(" ")} ${entry.content}`.toLowerCase()
++  let score = 0
++  for (const token of queryTokens) {
++    if (entry.key.toLowerCase().includes(token)) score += 4
++    if (entry.tags.some((t) => t.toLowerCase().includes(token))) score += 3
++    if (haystack.includes(token)) score += 2
++  }
++  return score
++}
++
++export const Plugin = {
++  id: "opencode.tool.memory",
++  effect: Effect.fn("MemoryTool.Plugin")(function* (ctx: Context) {
++    const fs = yield* FSUtil.Service
++    const global = yield* Global.Service
++    const location = yield* Location.Service
++    const permission = yield* Permission.Service
++
++    const storeDir = path.join(global.data, "redcode-memory")
++    const fileFor = (scope: typeof Scope.Type) =>
++      path.join(storeDir, scope === "global" ? "global.json" : `${location.project.id}.json`)
++
++    const readStore = Effect.fnUntraced(function* (scope: typeof Scope.Type) {
++      const text = yield* fs.readFileStringSafe(fileFor(scope)).pipe(Effect.orElseSucceed(() => undefined))
++      if (!text) return { entries: [] } as MemoryStoreFile
++      try {
++        const parsed = JSON.parse(text) as MemoryStoreFile
++        return Array.isArray(parsed?.entries) ? parsed : { entries: [] }
++      } catch {
++        return { entries: [] }
++      }
++    })
++
++    const writeStore = (scope: typeof Scope.Type, data: MemoryStoreFile) =>
++      fs.writeWithDirs(fileFor(scope), JSON.stringify(data, null, 2))
++
++    // Auto-inject saved project & global memories into system context (like Claude Code MEMORY.md).
++    const injectContext = (event: SessionHooks["context"]) =>
++      Effect.gen(function* () {
++        const projectStore = yield* readStore("project")
++        const globalStore = yield* readStore("global")
++        const repoMemoryMd = yield* fs
++          .readFileStringSafe(path.join(location.directory, ".redcode", "MEMORY.md"))
++          .pipe(Effect.orElseSucceed(() => undefined))
++
++        const lines: string[] = []
++        const combined = [...projectStore.entries, ...globalStore.entries]
++          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
++          .slice(0, MAX_INJECT_ENTRIES)
++
++        for (const item of combined) {
++          const line = `- [${item.scope}/${item.category}] **${item.key}**: ${item.content}`
++          lines.push(line)
++        }
++        if (repoMemoryMd?.trim()) {
++          lines.push("", "Repo `.redcode/MEMORY.md`:", repoMemoryMd.trim().slice(0, 1200))
++        }
++        if (lines.length === 0) return
++        const block = `<redcode-memory>\nPersistent facts saved from prior sessions (update or forget with the \`memory\` tool if stale):\n${lines.join("\n")}\n</redcode-memory>`.slice(
++          0,
++          MAX_INJECT_CHARS,
++        )
++        event.system.push(SystemPart.make(block))
++      }).pipe(Effect.catch(() => Effect.void))
++
++    yield* ctx.session.hook("context", injectContext)
++    yield* ctx.session.hook("compaction", injectContext)
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Persistent cross-session memory for saving and recalling project conventions, build/test commands, bug root causes, and user preferences across sessions.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const scope = input.scope ?? "project"
++              yield* permission.assert({
++                action: name,
++                resources: [input.key ?? input.query ?? scope],
++                save: ["*"],
++                metadata: { action: input.action, scope, key: input.key },
++                ...Permission.invocation(context),
++              })
++
++              if (input.action === "save") {
++                if (!input.key?.trim() || !input.content?.trim()) {
++                  return yield* new ToolFailure({ message: "Both 'key' and 'content' are required for action='save'." })
++                }
++                const store = yield* readStore(scope)
++                const entry: MemoryEntry = {
++                  key: input.key.trim(),
++                  content: input.content.trim(),
++                  category: input.category ?? "fact",
++                  scope,
++                  tags: [...(input.tags ?? [])],
++                  updatedAt: new Date().toISOString(),
++                }
++                const nextEntries = store.entries.filter((item) => item.key !== entry.key)
++                nextEntries.unshift(entry)
++                yield* writeStore(scope, { entries: nextEntries }).pipe(
++                  Effect.mapError((error) => new ToolFailure({ message: "Unable to persist memory", error })),
++                )
++                const msg = `Saved ${scope} memory "${entry.key}" (${entry.category}).`
++                return { output: msg, content: msg, metadata: { scope, key: entry.key } }
++              }
++
++              if (input.action === "forget") {
++                if (!input.key?.trim()) {
++                  return yield* new ToolFailure({ message: "'key' is required for action='forget'." })
++                }
++                const store = yield* readStore(scope)
++                const before = store.entries.length
++                const nextEntries = store.entries.filter((item) => item.key !== input.key!.trim())
++                if (nextEntries.length === before) {
++                  const msg = `No ${scope} memory found with key "${input.key}".`
++                  return { output: msg, content: msg, metadata: { removed: false } }
++                }
++                yield* writeStore(scope, { entries: nextEntries }).pipe(
++                  Effect.mapError((error) => new ToolFailure({ message: "Unable to update memory store", error })),
++                )
++                const msg = `Removed ${scope} memory "${input.key}".`
++                return { output: msg, content: msg, metadata: { removed: true } }
++              }
++
++              const projectEntries = (yield* readStore("project")).entries
++              const globalEntries = (yield* readStore("global")).entries
++              const pool = input.scope ? (input.scope === "global" ? globalEntries : projectEntries) : [...projectEntries, ...globalEntries]
++
++              if (input.action === "list") {
++                if (pool.length === 0) {
++                  const msg = "No saved memories yet."
++                  return { output: msg, content: msg, metadata: { count: 0 } }
++                }
++                const formatted = pool
++                  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
++                  .map((m) => `- [${m.scope}/${m.category}] ${m.key}: ${m.content}`)
++                  .join("\n")
++                return { output: formatted, content: formatted, metadata: { count: pool.length } }
++              }
++
++              const tokens = tokenize(input.query ?? input.key ?? "")
++              const ranked = pool
++                .map((entry) => ({ entry, score: scoreMemory(entry, tokens) }))
++                .filter((item) => item.score > 0)
++                .sort((a, b) => b.score - a.score)
++                .slice(0, 20)
++
++              const msg =
++                ranked.length > 0
++                  ? ranked.map(({ entry }) => `- [${entry.scope}/${entry.category}] ${entry.key}: ${entry.content}`).join("\n")
++                  : "No matching memories found."
++              return { output: msg, content: msg, metadata: { count: ranked.length } }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
