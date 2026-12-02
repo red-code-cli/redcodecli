@@ -62,6 +62,7 @@ jobs:
           patch -p1 -d src < patches/redcode-webui-chat-demo.patch
           patch -p1 -d src < patches/redcode-agent-powerups.patch
           patch -p1 -d src < patches/redcode-agent-pro-suite.patch
+          patch -p1 -d src < patches/redcode-agent-frontier-v245.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "running in RedCode" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt.txt
@@ -108,6 +109,21 @@ jobs:
           grep -q 'DepGraphTool.Plugin' src/packages/core/src/plugin/internal.ts
           grep -q '"repomix"' src/packages/core/src/config/plugin/mcp.ts
           grep -q 'name: "architect"' src/packages/core/src/plugin/command.ts
+          test -f src/packages/core/src/tool/plugin/repo-map.ts
+          test -f src/packages/core/src/tool/plugin/db-intel.ts
+          test -f src/packages/core/src/tool/plugin/test-mutate.ts
+          test -f src/packages/core/src/tool/plugin/perf-bench.ts
+          grep -q 'RepoMapTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q 'DbIntelTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q 'TestMutateTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q 'PerfBenchTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q '"dbhub"' src/packages/core/src/config/plugin/mcp.ts
+          grep -q 'name: "swarm"' src/packages/core/src/plugin/command.ts
+          grep -q 'name: "issue"' src/packages/core/src/plugin/command.ts
+          grep -q 'name: "critic"' src/packages/core/src/plugin/command.ts
+          grep -q 'name: "perf"' src/packages/core/src/plugin/command.ts
+          grep -q 'Agent.ID.make("critic")' src/packages/core/src/plugin/agent.ts
+          grep -q 'Agent.ID.make("swarm")' src/packages/core/src/plugin/agent.ts
           echo "patches and rebrand applied"
 
       - name: Set up Node

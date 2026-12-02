@@ -4,7 +4,7 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.4`
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.5`
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
 - **Latest Documentation Repo**: `red-code-cli/redcode-docs`
@@ -41,6 +41,15 @@
 - Additional MCP preset in `mcp.ts`: `repomix` (`npx -y repomix --mcp`, `disabled: true`).
 - Specialist subagents (`packages/core/src/plugin/agent.ts`): `architect`, `reviewer`, `debugger`, `tester` (+ `explore` upgraded with `lsp`, `ast_search`, `codebase_search`, `dep_graph`, `repo_pack`, `git_intel`).
 - Built-in slash commands (`packages/core/src/plugin/command.ts`): `/architect`, `/debug`, `/test`, `/security` (preserving `/init` and `/review`).
+
+### 5. Agent Frontier Suite — Batch 3 (`patches/redcode-agent-frontier-v245.patch`)
+- `repo_map` (`packages/core/src/tool/plugin/repo-map.ts`): Algorithmic PageRank (`d = 0.85`, 20 iters, personalized query boost) + cross-file symbol signature map within configurable token budget.
+- `db_intel` (`packages/core/src/tool/plugin/db-intel.ts`): SQL / Drizzle / Prisma / SQLite `.db` schema discovery (`schema`) & strict read-only SQL inspector (`query` via `sqlite3` CLI or `bun -e` fallback).
+- `test_mutate` (`packages/core/src/tool/plugin/test-mutate.ts`): Temporary single-line mutant injector (`===`, `!==`, `&&`, `||`, `>=`, `<=`, `true`/`false`) with guaranteed `finally` restore to measure test assertion kill score.
+- `perf_bench` (`packages/core/src/tool/plugin/perf-bench.ts`): High-resolution runtime latency profiler (`min`/`median`/`mean`/`p95`/`max` ms) + `baselineCommand` A/B `% speedup`.
+- Additional MCP preset in `mcp.ts`: `dbhub` (`npx -y @bytebase/dbhub --demo`, `disabled: true`).
+- Specialist subagents (`packages/core/src/plugin/agent.ts`): `critic` (adversarial Judge) and `swarm` (parallel worktree coordinator), plus `repo_map` & `db_intel` permissions on `explore`, `architect`, and `reviewer`.
+- Built-in slash commands (`packages/core/src/plugin/command.ts`): `/swarm`, `/issue`, `/critic`, `/perf`.
 
 ---
 
