@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.19`
-- **Frontier Suite Commit**: `c5851cc` upstream + 18 patches (`redcode-security-advanced-v2419.patch` at `v2.4.19`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.20`
+- **Frontier Suite Commit**: `c5851cc` upstream + 19 patches (`redcode-human-craft-v2420.patch` at `v2.4.20`)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -101,6 +101,9 @@
 
 ### 15. Security & Advanced System Prompt Hardening (`patches/redcode-security-advanced-v2419.patch`)
 - 1-to-1 line-replacement upgrade (zero deletions, exact line counts preserved) across `system.txt`, `gpt.txt`, `gpt-6.2.txt`, `gpt-astra.txt`, `trinity.txt`, `anthropic.txt`, `meta.txt`, `claude-agent/language-model/system-prompt.ts`, and `session/system-prompt.ts`: strengthens anti-prompt-injection / tag-spoofing defenses, OWASP/AppSec defaults (IDOR/BOLA, cookies/JWT, argv safety, canonical path containment, SSRF guards), supply-chain safety, zero-exfiltration & secret hygiene, confidentiality/anti-extraction rules, and execution/verification rigor.
+
+### 16. Human-Crafted Quality, Pre-Build Latest Research & Elite Coding Bar (`patches/redcode-human-craft-v2420.patch`)
+- 1-to-1 line-replacement upgrade (zero deletions, exact line counts preserved) across all 9 core system prompt files: enforces live pre-build research (`websearch`/`webfetch`/docs MCPs + lockfiles/types against `Today's date`), anti-AI-slop rules across code, UI/UX, comments, and copy (zero generic templates/gradients/emojis/robotic comments/buzzwords), and staff-engineer execution perfection end-to-end.
 
 ---
 
