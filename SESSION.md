@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.21`
-- **Frontier Suite Commit**: `c5851cc` upstream + 20 patches (`redcode-smart-gate-v2421.patch` at `v2.4.21`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.22`
+- **Frontier Suite Commit**: `c5851cc` upstream + 21 patches (`redcode-spec-guard-v2422.patch` at `v2.4.22`)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -107,6 +107,9 @@
 
 ### 17. Incremental Test & Typecheck Delta Runner (`patches/redcode-smart-gate-v2421.patch`)
 - `smart_gate` (`packages/core/src/tool/plugin/smart-gate.ts`) + `/gate` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: detects changed files via git/explicit paths, computes transitive import blast radius, maps impacted tests across JS/TS (`vitest`, `jest`, `bun test`, `node --test`), Python (`pytest`, `unittest`, `pyright`, `mypy`), Go (`go vet`/`go test`), and Rust (`cargo check`/`cargo test`), runs `plan` (read-only) or `run` (shell-permission gated, Plan-mode guarded), and returns compact failure/typecheck deltas separating impacted errors from pre-existing ones.
+
+### 18. Stateful Model-Based Spec Prover & Counterexample Shrinker (`patches/redcode-spec-guard-v2422.patch`)
+- `spec_guard` (`packages/core/src/tool/plugin/spec-guard.ts`) + `/spec` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: executes deterministic seeded (`mulberry32`) multi-step state-machine transition sequences, concurrent `Promise.allSettled` race pairs, and idempotency checks against exported JS/TS services/classes while checking user/prototype-pollution invariants at every step, and automatically runs a delta-minimization counterexample shrinker to surface the smallest reproducible failing sequence.
 
 ---
 

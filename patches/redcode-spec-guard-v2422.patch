@@ -1,0 +1,543 @@
+diff -ruN src_v2422_before/packages/core/src/plugin/command.ts src_v2422_work/packages/core/src/plugin/command.ts
+--- a/packages/core/src/plugin/command.ts	2026-12-17 15:46:20.892406540 +0000
++++ b/packages/core/src/plugin/command.ts	2026-12-17 15:47:32.036406544 +0000
+@@ -135,6 +135,13 @@
+ 1. Run \`smart_gate\` (action="run") to detect changed files, trace transitive blast-radius dependents, and execute only impacted typecheck and test suites.
+ 2. Fix any reported type or test regressions at the root cause, then re-run \`smart_gate\` until clean. If 0 test files match the changed files, report that gap honestly or add targeted tests.`
+ 
++const PROMPT_SPEC_CMD = `Run Stateful Model-Based Spec Proof & Counterexample Shrinking in \${path}: $ARGUMENTS
++
++Workflow:
++1. Inspect the target stateful module/service exports and derive concrete transition operations and invariants (e.g., non-negative balances, idempotent retries, state-machine validity, zero prototype pollution).
++2. Run \`spec_guard\` across randomized multi-step sequences and concurrent Promise.all race pairs with deterministic seed.
++3. If \`spec_guard\` reports a shrunk minimal counterexample, reproduce and fix the root cause (adding a deterministic regression test), then re-run \`spec_guard\` until all invariants hold.`
++
+ export const Plugin = define({
+   id: "opencode.command",
+   effect: Effect.fn(function* (ctx) {
+@@ -412,6 +419,19 @@
+               delivery: input.delivery,
+             })
+             .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "spec",
++        description: "stateful model-based spec prover with counterexample shrinking",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_SPEC_CMD.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
+       })
+       for (const prompt of loaded.prompts) {
+         const name = mcpCommandName(prompt.server, prompt.name)
+diff -ruN src_v2422_before/packages/core/src/plugin/internal.ts src_v2422_work/packages/core/src/plugin/internal.ts
+--- a/packages/core/src/plugin/internal.ts	2026-12-17 15:46:20.492406540 +0000
++++ b/packages/core/src/plugin/internal.ts	2026-12-17 15:47:31.844406544 +0000
+@@ -109,6 +109,7 @@
+ import { StructuredContractTool } from "../tool/plugin/structured-contract.js"
+ import { SdkBridgeTool } from "../tool/plugin/sdk-bridge.js"
+ import { SmartGateTool } from "../tool/plugin/smart-gate.js"
++import { SpecGuardTool } from "../tool/plugin/spec-guard.js"
+ import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
+ import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
+ import { CdTool } from "../tool/plugin/cd.js"
+@@ -284,6 +285,7 @@
+   StructuredContractTool.Plugin,
+   SdkBridgeTool.Plugin,
+   SmartGateTool.Plugin,
++  SpecGuardTool.Plugin,
+   ImageGenerateTool.Plugin,
+   VideoGenerateTool.Plugin,
+   OpenCodeTools.Plugin,
+diff -ruN src_v2422_before/packages/core/src/session/system-prompt.ts src_v2422_work/packages/core/src/session/system-prompt.ts
+--- a/packages/core/src/session/system-prompt.ts	2026-12-17 15:46:21.240406540 +0000
++++ b/packages/core/src/session/system-prompt.ts	2026-12-17 15:47:32.104406544 +0000
+@@ -156,6 +156,11 @@
+       "- Use `smart_gate` after edits on multi-file repos to run incremental typecheck + impacted tests only (via blast radius) with a compact delta report.",
+     )
+   }
++  if (tools.includes("spec_guard")) {
++    instructions.push(
++      "- Use `spec_guard` on stateful modules/services to prove multi-step transition & concurrency invariants and shrink any failure to a minimal reproducible counterexample.",
++    )
++  }
+   if (tools.includes("subagent")) {
+     instructions.push(
+       "- Delegate broad exploration, architecture design, code review, debugging, testing, adversarial verification, tree-of-thought planning, state-graph coordination, or parallel tournament/swarm orchestration to specialized `subagent` roles (`explore`, `architect`, `strategist`, `coordinator`, `reviewer`, `debugger`, `tester`, `critic`, `swarm`, `tournament`, `general`) to keep main context clean.",
+diff -ruN src_v2422_before/packages/core/src/tool/plugin/spec-guard.ts src_v2422_work/packages/core/src/tool/plugin/spec-guard.ts
+--- a/packages/core/src/tool/plugin/spec-guard.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/packages/core/src/tool/plugin/spec-guard.ts	2026-12-17 15:47:07.036406542 +0000
+@@ -0,0 +1,468 @@
++export * as SpecGuardTool from "./spec-guard.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import { execFile } from "node:child_process"
++import path from "node:path"
++import which from "which"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++
++export const name = "spec_guard"
++
++export const OperationSpec = Schema.Struct({
++  name: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description: "Method or exported function name to invoke as a state transition step.",
++  }),
++  argsPool: Schema.optionalKey(Schema.Array(Schema.Unknown)).annotate({
++    description: "Candidate argument arrays (each element is an argument list passed via fn(...args)). Defaults to [[]].",
++  }),
++  allowThrow: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Set true if throwing an expected validation error on invalid transitions is valid behavior (default false).",
++  }),
++})
++
++export const InvariantSpec = Schema.Struct({
++  name: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description: "Human-readable invariant name (e.g. 'non_negative_balance').",
++  }),
++  expression: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description:
++      "JS boolean expression evaluated after each step with (state, history, lastResult, lastError) in scope (e.g. 'state.balance >= 0').",
++  }),
++})
++
++export const Input = Schema.Struct({
++  path: Schema.String.annotate({
++    description: "Target JS/TS module file exporting a factory/class (`initExport`) or stateful operations.",
++  }),
++  initExport: Schema.optionalKey(Schema.String).annotate({
++    description:
++      "Optional exported factory function or class constructor that creates a fresh state/service instance per run.",
++  }),
++  operations: Schema.Array(OperationSpec).check(Schema.isMinLength(1)).annotate({
++    description: "State transition operations to execute in randomized multi-step sequences.",
++  }),
++  invariants: Schema.Array(InvariantSpec).check(Schema.isMinLength(1)).annotate({
++    description: "Invariants that must remain true after every single transition step.",
++  }),
++  runs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Number of randomized multi-step sequences to explore (default 25, max 100).",
++  }),
++  maxSteps: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum steps per sequence (default 12, max 30).",
++  }),
++  seed: Schema.optionalKey(Schema.Int).annotate({
++    description: "Deterministic PRNG seed so any counterexample is 100% reproducible (default 42).",
++  }),
++  checkConcurrency: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Also probe concurrent Promise.all interleaving pairs after sequential runs (default true).",
++  }),
++  checkIdempotency: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Also probe immediate duplicate-call pairs for unexpected invariant drift (default false).",
++  }),
++})
++
++export const Output = Schema.String
++
++interface HarnessReport {
++  readonly runsExecuted: number
++  readonly totalSteps: number
++  readonly seed: number
++  readonly passed: boolean
++  readonly concurrencyProbed: number
++  readonly idempotencyProbed: number
++  readonly failure?: {
++    readonly kind: "invariant" | "throw" | "prototype_pollution" | "concurrency" | "idempotency"
++    readonly invariantName?: string
++    readonly detail: string
++    readonly originalLength: number
++    readonly shrunkLength: number
++    readonly shrinkAttempts: number
++    readonly counterexample: ReadonlyArray<{ readonly step: number; readonly op: string; readonly args: unknown[] }>
++    readonly concurrencyPair?: ReadonlyArray<{ readonly op: string; readonly args: unknown[] }>
++  }
++}
++
++async function runSpecHarness(params: {
++  readonly absPath: string
++  readonly initExport?: string
++  readonly operations: ReadonlyArray<{ readonly name: string; readonly argsPool?: ReadonlyArray<unknown>; readonly allowThrow?: boolean }>
++  readonly invariants: ReadonlyArray<{ readonly name: string; readonly expression: string }>
++  readonly runs: number
++  readonly maxSteps: number
++  readonly seed: number
++  readonly checkConcurrency: boolean
++  readonly checkIdempotency: boolean
++  readonly cwd: string
++}): Promise<string> {
++  const bunBin = await which("bun").catch(() => undefined)
++  const runner = bunBin ?? process.execPath
++  const runnerArgsPrefix = bunBin ? ["-e"] : ["--experimental-strip-types", "-e"]
++
++  const configJson = JSON.stringify({
++    absPath: params.absPath,
++    initExport: params.initExport ?? null,
++    operations: params.operations.map((op) => ({
++      name: op.name,
++      argsPool: (op.argsPool && op.argsPool.length > 0 ? op.argsPool : [[]]).map((item) =>
++        Array.isArray(item) ? item : [item],
++      ),
++      allowThrow: op.allowThrow === true,
++    })),
++    invariants: params.invariants,
++    runs: params.runs,
++    maxSteps: params.maxSteps,
++    seed: params.seed,
++    checkConcurrency: params.checkConcurrency,
++    checkIdempotency: params.checkIdempotency,
++  })
++
++  const harness = `
++const cfg = ${configJson};
++const mod = await import(cfg.absPath);
++
++function mulberry32(a) {
++  let t = a >>> 0;
++  return function() {
++    t += 0x6D2B79F5;
++    let r = Math.imul(t ^ (t >>> 15), 1 | t);
++    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
++    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
++  };
++}
++
++async function freshState() {
++  if (!cfg.initExport) return mod;
++  const factory = mod[cfg.initExport];
++  if (typeof factory !== "function") {
++    throw new Error("initExport '" + cfg.initExport + "' is not a function/class (found " + typeof factory + ")");
++  }
++  const isClass = /^\\s*class\\b/.test(Function.prototype.toString.call(factory));
++  if (isClass) return new factory();
++  return await factory();
++}
++
++function resolveOp(state, opName) {
++  if (state && typeof state[opName] === "function") return state[opName].bind(state);
++  if (typeof mod[opName] === "function") {
++    return (...args) => mod[opName](...(cfg.initExport ? [state, ...args] : args));
++  }
++  throw new Error("Operation '" + opName + "' not found on state instance or module exports");
++}
++
++const compiledInvariants = cfg.invariants.map((inv) => ({
++  name: inv.name,
++  fn: new Function("state", "history", "lastResult", "lastError", "return Boolean(" + inv.expression + ");"),
++}));
++
++function checkAllInvariants(state, history, lastResult, lastError) {
++  if (({}).polluted === true) {
++    delete Object.prototype.polluted;
++    return { kind: "prototype_pollution", detail: "Object.prototype.polluted became true" };
++  }
++  for (const inv of compiledInvariants) {
++    try {
++      const ok = inv.fn(state, history, lastResult, lastError);
++      if (!ok) {
++        return { kind: "invariant", invariantName: inv.name, detail: "Invariant '" + inv.name + "' evaluated to false" };
++      }
++    } catch (err) {
++      return {
++        kind: "invariant",
++        invariantName: inv.name,
++        detail: "Invariant '" + inv.name + "' threw: " + (err && err.message ? err.message : String(err)),
++      };
++    }
++  }
++  return null;
++}
++
++const opAllowThrow = new Map(cfg.operations.map((o) => [o.name, o.allowThrow]));
++
++async function executeTrace(trace) {
++  const state = await freshState();
++  const history = [];
++  for (let i = 0; i < trace.length; i++) {
++    const step = trace[i];
++    const fn = resolveOp(state, step.op);
++    let lastResult = undefined;
++    let lastError = null;
++    try {
++      lastResult = await fn(...step.args);
++    } catch (err) {
++      lastError = err;
++      if (!opAllowThrow.get(step.op)) {
++        return {
++          failed: true,
++          kind: "throw",
++          detail: "Unexpected throw at step " + (i + 1) + " (" + step.op + "): " + (err && err.message ? err.message : String(err)),
++          failedIndex: i,
++        };
++      }
++    }
++    history.push({ step: i + 1, op: step.op, args: step.args, result: lastResult, error: lastError ? String(lastError) : null });
++    const invFail = checkAllInvariants(state, history, lastResult, lastError);
++    if (invFail) {
++      return { failed: true, ...invFail, failedIndex: i };
++    }
++  }
++  return { failed: false, state, history };
++}
++
++async function shrinkTrace(trace) {
++  let best = trace.slice();
++  let attempts = 0;
++  let chunk = Math.max(1, Math.floor(best.length / 2));
++  while (best.length > 1 && chunk >= 1 && attempts < 80) {
++    let reduced = false;
++    for (let start = 0; start < best.length && attempts < 80; start += chunk) {
++      const candidate = best.slice(0, start).concat(best.slice(start + chunk));
++      if (candidate.length === 0) continue;
++      attempts++;
++      const res = await executeTrace(candidate);
++      if (res.failed) {
++        best = candidate;
++        reduced = true;
++        break;
++      }
++    }
++    if (!reduced) {
++      if (chunk === 1) break;
++      chunk = Math.max(1, Math.floor(chunk / 2));
++    }
++  }
++  return { shrunk: best, attempts };
++}
++
++const rng = mulberry32(cfg.seed);
++let totalSteps = 0;
++let runsExecuted = 0;
++let concurrencyProbed = 0;
++let idempotencyProbed = 0;
++let failure = undefined;
++
++for (let r = 0; r < cfg.runs && !failure; r++) {
++  runsExecuted++;
++  const len = 1 + Math.floor(rng() * cfg.maxSteps);
++  const trace = [];
++  for (let s = 0; s < len; s++) {
++    const op = cfg.operations[Math.floor(rng() * cfg.operations.length)];
++    const args = op.argsPool[Math.floor(rng() * op.argsPool.length)];
++    trace.push({ op: op.name, args });
++  }
++  totalSteps += trace.length;
++  const res = await executeTrace(trace);
++  if (res.failed) {
++    const prefix = trace.slice(0, res.failedIndex + 1);
++    const { shrunk, attempts } = await shrinkTrace(prefix);
++    failure = {
++      kind: res.kind,
++      invariantName: res.invariantName,
++      detail: res.detail,
++      originalLength: prefix.length,
++      shrunkLength: shrunk.length,
++      shrinkAttempts: attempts,
++      counterexample: shrunk.map((s, idx) => ({ step: idx + 1, op: s.op, args: s.args })),
++    };
++  }
++}
++
++if (!failure && cfg.checkIdempotency) {
++  for (let i = 0; i < Math.min(12, cfg.operations.length * 2) && !failure; i++) {
++    const op = cfg.operations[i % cfg.operations.length];
++    const args = op.argsPool[Math.floor(rng() * op.argsPool.length)];
++    const trace = [{ op: op.name, args }, { op: op.name, args }];
++    idempotencyProbed++;
++    const res = await executeTrace(trace);
++    if (res.failed) {
++      failure = {
++        kind: "idempotency",
++        invariantName: res.invariantName,
++        detail: "Repeated call failure: " + res.detail,
++        originalLength: 2,
++        shrunkLength: 2,
++        shrinkAttempts: 0,
++        counterexample: trace.map((s, idx) => ({ step: idx + 1, op: s.op, args: s.args })),
++      };
++    }
++  }
++}
++
++if (!failure && cfg.checkConcurrency) {
++  const pairCount = Math.min(16, cfg.operations.length * cfg.operations.length);
++  for (let p = 0; p < pairCount && !failure; p++) {
++    const opA = cfg.operations[p % cfg.operations.length];
++    const opB = cfg.operations[Math.floor(p / cfg.operations.length) % cfg.operations.length];
++    const argsA = opA.argsPool[Math.floor(rng() * opA.argsPool.length)];
++    const argsB = opB.argsPool[Math.floor(rng() * opB.argsPool.length)];
++    concurrencyProbed++;
++    const state = await freshState();
++    const fnA = resolveOp(state, opA.name);
++    const fnB = resolveOp(state, opB.name);
++    const settled = await Promise.allSettled([Promise.resolve().then(() => fnA(...argsA)), Promise.resolve().then(() => fnB(...argsB))]);
++    const unexpected = settled.find((s, idx) => {
++      if (s.status !== "rejected") return false;
++      return !(idx === 0 ? opA.allowThrow : opB.allowThrow);
++    });
++    if (unexpected && unexpected.status === "rejected") {
++      failure = {
++        kind: "concurrency",
++        detail: "Concurrent race threw unexpected error: " + String(unexpected.reason),
++        originalLength: 2,
++        shrunkLength: 2,
++        shrinkAttempts: 0,
++        counterexample: [],
++        concurrencyPair: [{ op: opA.name, args: argsA }, { op: opB.name, args: argsB }],
++      };
++      break;
++    }
++    const invFail = checkAllInvariants(state, [{ step: 1, op: opA.name, args: argsA }, { step: 2, op: opB.name, args: argsB }], settled, null);
++    if (invFail) {
++      failure = {
++        kind: "concurrency",
++        invariantName: invFail.invariantName,
++        detail: "Concurrent interleaving violated invariant: " + invFail.detail,
++        originalLength: 2,
++        shrunkLength: 2,
++        shrinkAttempts: 0,
++        counterexample: [],
++        concurrencyPair: [{ op: opA.name, args: argsA }, { op: opB.name, args: argsB }],
++      };
++    }
++  }
++}
++
++console.log(JSON.stringify({
++  runsExecuted,
++  totalSteps,
++  seed: cfg.seed,
++  passed: !failure,
++  concurrencyProbed,
++  idempotencyProbed,
++  failure,
++}));
++`
++
++  return await new Promise((resolve) => {
++    execFile(runner, [...runnerArgsPrefix, harness], { cwd, timeout: 25_000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
++      if (err && !stdout.trim()) {
++        resolve(`spec_guard harness error: ${stderr.trim() || err.message}`)
++        return
++      }
++      try {
++        const parsed = JSON.parse(stdout.trim().split("\n").pop()!) as HarnessReport
++        if (parsed.passed) {
++          resolve(
++            [
++              `spec_guard PASS (seed=${parsed.seed})`,
++              `Explored ${parsed.runsExecuted} multi-step sequence(s) (${parsed.totalSteps} total transitions), ${parsed.concurrencyProbed} concurrent pair(s), ${parsed.idempotencyProbed} idempotency pair(s).`,
++              `All ${params.invariants.length} invariant(s) held across every step.`,
++            ].join("\n"),
++          )
++          return
++        }
++        const f = parsed.failure!
++        const steps = f.concurrencyPair
++          ? f.concurrencyPair.map((p, i) => `  || [${i + 1}] ${p.op}(${p.args.map((a) => JSON.stringify(a)).join(", ")})`)
++          : f.counterexample.map((s) => `  ${s.step}. ${s.op}(${s.args.map((a) => JSON.stringify(a)).join(", ")})`)
++        resolve(
++          [
++            `spec_guard FAIL [${f.kind}] (seed=${parsed.seed})`,
++            `Detail: ${f.detail}`,
++            `Counterexample shrunk from ${f.originalLength} -> ${f.shrunkLength} step(s) (${f.shrinkAttempts} shrink attempts):`,
++            ...steps,
++          ].join("\n"),
++        )
++      } catch {
++        resolve(stdout.trim() || stderr.trim() || "spec_guard returned unparseable output.")
++      }
++    })
++  })
++}
++
++export const Plugin = {
++  id: "opencode.tool.spec-guard",
++  effect: Effect.fn("SpecGuardTool.Plugin")(function* (ctx: Context) {
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false, permission: "shell" },
++          description:
++            "Stateful model-based specification prover & counterexample shrinker. Executes deterministic randomized multi-step transition sequences, concurrent Promise.all race pairs, and idempotency checks against exported JS/TS state machines/services while checking invariants at every step. Automatically shrinks any failing trace to its minimal reproducible counterexample.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              if (String(context.agent).toLowerCase() === "plan") {
++                return yield* new ToolFailure({
++                  message: "Plan mode is read-only; spec_guard executes local runtime checks and cannot run in Plan mode.",
++                })
++              }
++              const target = yield* access.authorizeRead(input.path, context)
++              if (!target.environment.local) {
++                return yield* new ToolFailure({ message: "spec_guard is only available on local workspace environments." })
++              }
++              yield* permission.assert({
++                action: "shell",
++                resources: [target.resource, ...input.operations.map((o) => o.name)],
++                save: ["*"],
++                metadata: { path: input.path, initExport: input.initExport, operations: input.operations.map((o) => o.name) },
++                ...Permission.invocation(context),
++              })
++
++              const isFile = yield* fs.isFile(target.absolute)
++              if (!isFile) {
++                return yield* new ToolFailure({ message: `Module not found: ${input.path}` })
++              }
++
++              const runs = Math.min(input.runs ?? 25, 100)
++              const maxSteps = Math.min(input.maxSteps ?? 12, 30)
++              const seed = input.seed ?? 42
++              const checkConcurrency = input.checkConcurrency !== false
++              const checkIdempotency = input.checkIdempotency === true
++
++              const report = yield* Effect.tryPromise({
++                try: () =>
++                  runSpecHarness({
++                    absPath: target.absolute,
++                    initExport: input.initExport,
++                    operations: input.operations,
++                    invariants: input.invariants,
++                    runs,
++                    maxSteps,
++                    seed,
++                    checkConcurrency,
++                    checkIdempotency,
++                    cwd: location.directory,
++                  }),
++                catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              })
++
++              const rel = path.relative(location.directory, target.absolute).replaceAll("\\", "/")
++              return {
++                output: report,
++                content: report,
++                metadata: { path: rel, runs, maxSteps, seed },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}
