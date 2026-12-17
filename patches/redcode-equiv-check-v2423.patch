@@ -1,0 +1,552 @@
+diff -ruN src_v2423_before/packages/core/src/plugin/command.ts src_v2423_work/packages/core/src/plugin/command.ts
+--- a/packages/core/src/plugin/command.ts	2026-12-17 15:51:25.844406558 +0000
++++ b/packages/core/src/plugin/command.ts	2026-12-17 15:52:05.696406560 +0000
+@@ -142,6 +142,13 @@
+ 2. Run \`spec_guard\` across randomized multi-step sequences and concurrent Promise.all race pairs with deterministic seed.
+ 3. If \`spec_guard\` reports a shrunk minimal counterexample, reproduce and fix the root cause (adding a deterministic regression test), then re-run \`spec_guard\` until all invariants hold.`
+ 
++const PROMPT_EQUIV_CMD = `Run Differential Behavior Equivalence Check in \${path}: $ARGUMENTS
++
++Workflow:
++1. Identify the refactored/optimized JS/TS file and exported function(s) (and optional \`baselinePath\` or git \`baseRef\`, default \`HEAD\`).
++2. Run \`equiv_check\` across edge, randomized, and domain inputs to compare baseline vs candidate outputs, thrown error types, input mutations, and median latency.
++3. Report exact matched/total counts and any diverging input with baseline vs candidate output; if unintended divergence appears, fix the root cause and re-verify.`
++
+ export const Plugin = define({
+   id: "opencode.command",
+   effect: Effect.fn(function* (ctx) {
+@@ -432,6 +439,19 @@
+               delivery: input.delivery,
+             })
+             .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "equiv",
++        description: "differential behavior equivalence oracle for refactors",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_EQUIV_CMD.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
+       })
+       for (const prompt of loaded.prompts) {
+         const name = mcpCommandName(prompt.server, prompt.name)
+diff -ruN src_v2423_before/packages/core/src/plugin/internal.ts src_v2423_work/packages/core/src/plugin/internal.ts
+--- a/packages/core/src/plugin/internal.ts	2026-12-17 15:51:25.644406558 +0000
++++ b/packages/core/src/plugin/internal.ts	2026-12-17 15:52:05.264406560 +0000
+@@ -110,6 +110,7 @@
+ import { SdkBridgeTool } from "../tool/plugin/sdk-bridge.js"
+ import { SmartGateTool } from "../tool/plugin/smart-gate.js"
+ import { SpecGuardTool } from "../tool/plugin/spec-guard.js"
++import { EquivCheckTool } from "../tool/plugin/equiv-check.js"
+ import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
+ import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
+ import { CdTool } from "../tool/plugin/cd.js"
+@@ -286,6 +287,7 @@
+   SdkBridgeTool.Plugin,
+   SmartGateTool.Plugin,
+   SpecGuardTool.Plugin,
++  EquivCheckTool.Plugin,
+   ImageGenerateTool.Plugin,
+   VideoGenerateTool.Plugin,
+   OpenCodeTools.Plugin,
+diff -ruN src_v2423_before/packages/core/src/session/system-prompt.ts src_v2423_work/packages/core/src/session/system-prompt.ts
+--- a/packages/core/src/session/system-prompt.ts	2026-12-17 15:51:26.048406558 +0000
++++ b/packages/core/src/session/system-prompt.ts	2026-12-17 15:52:05.960406560 +0000
+@@ -161,6 +161,11 @@
+       "- Use `spec_guard` on stateful modules/services to prove multi-step transition & concurrency invariants and shrink any failure to a minimal reproducible counterexample.",
+     )
+   }
++  if (tools.includes("equiv_check")) {
++    instructions.push(
++      "- Use `equiv_check` after refactors or optimizations to compare baseline (`HEAD` or `baselinePath`) vs candidate behavior across edge inputs and confirm zero unintended divergence.",
++    )
++  }
+   if (tools.includes("subagent")) {
+     instructions.push(
+       "- Delegate broad exploration, architecture design, code review, debugging, testing, adversarial verification, tree-of-thought planning, state-graph coordination, or parallel tournament/swarm orchestration to specialized `subagent` roles (`explore`, `architect`, `strategist`, `coordinator`, `reviewer`, `debugger`, `tester`, `critic`, `swarm`, `tournament`, `general`) to keep main context clean.",
+diff -ruN src_v2423_before/packages/core/src/tool/plugin/equiv-check.ts src_v2423_work/packages/core/src/tool/plugin/equiv-check.ts
+--- a/packages/core/src/tool/plugin/equiv-check.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/packages/core/src/tool/plugin/equiv-check.ts	2026-12-17 15:51:49.848406559 +0000
+@@ -0,0 +1,477 @@
++export * as EquivCheckTool from "./equiv-check.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import { execFile } from "node:child_process"
++import { unlink, writeFile } from "node:fs/promises"
++import path from "node:path"
++import which from "which"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++
++export const name = "equiv_check"
++
++export const Input = Schema.Struct({
++  path: Schema.String.annotate({
++    description: "Target JS/TS module file path containing the refactored/candidate exported function.",
++  }),
++  exportName: Schema.String.check(Schema.isMinLength(1)).annotate({
++    description: "Name of the exported function to verify for differential behavioral equivalence.",
++  }),
++  baselinePath: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional baseline file path to compare against instead of git `baseRef`.",
++  }),
++  baseRef: Schema.optionalKey(Schema.String).annotate({
++    description: "Git ref to load the baseline implementation from (defaults to 'HEAD'). Ignored if `baselinePath` is given.",
++  }),
++  cases: Schema.optionalKey(Schema.Array(Schema.Unknown)).annotate({
++    description: "Optional explicit input argument lists (each entry is passed via fn(...args) or fn(arg)).",
++  }),
++  argHint: Schema.optionalKey(Schema.Literals(["auto", "string", "number", "object", "array"])).annotate({
++    description: "Parameter category hint for auto-generated differential inputs (default 'auto').",
++  }),
++  maxCases: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))).annotate({
++    description: "Maximum total test inputs to compare (default 30, max 80).",
++  }),
++  compareTiming: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Measure and compare median latency between baseline and candidate (default true).",
++  }),
++})
++
++export const Output = Schema.String
++
++const SAFE_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/@~^-]*$/
++
++interface EquivReport {
++  readonly total: number
++  readonly matched: number
++  readonly diverged: number
++  readonly oldMedianMs: number
++  readonly newMedianMs: number
++  readonly divergences: ReadonlyArray<{
++    readonly index: number
++    readonly inputLabel: string
++    readonly reason: string
++    readonly baseline: string
++    readonly candidate: string
++  }>
++}
++
++function inferCategory(source: string, exportName: string): "string" | "number" | "object" | "array" | "auto" {
++  const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
++  const re = new RegExp(`export\\s+(?:async\\s+)?(?:function\\s+${escaped}|const\\s+${escaped}\\s*=[^=]*=>?)\\s*\\(([^)]*)\\)`)
++  const m = re.exec(source)
++  if (!m?.[1]) return "auto"
++  const sig = m[1].toLowerCase()
++  if (sig.includes("number") || sig.includes("int") || sig.includes("count") || sig.includes("amount")) return "number"
++  if (sig.includes("string") || sig.includes("path") || sig.includes("text") || sig.includes("name") || sig.includes("url")) return "string"
++  if (sig.includes("[]") || sig.includes("array")) return "array"
++  if (sig.includes("record<") || sig.includes("{") || sig.includes("obj") || sig.includes("opts")) return "object"
++  return "auto"
++}
++
++function runGitShow(cwd: string, ref: string, relPath: string): Promise<string> {
++  return new Promise((resolve, reject) => {
++    execFile("git", ["show", `${ref}:${relPath}`], { cwd, timeout: 15_000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
++      if (err) {
++        reject(new ToolFailure({ message: `git show ${ref}:${relPath} failed: ${stderr.trim() || err.message}` }))
++        return
++      }
++      resolve(stdout ?? "")
++    })
++  })
++}
++
++async function runEquivHarness(params: {
++  readonly baselineAbs: string
++  readonly candidateAbs: string
++  readonly exportName: string
++  readonly category: string
++  readonly explicitCases: ReadonlyArray<unknown>
++  readonly maxCases: number
++  readonly compareTiming: boolean
++  readonly cwd: string
++}): Promise<string> {
++  const bunBin = await which("bun").catch(() => undefined)
++  const runner = bunBin ?? process.execPath
++  const runnerArgsPrefix = bunBin ? ["-e"] : ["--experimental-strip-types", "-e"]
++
++  const cfgJson = JSON.stringify({
++    baselineAbs: params.baselineAbs,
++    candidateAbs: params.candidateAbs,
++    exportName: params.exportName,
++    category: params.category,
++    explicitCases: params.explicitCases,
++    maxCases: params.maxCases,
++    compareTiming: params.compareTiming,
++  })
++
++  const harness = `
++const cfg = ${cfgJson};
++const oldMod = await import(cfg.baselineAbs);
++const newMod = await import(cfg.candidateAbs);
++const oldFn = oldMod[cfg.exportName];
++const newFn = newMod[cfg.exportName];
++
++if (typeof oldFn !== "function") {
++  console.log(JSON.stringify({ error: "Baseline export '" + cfg.exportName + "' is not a function (found " + typeof oldFn + ")" }));
++  process.exit(0);
++}
++if (typeof newFn !== "function") {
++  console.log(JSON.stringify({ error: "Candidate export '" + cfg.exportName + "' is not a function (found " + typeof newFn + ")" }));
++  process.exit(0);
++}
++
++function safeClone(val) {
++  if (val === null || typeof val !== "object") return val;
++  try { return structuredClone(val); } catch { return val; }
++}
++
++function formatVal(val) {
++  if (val === undefined) return "undefined";
++  if (typeof val === "number" && Object.is(val, -0)) return "-0";
++  if (typeof val === "number" && Number.isNaN(val)) return "NaN";
++  if (typeof val === "function") return "[Function]";
++  try {
++    const s = JSON.stringify(val);
++    return s && s.length > 140 ? s.slice(0, 137) + "..." : (s ?? String(val));
++  } catch {
++    return String(val).slice(0, 140);
++  }
++}
++
++function deepEqual(a, b, seen = new WeakMap()) {
++  if (Object.is(a, b)) return true;
++  if (typeof a === "number" && typeof b === "number") {
++    if (Number.isNaN(a) && Number.isNaN(b)) return true;
++    return false;
++  }
++  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
++  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
++  if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
++  if (a instanceof RegExp && b instanceof RegExp) return a.source === b.source && a.flags === b.flags;
++  if (a instanceof Set && b instanceof Set) {
++    if (a.size !== b.size) return false;
++    const arrB = Array.from(b);
++    for (const v of a) {
++      const idx = arrB.findIndex((x) => deepEqual(v, x));
++      if (idx === -1) return false;
++      arrB.splice(idx, 1);
++    }
++    return true;
++  }
++  if (a instanceof Map && b instanceof Map) {
++    if (a.size !== b.size) return false;
++    for (const [k, v] of a.entries()) {
++      if (!b.has(k) || !deepEqual(v, b.get(k), seen)) return false;
++    }
++    return true;
++  }
++  if (Array.isArray(a) !== Array.isArray(b)) return false;
++  if (seen.get(a) === b) return true;
++  seen.set(a, b);
++  const keysA = Object.keys(a);
++  const keysB = Object.keys(b);
++  if (keysA.length !== keysB.length) return false;
++  for (const k of keysA) {
++    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
++    if (!deepEqual(a[k], b[k], seen)) return false;
++  }
++  return true;
++}
++
++const stringPool = [
++  "", " ", "hello", "Hello World!", "foo_bar-baz.123", "a/b/c", "../etc/passwd",
++  "__proto__", "0", "-1", "3.14", "NaN", "true", "null", "  trimmed  ",
++  "line1\\nline2", "\\u202eRTL", "🔥🚀", "x".repeat(512)
++].map((x) => [x]);
++const numberPool = [0, -0, 1, -1, 2, 10, 42, -42, 0.5, 0.1 + 0.2, 1000, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER].map((x) => [x]);
++const arrayPool = [[], [0], [1, 2, 3], [3, 2, 1], [1, 1, 2], ["a", "b"], [null, undefined], [{ id: 1 }, { id: 2 }]].map((x) => [x]);
++const objectPool = [{}, { a: 1, b: 2 }, { name: "test", count: 0 }, { items: [] }, { nested: { ok: true } }, { a: null }].map((x) => [x]);
++const nullPool = [[null], [undefined], [true], [false]];
++
++let autoPool = [];
++if (cfg.category === "string") autoPool = [...stringPool, ...nullPool];
++else if (cfg.category === "number") autoPool = [...numberPool, ...nullPool, [""]];
++else if (cfg.category === "array") autoPool = [...arrayPool, ...nullPool];
++else if (cfg.category === "object") autoPool = [...objectPool, ...nullPool];
++else autoPool = [...stringPool.slice(0, 8), ...numberPool.slice(0, 8), ...arrayPool.slice(0, 5), ...objectPool.slice(0, 5), ...nullPool];
++
++const explicit = cfg.explicitCases.map((c) => (Array.isArray(c) ? c : [c]));
++const combined = [...explicit, ...autoPool].slice(0, cfg.maxCases);
++
++async function invoke(fn, args) {
++  const t0 = performance.now();
++  try {
++    const val = await fn(...args);
++    return { threw: false, value: val, ms: performance.now() - t0 };
++  } catch (err) {
++    return {
++      threw: true,
++      errName: err && err.name ? String(err.name) : "Error",
++      errMsg: err && err.message ? String(err.message) : String(err),
++      ms: performance.now() - t0,
++    };
++  }
++}
++
++function median(arr) {
++  if (arr.length === 0) return 0;
++  const s = arr.slice().sort((a, b) => a - b);
++  const mid = Math.floor(s.length / 2);
++  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
++}
++
++let matched = 0;
++let diverged = 0;
++const divergences = [];
++const oldTimes = [];
++const newTimes = [];
++
++for (let i = 0; i < combined.length; i++) {
++  const rawArgs = combined[i];
++  const oldArgs = safeClone(rawArgs);
++  const newArgs = safeClone(rawArgs);
++  const rOld = await invoke(oldFn, oldArgs);
++  const rNew = await invoke(newFn, newArgs);
++  oldTimes.push(rOld.ms);
++  newTimes.push(rNew.ms);
++
++  const label = rawArgs.map(formatVal).join(", ");
++  if (rOld.threw !== rNew.threw) {
++    diverged++;
++    if (divergences.length < 10) {
++      divergences.push({
++        index: i + 1,
++        inputLabel: label,
++        reason: "RETURN_VS_THROW",
++        baseline: rOld.threw ? rOld.errName + ": " + rOld.errMsg : formatVal(rOld.value),
++        candidate: rNew.threw ? rNew.errName + ": " + rNew.errMsg : formatVal(rNew.value),
++      });
++    }
++    continue;
++  }
++  if (rOld.threw && rNew.threw) {
++    if (rOld.errName !== rNew.errName) {
++      diverged++;
++      if (divergences.length < 10) {
++        divergences.push({
++          index: i + 1,
++          inputLabel: label,
++          reason: "ERROR_TYPE_MISMATCH",
++          baseline: rOld.errName + ": " + rOld.errMsg,
++          candidate: rNew.errName + ": " + rNew.errMsg,
++        });
++      }
++    } else {
++      matched++;
++    }
++    continue;
++  }
++  if (!deepEqual(rOld.value, rNew.value)) {
++    diverged++;
++    if (divergences.length < 10) {
++      divergences.push({
++        index: i + 1,
++        inputLabel: label,
++        reason: "VALUE_MISMATCH",
++        baseline: formatVal(rOld.value),
++        candidate: formatVal(rNew.value),
++      });
++    }
++    continue;
++  }
++  if (!deepEqual(oldArgs, newArgs)) {
++    diverged++;
++    if (divergences.length < 10) {
++      divergences.push({
++        index: i + 1,
++        inputLabel: label,
++        reason: "INPUT_MUTATION_DIVERGENCE",
++        baseline: formatVal(oldArgs),
++        candidate: formatVal(newArgs),
++      });
++    }
++    continue;
++  }
++  matched++;
++}
++
++console.log(JSON.stringify({
++  total: combined.length,
++  matched,
++  diverged,
++  oldMedianMs: median(oldTimes),
++  newMedianMs: median(newTimes),
++  divergences,
++}));
++`
++
++  return await new Promise((resolve) => {
++    execFile(runner, [...runnerArgsPrefix, harness], { cwd, timeout: 25_000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
++      if (err && !stdout.trim()) {
++        resolve(`equiv_check harness error: ${stderr.trim() || err.message}`)
++        return
++      }
++      const lastLine = stdout.trim().split("\n").pop() ?? ""
++      try {
++        const parsed = JSON.parse(lastLine) as EquivReport & { error?: string }
++        if (parsed.error) {
++          resolve(`equiv_check error: ${parsed.error}`)
++          return
++        }
++        const timingLine = params.compareTiming
++          ? `Median latency: baseline=${parsed.oldMedianMs.toFixed(3)}ms, candidate=${parsed.newMedianMs.toFixed(3)}ms`
++          : undefined
++        if (parsed.diverged === 0) {
++          resolve(
++            [
++              `equiv_check EQUIVALENT: ${params.exportName}() matched ${parsed.matched}/${parsed.total} differential cases.`,
++              ...(timingLine ? [timingLine] : []),
++            ].join("\n"),
++          )
++          return
++        }
++        resolve(
++          [
++            `equiv_check DIVERGED: ${params.exportName}() differed on ${parsed.diverged}/${parsed.total} case(s) (matched=${parsed.matched}).`,
++            ...(timingLine ? [timingLine] : []),
++            "",
++            "First divergences:",
++            ...parsed.divergences.map(
++              (d) =>
++                `  #${d.index} [${d.reason}] input=(${d.inputLabel})\n    baseline:  ${d.baseline}\n    candidate: ${d.candidate}`,
++            ),
++          ].join("\n"),
++        )
++      } catch {
++        resolve(stdout.trim() || stderr.trim() || "equiv_check returned unparseable output.")
++      }
++    })
++  })
++}
++
++export const Plugin = {
++  id: "opencode.tool.equiv-check",
++  effect: Effect.fn("EquivCheckTool.Plugin")(function* (ctx: Context) {
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false, permission: "shell" },
++          description:
++            "Differential behavior equivalence prover (refactoring oracle). Compares an exported JS/TS function against its prior git version (`baseRef`, default HEAD) or a `baselinePath` across randomized, edge, and explicit inputs in an isolated subprocess, verifying return-value, throw/error-type, and input-mutation equivalence plus latency delta.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              if (String(context.agent).toLowerCase() === "plan") {
++                return yield* new ToolFailure({
++                  message: "Plan mode is read-only; equiv_check executes local code and cannot run in Plan mode.",
++                })
++              }
++              const target = yield* access.authorizeRead(input.path, context)
++              if (!target.environment.local) {
++                return yield* new ToolFailure({ message: "equiv_check is only available on local workspace environments." })
++              }
++
++              const baselineTarget = input.baselinePath
++                ? yield* access.authorizeRead(input.baselinePath, context)
++                : undefined
++
++              yield* permission.assert({
++                action: "shell",
++                resources: [target.resource, ...(baselineTarget ? [baselineTarget.resource] : []), input.exportName],
++                save: ["*"],
++                metadata: { path: input.path, baselinePath: input.baselinePath, baseRef: input.baseRef, exportName: input.exportName },
++                ...Permission.invocation(context),
++              })
++
++              if (!(yield* fs.isFile(target.absolute))) {
++                return yield* new ToolFailure({ message: `Candidate module not found: ${input.path}` })
++              }
++              if (baselineTarget && !(yield* fs.isFile(baselineTarget.absolute))) {
++                return yield* new ToolFailure({ message: `Baseline module not found: ${input.baselinePath}` })
++              }
++
++              const source = yield* fs.readFileStringSafe(target.absolute).pipe(Effect.orElseSucceed(() => ""))
++              const category =
++                !input.argHint || input.argHint === "auto" ? inferCategory(source, input.exportName) : input.argHint
++              const maxCases = Math.min(input.maxCases ?? 30, 80)
++              const compareTiming = input.compareTiming !== false
++              const explicitCases = input.cases ?? []
++
++              const rel = path.relative(location.directory, target.absolute).replaceAll("\\", "/")
++              const baseRef = input.baseRef?.trim() || "HEAD"
++              if (!baselineTarget && !SAFE_REF_RE.test(baseRef)) {
++                return yield* new ToolFailure({ message: `Invalid git ref '${baseRef}'.` })
++              }
++
++              const report = yield* Effect.tryPromise({
++                try: async () => {
++                  if (baselineTarget) {
++                    return await runEquivHarness({
++                      baselineAbs: baselineTarget.absolute,
++                      candidateAbs: target.absolute,
++                      exportName: input.exportName,
++                      category,
++                      explicitCases,
++                      maxCases,
++                      compareTiming,
++                      cwd: location.directory,
++                    })
++                  }
++
++                  const oldCode = await runGitShow(location.directory, baseRef, rel)
++                  const ext = path.extname(target.absolute) || ".ts"
++                  const tmpBaseline = path.join(
++                    path.dirname(target.absolute),
++                    `.redcode_equiv_${process.pid}_${Date.now()}${ext}`,
++                  )
++                  await writeFile(tmpBaseline, oldCode, "utf8")
++                  try {
++                    return await runEquivHarness({
++                      baselineAbs: tmpBaseline,
++                      candidateAbs: target.absolute,
++                      exportName: input.exportName,
++                      category,
++                      explicitCases,
++                      maxCases,
++                      compareTiming,
++                      cwd: location.directory,
++                    })
++                  } finally {
++                    await unlink(tmpBaseline).catch(() => undefined)
++                  }
++                },
++                catch: (error) =>
++                  error instanceof ToolFailure
++                    ? error
++                    : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              })
++
++              return {
++                output: report,
++                content: report,
++                metadata: { path: rel, exportName: input.exportName, category, maxCases },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}

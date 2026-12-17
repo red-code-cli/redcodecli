@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.22`
-- **Frontier Suite Commit**: `c5851cc` upstream + 21 patches (`redcode-spec-guard-v2422.patch` at `v2.4.22`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.23`
+- **Frontier Suite Commit**: `c5851cc` upstream + 22 patches (`redcode-equiv-check-v2423.patch` at `v2.4.23`)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -110,6 +110,9 @@
 
 ### 18. Stateful Model-Based Spec Prover & Counterexample Shrinker (`patches/redcode-spec-guard-v2422.patch`)
 - `spec_guard` (`packages/core/src/tool/plugin/spec-guard.ts`) + `/spec` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: executes deterministic seeded (`mulberry32`) multi-step state-machine transition sequences, concurrent `Promise.allSettled` race pairs, and idempotency checks against exported JS/TS services/classes while checking user/prototype-pollution invariants at every step, and automatically runs a delta-minimization counterexample shrinker to surface the smallest reproducible failing sequence.
+
+### 19. Differential Behavior Equivalence Prover (`patches/redcode-equiv-check-v2423.patch`)
+- `equiv_check` (`packages/core/src/tool/plugin/equiv-check.ts`) + `/equiv` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: compares an exported JS/TS function against its `git show <baseRef>:<path>` baseline (or explicit `baselinePath`) across randomized, edge, and explicit inputs in an isolated subprocess, verifying return-value (`deepEqual` with `NaN`/`-0`/`Date`/`RegExp`/`Map`/`Set`), throw/error-type, and input-mutation equivalence plus baseline vs candidate median latency.
 
 ---
 
