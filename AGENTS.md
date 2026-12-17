@@ -13,8 +13,8 @@ These rules apply to **every session** working on `red-code-cli/redcodecli`. Rea
 
 ## 3. Versioning & GitHub Latest Releases
 - Keep `VERSION` pinned to the upstream `anomalyco/opencode` source tag (currently `2.4.3`) unless explicitly upgrading upstream.
-- Keep RedCode's release version in **`REDCODE_VERSION`** (currently `2.4.20`).
-- **Bump `REDCODE_VERSION`** (e.g. `2.4.20` -> `2.4.21`) on every feature/fix release pushed to `main` so `redcode --version` advances cleanly and GitHub Releases publishes a new tagged release marked **`Latest`** (`--latest`).
+- Keep RedCode's release version in **`REDCODE_VERSION`** (currently `2.4.21`).
+- **Bump `REDCODE_VERSION`** (e.g. `2.4.21` -> `2.4.22`) on every feature/fix release pushed to `main` so `redcode --version` advances cleanly and GitHub Releases publishes a new tagged release marked **`Latest`** (`--latest`).
 - Users update with `bash /sdcard/redcode.sh update` (which tracks `/releases/latest/download` and keeps `~/.config/redcode` / `~/.local/share/redcode` intact).
 
 ## 4. Protected Components (DO NOT BREAK OR MODIFY)
@@ -45,7 +45,8 @@ These rules apply to **every session** working on `red-code-cli/redcodecli`. Rea
   17. `patches/redcode-upgraded-prompts-v2418.patch`
   18. `patches/redcode-security-advanced-v2419.patch`
   19. `patches/redcode-human-craft-v2420.patch`
-  20. `python3 scripts/rebrand_redcode.py src`
+  20. `patches/redcode-smart-gate-v2421.patch`
+  21. `python3 scripts/rebrand_redcode.py src`
 - Always test-apply the full patch chain (`patch -p1`) against clean upstream source and verify `rebrand_redcode.py` exact-match strings (never alter `return prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\n"))` in `system-prompt.ts` or line 1 of `system.txt`) before pushing.
 - Honor permanent user exclusions unless explicitly lifted:
   - Do NOT add `@anthropic-ai/sandbox-runtime` (`srt`) or blocking PreToolUse/PostToolUse/Stop hooks.

@@ -74,6 +74,7 @@ jobs:
           patch -p1 -d src < patches/redcode-upgraded-prompts-v2418.patch
           patch -p1 -d src < patches/redcode-security-advanced-v2419.patch
           patch -p1 -d src < patches/redcode-human-craft-v2420.patch
+          patch -p1 -d src < patches/redcode-smart-gate-v2421.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md
@@ -216,6 +217,9 @@ jobs:
           grep -q 'Zero unauthorized exfiltration' src/packages/core/src/session/runner/prompt/system.txt
           grep -q 'human-crafted, idiomatic code' src/packages/core/src/session/runner/prompt/system.txt
           grep -q 'Research latest sources before writing code' src/packages/core/src/session/runner/prompt/system.txt
+          test -f src/packages/core/src/tool/plugin/smart-gate.ts
+          grep -q 'SmartGateTool.Plugin' src/packages/core/src/plugin/internal.ts
+          grep -q 'name: "gate"' src/packages/core/src/plugin/command.ts
           grep -q '5 phases' src/packages/core/src/plugin/plan.ts || grep -q 'Phase 1' src/packages/core/src/plugin/plan.ts
           echo "patches and rebrand applied"
 

@@ -1,0 +1,782 @@
+diff -ruN src_v2421_before/packages/core/src/plugin/command.ts src_v2421_work/packages/core/src/plugin/command.ts
+--- a/packages/core/src/plugin/command.ts	2026-12-17 15:38:42.892406512 +0000
++++ b/packages/core/src/plugin/command.ts	2026-12-17 15:39:38.516406516 +0000
+@@ -129,6 +129,12 @@
+ 1. Package objective, constraints, scoped file list, acceptance checks, and concise context using \`handoff\` (action="dispatch") with automatic secret & path tripwire checks. Never include secrets or credentials; if a tripwire fires, fix the envelope rather than bypassing it.
+ 2. Delegate to the target \`subagent\` (\`coordinator\`, \`debugger\`, \`tester\`, or \`critic\`) and mark completed only after you have verified the delivered work.`
+ 
++const PROMPT_GATE_CMD = `Run Incremental Typecheck & Impacted Test Delta Gate in \${path}: $ARGUMENTS
++
++Workflow:
++1. Run \`smart_gate\` (action="run") to detect changed files, trace transitive blast-radius dependents, and execute only impacted typecheck and test suites.
++2. Fix any reported type or test regressions at the root cause, then re-run \`smart_gate\` until clean. If 0 test files match the changed files, report that gap honestly or add targeted tests.`
++
+ export const Plugin = define({
+   id: "opencode.command",
+   effect: Effect.fn(function* (ctx) {
+@@ -393,6 +399,19 @@
+               delivery: input.delivery,
+             })
+             .pipe(Effect.asVoid),
++      })
++      editor.add({
++        name: "gate",
++        description: "incremental typecheck and impacted test delta runner",
++        execute: (input) =>
++          ctx.session
++            .prompt({
++              ...input.prompt,
++              sessionID: input.sessionID,
++              text: append(PROMPT_GATE_CMD.replaceAll("${path}", location.project.directory), input.prompt.text),
++              delivery: input.delivery,
++            })
++            .pipe(Effect.asVoid),
+       })
+       for (const prompt of loaded.prompts) {
+         const name = mcpCommandName(prompt.server, prompt.name)
+diff -ruN src_v2421_before/packages/core/src/plugin/internal.ts src_v2421_work/packages/core/src/plugin/internal.ts
+--- a/packages/core/src/plugin/internal.ts	2026-12-17 15:38:42.772406512 +0000
++++ b/packages/core/src/plugin/internal.ts	2026-12-17 15:39:38.404406516 +0000
+@@ -108,6 +108,7 @@
+ import { ContextGuardTool } from "../tool/plugin/context-guard.js"
+ import { StructuredContractTool } from "../tool/plugin/structured-contract.js"
+ import { SdkBridgeTool } from "../tool/plugin/sdk-bridge.js"
++import { SmartGateTool } from "../tool/plugin/smart-gate.js"
+ import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
+ import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
+ import { CdTool } from "../tool/plugin/cd.js"
+@@ -282,6 +283,7 @@
+   ContextGuardTool.Plugin,
+   StructuredContractTool.Plugin,
+   SdkBridgeTool.Plugin,
++  SmartGateTool.Plugin,
+   ImageGenerateTool.Plugin,
+   VideoGenerateTool.Plugin,
+   OpenCodeTools.Plugin,
+diff -ruN src_v2421_before/packages/core/src/session/system-prompt.ts src_v2421_work/packages/core/src/session/system-prompt.ts
+--- a/packages/core/src/session/system-prompt.ts	2026-12-17 15:38:43.032406512 +0000
++++ b/packages/core/src/session/system-prompt.ts	2026-12-17 15:39:38.572406516 +0000
+@@ -151,6 +151,11 @@
+       "- Use `sdk_bridge` to discover or run existing workspace LangGraph, Google ADK, Claude Agent SDK, OpenAI Agents SDK, OpenHands, or Microsoft Agent Framework scripts.",
+     )
+   }
++  if (tools.includes("smart_gate")) {
++    instructions.push(
++      "- Use `smart_gate` after edits on multi-file repos to run incremental typecheck + impacted tests only (via blast radius) with a compact delta report.",
++    )
++  }
+   if (tools.includes("subagent")) {
+     instructions.push(
+       "- Delegate broad exploration, architecture design, code review, debugging, testing, adversarial verification, tree-of-thought planning, state-graph coordination, or parallel tournament/swarm orchestration to specialized `subagent` roles (`explore`, `architect`, `strategist`, `coordinator`, `reviewer`, `debugger`, `tester`, `critic`, `swarm`, `tournament`, `general`) to keep main context clean.",
+diff -ruN src_v2421_before/packages/core/src/tool/plugin/smart-gate.ts src_v2421_work/packages/core/src/tool/plugin/smart-gate.ts
+--- a/packages/core/src/tool/plugin/smart-gate.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/packages/core/src/tool/plugin/smart-gate.ts	2026-12-17 15:39:38.192406516 +0000
+@@ -0,0 +1,708 @@
++export * as SmartGateTool from "./smart-gate.js"
++
++import { ToolFailure } from "@opencode/ai/effect"
++import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
++import { Effect, Schema } from "effect"
++import { execFile } from "node:child_process"
++import { existsSync } from "node:fs"
++import path from "node:path"
++import { FileAccess } from "../../file-access.js"
++import { Location } from "../../location.js"
++import { Permission } from "../../permission.js"
++import { Ripgrep } from "../../ripgrep.js"
++import { ToolSearch } from "../search.js"
++
++export const name = "smart_gate"
++
++export const Action = Schema.Literals(["plan", "run"])
++
++export const Input = Schema.Struct({
++  action: Schema.optionalKey(Action).annotate({
++    description:
++      "'run' (default) detects changed files, maps transitive blast radius, and executes only impacted typecheck + test commands returning a compact delta; 'plan' performs read-only impact analysis and previews commands without running them.",
++  }),
++  baseRef: Schema.optionalKey(Schema.String).annotate({
++    description:
++      "Optional git ref or range to diff against (e.g. 'HEAD', 'origin/main', 'HEAD~1'). Defaults to uncommitted working-tree changes, falling back to HEAD~1 if clean.",
++  }),
++  files: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
++    description: "Optional explicit list of changed file paths instead of git auto-detection.",
++  }),
++  scope: Schema.optionalKey(Schema.String).annotate({
++    description: "Optional subdirectory scope (defaults to workspace root).",
++  }),
++  includeTypecheck: Schema.optionalKey(Schema.Boolean).annotate({
++    description: "Whether to include typecheck/static check gate alongside impacted tests (default true).",
++  }),
++  timeoutSeconds: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(5))).annotate({
++    description: "Per-command timeout in seconds (default 60, max 180).",
++  }),
++})
++
++export const Output = Schema.String
++
++const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".py", ".go", ".rs"]
++const MAX_SCAN_FILES = 1200
++const IGNORE_SEGMENTS = ["node_modules/", ".git/", "dist/", "build/", ".next/", ".redcode/", "target/", "__pycache__/"]
++const SAFE_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/@~^-]*$/
++
++interface PlannedCommand {
++  readonly kind: "typecheck" | "test"
++  readonly label: string
++  readonly bin: string
++  readonly args: readonly string[]
++  readonly cwd: string
++}
++
++interface CommandOutcome {
++  readonly command: PlannedCommand
++  readonly code: number
++  readonly durationMs: number
++  readonly output: string
++}
++
++function isIgnoredRel(rel: string): boolean {
++  const norm = rel.replaceAll("\\", "/")
++  return IGNORE_SEGMENTS.some((seg) => norm.startsWith(seg) || norm.includes(`/${seg}`))
++}
++
++function isTestFile(rel: string): boolean {
++  const norm = rel.replaceAll("\\", "/")
++  if (/\.(test|spec)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(norm)) return true
++  if (/(?:^|\/)__tests__\/.*\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(norm)) return true
++  if (/(?:^|\/)(?:test_[^/]+|[^/]+_test)\.py$/.test(norm)) return true
++  if (/_test\.go$/.test(norm)) return true
++  return false
++}
++
++function runExec(
++  bin: string,
++  args: readonly string[],
++  cwd: string,
++  timeoutMs = 60_000,
++): Promise<{ code: number; stdout: string; stderr: string; durationMs: number }> {
++  return new Promise((resolve) => {
++    const start = process.hrtime.bigint()
++    execFile(bin, [...args], { cwd, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
++      const durationMs = Number(process.hrtime.bigint() - start) / 1_000_000
++      const code =
++        !err ? 0 : typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 1
++      resolve({ code, stdout: stdout ?? "", stderr: stderr ?? "", durationMs })
++    })
++  })
++}
++
++function commandOnPath(cmd: string): Promise<boolean> {
++  return new Promise((resolve) => {
++    execFile("which", [cmd], { timeout: 3000 }, (err) => resolve(!err))
++  })
++}
++
++function parsePorcelainZ(raw: string): string[] {
++  const tokens = raw.split("\0")
++  const files: string[] = []
++  for (let i = 0; i < tokens.length; i++) {
++    const entry = tokens[i]
++    if (!entry || entry.length < 4) continue
++    const status = entry.slice(0, 2)
++    const filePath = entry.slice(3).replaceAll("\\", "/")
++    if (filePath && !isIgnoredRel(filePath)) files.push(filePath)
++    if (status.includes("R") || status.includes("C")) {
++      // git status -z emits the original path as the next NUL-delimited token
++      i++
++    }
++  }
++  return files
++}
++
++async function detectChangedFiles(cwd: string, baseRef?: string): Promise<{ files: string[]; source: string }> {
++  if (baseRef) {
++    if (!SAFE_REF_RE.test(baseRef)) {
++      throw new ToolFailure({ message: `Invalid git ref '${baseRef}'.` })
++    }
++    const diff = await runExec("git", ["diff", "--name-only", "-z", baseRef, "--"], cwd, 15_000)
++    if (diff.code !== 0) {
++      throw new ToolFailure({ message: `git diff failed for ref '${baseRef}': ${diff.stderr.trim() || diff.stdout.trim()}` })
++    }
++    const files = diff.stdout
++      .split("\0")
++      .map((s) => s.trim().replaceAll("\\", "/"))
++      .filter((s) => s.length > 0 && !isIgnoredRel(s))
++    return { files: Array.from(new Set(files)), source: `git diff ${baseRef}` }
++  }
++
++  const status = await runExec("git", ["status", "--porcelain=v1", "-uall", "-z"], cwd, 15_000)
++  if (status.code === 0) {
++    const dirty = Array.from(new Set(parsePorcelainZ(status.stdout)))
++    if (dirty.length > 0) return { files: dirty, source: "working tree (staged + unstaged + untracked)" }
++
++    const lastCommit = await runExec("git", ["diff", "--name-only", "-z", "HEAD~1", "HEAD", "--"], cwd, 15_000)
++    if (lastCommit.code === 0) {
++      const committed = lastCommit.stdout
++        .split("\0")
++        .map((s) => s.trim().replaceAll("\\", "/"))
++        .filter((s) => s.length > 0 && !isIgnoredRel(s))
++      if (committed.length > 0) return { files: Array.from(new Set(committed)), source: "clean tree; fallback HEAD~1..HEAD" }
++    }
++    return { files: [], source: "clean tree" }
++  }
++
++  return { files: [], source: "non-git workspace" }
++}
++
++function extractSpecifiers(source: string, ext: string): string[] {
++  const specs: string[] = []
++  if (ext === ".py") {
++    for (const line of source.split(/\r?\n/)) {
++      const m1 = /^\s*from\s+(\.+[A-Za-z0-9_.]*)\s+import\b/.exec(line)
++      if (m1?.[1]) specs.push(m1[1])
++      const m2 = /^\s*(?:from|import)\s+([A-Za-z0-9_.]+)/.exec(line)
++      if (m2?.[1]) specs.push(m2[1])
++    }
++    return specs
++  }
++
++  const re =
++    /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\bfrom\s*)?["']([^"']+)["']|require\(\s*["']([^"']+)["']\s*\)|import\(\s*["']([^"']+)["']\s*\)/g
++  let match: RegExpExecArray | null
++  while ((match = re.exec(source)) !== null) {
++    const spec = match[1] ?? match[2] ?? match[3]
++    if (spec) specs.push(spec)
++  }
++  return specs
++}
++
++function resolveImportTarget(fromRel: string, spec: string, knownFiles: ReadonlySet<string>): string | undefined {
++  if (fromRel.endsWith(".py")) {
++    if (spec.startsWith(".")) {
++      const dots = /^\.+/.exec(spec)?.[0].length ?? 1
++      let dir = path.posix.dirname(fromRel)
++      for (let i = 1; i < dots; i++) dir = path.posix.dirname(dir)
++      const rest = spec.slice(dots).replaceAll(".", "/")
++      const base = rest ? path.posix.join(dir, rest) : dir
++      for (const candidate of [`${base}.py`, `${base}/__init__.py`]) {
++        const norm = candidate.replace(/^\.\//, "")
++        if (knownFiles.has(norm)) return norm
++      }
++      return undefined
++    }
++    const modPath = spec.replaceAll(".", "/")
++    for (const candidate of [`${modPath}.py`, `${modPath}/__init__.py`, `src/${modPath}.py`]) {
++      if (knownFiles.has(candidate)) return candidate
++    }
++    return undefined
++  }
++
++  let candidateBase: string | undefined
++  if (spec.startsWith(".")) {
++    const dir = path.posix.dirname(fromRel)
++    candidateBase = path.posix.normalize(path.posix.join(dir, spec))
++  } else if (spec.startsWith("@/") || spec.startsWith("~/")) {
++    candidateBase = `src/${spec.slice(2)}`
++  } else {
++    return undefined
++  }
++
++  const stripped = candidateBase.replace(/\.(js|jsx|mjs|cjs)$/, "")
++  const candidates = [candidateBase]
++  for (const ext of SOURCE_EXTENSIONS) candidates.push(`${stripped}${ext}`, `${candidateBase}${ext}`, `${stripped}/index${ext}`)
++  for (const candidate of candidates) {
++    const clean = candidate.replace(/^\.\//, "")
++    if (knownFiles.has(clean)) return clean
++  }
++  return undefined
++}
++
++function stemWithoutTest(rel: string): string {
++  const base = path.posix.basename(rel)
++  return base
++    .replace(/\.(test|spec)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/, "")
++    .replace(/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/, "")
++    .replace(/^test_/, "")
++    .replace(/_test\.(py|go)$/, "")
++    .replace(/\.(py|go|rs)$/, "")
++}
++
++function findMatchingTests(
++  impacted: ReadonlySet<string>,
++  knownFiles: readonly string[],
++): string[] {
++  const tests = new Set<string>()
++  const impactedStems = new Set<string>()
++
++  for (const f of impacted) {
++    if (isTestFile(f)) tests.add(f)
++    const stem = stemWithoutTest(f)
++    if (stem.length >= 2) impactedStems.add(stem)
++  }
++
++  for (const candidate of knownFiles) {
++    if (!isTestFile(candidate) || tests.has(candidate)) continue
++    if (impacted.has(candidate)) {
++      tests.add(candidate)
++      continue
++    }
++    const stem = stemWithoutTest(candidate)
++    if (impactedStems.has(stem)) {
++      // Confirm same directory or __tests__ / tests mirror to avoid unrelated stem collisions
++      const candDir = path.posix.dirname(candidate)
++      for (const imp of impacted) {
++        if (stemWithoutTest(imp) !== stem) continue
++        const impDir = path.posix.dirname(imp)
++        if (
++          candDir === impDir ||
++          candDir === path.posix.join(impDir, "__tests__") ||
++          candDir.endsWith("/tests") ||
++          candDir === "tests" ||
++          candDir === "test"
++        ) {
++          tests.add(candidate)
++          break
++        }
++      }
++    }
++  }
++
++  return Array.from(tests).sort()
++}
++
++function findLocalBin(cwd: string, name: string, fallbackRoot?: string): string | undefined {
++  const local = path.join(cwd, "node_modules", ".bin", name)
++  if (existsSync(local)) return local
++  if (fallbackRoot && fallbackRoot !== cwd) {
++    const rootBin = path.join(fallbackRoot, "node_modules", ".bin", name)
++    if (existsSync(rootBin)) return rootBin
++  }
++  return undefined
++}
++
++async function planGates(
++  cwd: string,
++  workspaceRoot: string,
++  changedFiles: readonly string[],
++  impactedSet: ReadonlySet<string>,
++  impactedTests: readonly string[],
++  includeTypecheck: boolean,
++  pkgJsonText?: string,
++): Promise<{ commands: PlannedCommand[]; notes: string[] }> {
++  const commands: PlannedCommand[] = []
++  const notes: string[] = []
++
++  const allImpacted = Array.from(impactedSet)
++  const hasTsJs = allImpacted.some((f) => /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(f))
++  const hasPy = allImpacted.some((f) => f.endsWith(".py"))
++  const goFiles = allImpacted.filter((f) => f.endsWith(".go"))
++  const hasRs = allImpacted.some((f) => f.endsWith(".rs"))
++
++  let pkg: { scripts?: Record<string, string>; devDependencies?: Record<string, string>; dependencies?: Record<string, string> } = {}
++  if (pkgJsonText) {
++    try {
++      pkg = JSON.parse(pkgJsonText) as typeof pkg
++    } catch {
++      // Ignore malformed package.json
++    }
++  }
++
++  const hasBunLock = existsSync(path.join(cwd, "bun.lock")) || existsSync(path.join(cwd, "bun.lockb"))
++  const hasBun = await commandOnPath("bun")
++
++  if (includeTypecheck && hasTsJs && existsSync(path.join(cwd, "tsconfig.json"))) {
++    const localTsc = findLocalBin(cwd, "tsc", workspaceRoot)
++    const tscBin = localTsc ?? ((await commandOnPath("tsc")) ? "tsc" : undefined)
++    if (tscBin) {
++      commands.push({
++        kind: "typecheck",
++        label: "TypeScript check (tsc --noEmit)",
++        bin: tscBin,
++        args: ["--noEmit", "--pretty", "false"],
++        cwd,
++      })
++    } else if (hasBun) {
++      commands.push({
++        kind: "typecheck",
++        label: "TypeScript check (bun x tsc --noEmit)",
++        bin: "bun",
++        args: ["x", "tsc", "--noEmit", "--pretty", "false"],
++        cwd,
++      })
++    } else {
++      notes.push("tsconfig.json found, but neither local/global `tsc` nor `bun` was available.")
++    }
++  }
++
++  const jsTests = impactedTests.filter((f) => /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(f))
++  if (jsTests.length > 0) {
++    const testScript = pkg.scripts?.test ?? ""
++    const hasVitest = Boolean(pkg.devDependencies?.vitest || pkg.dependencies?.vitest || testScript.includes("vitest"))
++    const hasJest = Boolean(pkg.devDependencies?.jest || pkg.dependencies?.jest || testScript.includes("jest"))
++    const vitestBin = findLocalBin(cwd, "vitest", workspaceRoot)
++    const jestBin = findLocalBin(cwd, "jest", workspaceRoot)
++
++    if (hasVitest && vitestBin) {
++      commands.push({
++        kind: "test",
++        label: `Vitest (${jsTests.length} impacted file(s))`,
++        bin: vitestBin,
++        args: ["run", ...jsTests],
++        cwd,
++      })
++    } else if (hasJest && jestBin) {
++      commands.push({
++        kind: "test",
++        label: `Jest (${jsTests.length} impacted file(s))`,
++        bin: jestBin,
++        args: [...jsTests],
++        cwd,
++      })
++    } else if (hasBun && (hasBunLock || testScript.includes("bun") || jsTests.some((f) => /\.tsx?$/.test(f)))) {
++      commands.push({
++        kind: "test",
++        label: `Bun test (${jsTests.length} impacted file(s))`,
++        bin: "bun",
++        args: ["test", ...jsTests],
++        cwd,
++      })
++    } else if (testScript.includes("node --test") || (await commandOnPath("node"))) {
++      const nodeOnly = jsTests.filter((f) => /\.(js|mjs|cjs)$/.test(f))
++      if (nodeOnly.length > 0) {
++        commands.push({
++          kind: "test",
++          label: `Node test (${nodeOnly.length} impacted file(s))`,
++          bin: "node",
++          args: ["--test", ...nodeOnly],
++          cwd,
++        })
++      } else {
++        notes.push(`Found ${jsTests.length} TS test file(s) but no bun/vitest/jest runner in workspace.`)
++      }
++    }
++  } else if (hasTsJs && changedFiles.some((f) => /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(f))) {
++    notes.push("No JS/TS test files mapped to the changed files.")
++  }
++
++  const pyTests = impactedTests.filter((f) => f.endsWith(".py"))
++  if (includeTypecheck && hasPy) {
++    const pyFiles = allImpacted.filter((f) => f.endsWith(".py") && !isTestFile(f)).slice(0, 30)
++    if (pyFiles.length > 0) {
++      if (await commandOnPath("pyright")) {
++        commands.push({ kind: "typecheck", label: `Pyright (${pyFiles.length} file(s))`, bin: "pyright", args: pyFiles, cwd })
++      } else if (await commandOnPath("mypy")) {
++        commands.push({ kind: "typecheck", label: `Mypy (${pyFiles.length} file(s))`, bin: "mypy", args: pyFiles, cwd })
++      }
++    }
++  }
++  if (pyTests.length > 0) {
++    if (await commandOnPath("pytest")) {
++      commands.push({ kind: "test", label: `Pytest (${pyTests.length} impacted file(s))`, bin: "pytest", args: ["-q", ...pyTests], cwd })
++    } else if (await commandOnPath("python3")) {
++      commands.push({ kind: "test", label: `Python unittest (${pyTests.length} impacted file(s))`, bin: "python3", args: ["-m", "unittest", ...pyTests], cwd })
++    }
++  }
++
++  if (goFiles.length > 0 && existsSync(path.join(cwd, "go.mod")) && (await commandOnPath("go"))) {
++    const pkgs = Array.from(
++      new Set(
++        goFiles.map((f) => {
++          const d = path.posix.dirname(f)
++          return d === "." ? "." : `./${d}`
++        }),
++      ),
++    )
++    if (includeTypecheck) {
++      commands.push({ kind: "typecheck", label: `Go vet (${pkgs.length} pkg(s))`, bin: "go", args: ["vet", ...pkgs], cwd })
++    }
++    commands.push({ kind: "test", label: `Go test (${pkgs.length} pkg(s))`, bin: "go", args: ["test", ...pkgs], cwd })
++  }
++
++  if (hasRs && existsSync(path.join(cwd, "Cargo.toml")) && (await commandOnPath("cargo"))) {
++    if (includeTypecheck) {
++      commands.push({
++        kind: "typecheck",
++        label: "Cargo check",
++        bin: "cargo",
++        args: ["check", "--message-format=short"],
++        cwd,
++      })
++    }
++    commands.push({ kind: "test", label: "Cargo test", bin: "cargo", args: ["test"], cwd })
++  }
++
++  return { commands, notes }
++}
++
++function summarizeTypecheckDelta(output: string, impacted: ReadonlySet<string>): string[] {
++  const lines = output.split(/\r?\n/).filter((l) => l.trim().length > 0)
++  const impactedErrs: string[] = []
++  const externalErrs: string[] = []
++  const tscLineRe = /^(.+?)\((\d+),(\d+)\):\s+error\s+TS\d+:/
++
++  for (const line of lines) {
++    const m = tscLineRe.exec(line)
++    if (m?.[1]) {
++      const norm = m[1].replaceAll("\\", "/").replace(/^\.\//, "")
++      if (impacted.has(norm)) impactedErrs.push(line)
++      else externalErrs.push(line)
++    } else if (/error\s+TS\d+:|error\[E\d+\]:|: error:/i.test(line)) {
++      impactedErrs.push(line)
++    }
++  }
++
++  if (impactedErrs.length === 0 && externalErrs.length === 0) {
++    return lines.slice(-30)
++  }
++
++  const out: string[] = []
++  if (impactedErrs.length > 0) {
++    out.push(`  Impacted-file errors (${impactedErrs.length}):`)
++    out.push(...impactedErrs.slice(0, 30).map((l) => `    ${l}`))
++    if (impactedErrs.length > 30) out.push(`    ... +${impactedErrs.length - 30} more`)
++  }
++  if (externalErrs.length > 0) {
++    out.push(`  Pre-existing/outside-impact errors (${externalErrs.length}):`)
++    out.push(...externalErrs.slice(0, 15).map((l) => `    ${l}`))
++    if (externalErrs.length > 15) out.push(`    ... +${externalErrs.length - 15} more`)
++  }
++  return out
++}
++
++function summarizeTestDelta(output: string, code: number): string[] {
++  const lines = output
++    .split(/\r?\n/)
++    .map((l) => l.trimEnd())
++    .filter((l) => l.trim().length > 0)
++  if (code === 0) {
++    const summary = lines.filter((l) => /\b(pass|passed|ran\s+\d+|tests?:|ok\b|test result:)/i.test(l))
++    const tail = summary.length > 0 ? summary.slice(-8) : lines.slice(-6)
++    return tail.map((l) => `  ${l}`)
++  }
++  const interesting = lines.filter((l) =>
++    /\b(fail|failed|error|expected|received|assertion|panic|traceback|exception|pass|passed|ran\s+\d+)/i.test(l),
++  )
++  const picked = interesting.length > 0 ? interesting.slice(0, 40) : lines.slice(-35)
++  return picked.map((l) => `  ${l}`)
++}
++
++export const Plugin = {
++  id: "opencode.tool.smart-gate",
++  effect: Effect.fn("SmartGateTool.Plugin")(function* (ctx: Context) {
++    const ripgrep = yield* Ripgrep.Service
++    const location = yield* Location.Service
++    const access = yield* FileAccess.Service
++    const permission = yield* Permission.Service
++    const fs = yield* FSUtil.Service
++
++    yield* ctx.tool
++      .transform((editor) =>
++        editor.add({
++          name,
++          options: { codemode: false },
++          description:
++            "Incremental test & typecheck delta runner. Detects changed files, computes transitive blast radius via static imports, maps impacted test suites across JS/TS/Python/Go/Rust, and runs only targeted typecheck + impacted tests (action='run') or previews the plan read-only (action='plan'). Reports exact commands, scope, exit codes, and compact failure deltas without faking coverage when 0 tests match.",
++          input: Input,
++          output: Output,
++          execute: (input, context) =>
++            Effect.gen(function* () {
++              const action = input.action ?? "run"
++              const scopeTarget = yield* access.resolve({ path: input.scope ?? "." })
++              if (!scopeTarget.environment.local) {
++                return yield* new ToolFailure({ message: "smart_gate is only available on local workspace environments." })
++              }
++              if (action === "run" && String(context.agent).toLowerCase() === "plan") {
++                return yield* new ToolFailure({
++                  message: "Plan mode is read-only; call smart_gate with action='plan' to inspect impacted gates without running commands.",
++                })
++              }
++
++              yield* ToolSearch.available(scopeTarget.environment)
++              yield* access.authorizeExternal([scopeTarget], context)
++              yield* permission.assert({
++                action: name,
++                resources: [scopeTarget.resource],
++                save: ["*"],
++                metadata: { action, baseRef: input.baseRef, scope: input.scope },
++                ...Permission.invocation(context),
++              })
++
++              const cwd = input.scope ? scopeTarget.absolute : location.directory
++
++              let changedFiles: string[] = []
++              let changeSource = "explicit files"
++              if (input.files && input.files.length > 0) {
++                changedFiles = Array.from(
++                  new Set(
++                    input.files
++                      .map((f) => path.relative(cwd, path.resolve(cwd, f)).replaceAll("\\", "/"))
++                      .filter((f) => f && !f.startsWith("..") && !isIgnoredRel(f)),
++                  ),
++                )
++              } else {
++                const detected = yield* Effect.tryPromise({
++                  try: () => detectChangedFiles(cwd, input.baseRef),
++                  catch: (error) =>
++                    error instanceof ToolFailure
++                      ? error
++                      : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++                })
++                changedFiles = detected.files
++                changeSource = detected.source
++              }
++
++              if (changedFiles.length === 0) {
++                const emptyMsg = `smart_gate (${action}): 0 changed files detected (${changeSource}). Nothing to gate.`
++                return { output: emptyMsg, content: emptyMsg, metadata: { changed: 0, impacted: 0, tests: 0 } }
++              }
++
++              const entries = yield* ripgrep.glob({
++                environment: scopeTarget.environment,
++                cwd,
++                pattern: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,go,rs}",
++                limit: MAX_SCAN_FILES,
++              })
++
++              const relFiles = entries
++                .map((e) => e.path.replaceAll("\\", "/").replace(/^\.\//, ""))
++                .filter((rel) => !isIgnoredRel(rel))
++              const knownSet = new Set(relFiles)
++              const incoming = new Map<string, string[]>()
++              for (const rel of relFiles) incoming.set(rel, [])
++
++              for (const rel of relFiles) {
++                const abs = path.resolve(cwd, rel)
++                const text = yield* fs.readFileStringSafe(abs).pipe(Effect.orElseSucceed(() => undefined))
++                if (!text) continue
++                const specs = extractSpecifiers(text, path.extname(rel).toLowerCase())
++                for (const spec of specs) {
++                  const target = resolveImportTarget(rel, spec, knownSet)
++                  if (target && target !== rel) incoming.get(target)?.push(rel)
++                }
++              }
++
++              const impactedSet = new Set<string>(changedFiles)
++              const queue: Array<{ file: string; depth: number }> = changedFiles.map((file) => ({ file, depth: 0 }))
++              while (queue.length > 0 && impactedSet.size < 400) {
++                const cur = queue.shift()!
++                if (cur.depth >= 4) continue
++                for (const dep of incoming.get(cur.file) ?? []) {
++                  if (!impactedSet.has(dep)) {
++                    impactedSet.add(dep)
++                    queue.push({ file: dep, depth: cur.depth + 1 })
++                  }
++                }
++              }
++
++              const impactedTests = findMatchingTests(impactedSet, relFiles)
++              const pkgJsonText = yield* fs
++                .readFileStringSafe(path.resolve(cwd, "package.json"))
++                .pipe(Effect.orElseSucceed(() => undefined))
++
++              const includeTypecheck = input.includeTypecheck !== false
++              const plan = yield* Effect.tryPromise({
++                try: () => planGates(cwd, location.directory, changedFiles, impactedSet, impactedTests, includeTypecheck, pkgJsonText),
++                catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              })
++
++              const header = [
++                `smart_gate (${action}) — source: ${changeSource}`,
++                `Changed (${changedFiles.length}): ${changedFiles.slice(0, 15).join(", ")}${changedFiles.length > 15 ? ` (+${changedFiles.length - 15} more)` : ""}`,
++                `Transitive impacted scope: ${impactedSet.size} file(s) (scanned ${relFiles.length})`,
++                `Impacted test files (${impactedTests.length}): ${impactedTests.length ? impactedTests.slice(0, 15).join(", ") : "(none matched)"}`,
++              ]
++
++              if (action === "plan" || plan.commands.length === 0) {
++                const lines = [
++                  ...header,
++                  "",
++                  `Planned gates (${plan.commands.length}):`,
++                  ...(plan.commands.length
++                    ? plan.commands.map((c, i) => `  ${i + 1}. [${c.kind}] ${c.label}: ${c.bin} ${c.args.join(" ")}`)
++                    : ["  (no executable typecheck/test commands detected for the changed files)"]),
++                  ...(plan.notes.length ? ["", "Notes:", ...plan.notes.map((n) => `  - ${n}`)] : []),
++                ].join("\n")
++                return {
++                  output: lines,
++                  content: lines,
++                  metadata: {
++                    action,
++                    changed: changedFiles.length,
++                    impacted: impactedSet.size,
++                    tests: impactedTests.length,
++                    commands: plan.commands.length,
++                  },
++                }
++              }
++
++              const commandStrings = plan.commands.map((c) => `${c.bin} ${c.args.join(" ")}`)
++              yield* permission.assert({
++                action: "shell",
++                resources: commandStrings,
++                save: ["*"],
++                metadata: { action: "smart_gate", commands: commandStrings },
++                ...Permission.invocation(context),
++              })
++
++              const timeoutMs = Math.min(input.timeoutSeconds ?? 60, 180) * 1000
++              const outcomes = yield* Effect.tryPromise({
++                try: async () => {
++                  const results: CommandOutcome[] = []
++                  for (const command of plan.commands) {
++                    const res = await runExec(command.bin, command.args, command.cwd, timeoutMs)
++                    const combined = [res.stdout, res.stderr].filter(Boolean).join("\n")
++                    results.push({ command, code: res.code, durationMs: res.durationMs, output: combined })
++                  }
++                  return results
++                },
++                catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              })
++
++              const sections: string[] = [...header, ""]
++              let allPassed = true
++              for (const item of outcomes) {
++                const status = item.code === 0 ? "PASS" : "FAIL"
++                if (item.code !== 0) allPassed = false
++                sections.push(
++                  `[${status}] ${item.command.label} (exit ${item.code}, ${item.durationMs.toFixed(0)}ms) — \`${item.command.bin} ${item.command.args.join(" ")}\``,
++                )
++                const deltaLines =
++                  item.code === 0 && item.command.kind === "typecheck"
++                    ? ["  0 errors"]
++                    : item.command.kind === "typecheck"
++                      ? summarizeTypecheckDelta(item.output, impactedSet)
++                      : summarizeTestDelta(item.output, item.code)
++                sections.push(...deltaLines)
++              }
++
++              if (plan.notes.length > 0) {
++                sections.push("", "Notes:", ...plan.notes.map((n) => `  - ${n}`))
++              }
++              const verdict = allPassed
++                ? impactedTests.length > 0
++                  ? "OVERALL: PASS (targeted gates passed; run full suite before broad release)"
++                  : "OVERALL: PARTIAL (typecheck passed, but 0 impacted test files matched)"
++                : "OVERALL: FAIL (see delta errors above)"
++              sections.push("", verdict)
++
++              const msg = sections.join("\n")
++              return {
++                output: msg,
++                content: msg,
++                metadata: {
++                  action,
++                  changed: changedFiles.length,
++                  impacted: impactedSet.size,
++                  tests: impactedTests.length,
++                  passed: allPassed,
++                },
++              }
++            }).pipe(
++              Effect.mapError((error) =>
++                error instanceof ToolFailure
++                  ? error
++                  : new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
++              ),
++            ),
++        }),
++      )
++      .pipe(Effect.orDie)
++  }),
++}

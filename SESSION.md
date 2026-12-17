@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.20`
-- **Frontier Suite Commit**: `c5851cc` upstream + 19 patches (`redcode-human-craft-v2420.patch` at `v2.4.20`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.21`
+- **Frontier Suite Commit**: `c5851cc` upstream + 20 patches (`redcode-smart-gate-v2421.patch` at `v2.4.21`)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -104,6 +104,9 @@
 
 ### 16. Human-Crafted Quality, Pre-Build Latest Research & Elite Coding Bar (`patches/redcode-human-craft-v2420.patch`)
 - 1-to-1 line-replacement upgrade (zero deletions, exact line counts preserved) across all 9 core system prompt files: enforces live pre-build research (`websearch`/`webfetch`/docs MCPs + lockfiles/types against `Today's date`), anti-AI-slop rules across code, UI/UX, comments, and copy (zero generic templates/gradients/emojis/robotic comments/buzzwords), and staff-engineer execution perfection end-to-end.
+
+### 17. Incremental Test & Typecheck Delta Runner (`patches/redcode-smart-gate-v2421.patch`)
+- `smart_gate` (`packages/core/src/tool/plugin/smart-gate.ts`) + `/gate` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: detects changed files via git/explicit paths, computes transitive import blast radius, maps impacted tests across JS/TS (`vitest`, `jest`, `bun test`, `node --test`), Python (`pytest`, `unittest`, `pyright`, `mypy`), Go (`go vet`/`go test`), and Rust (`cargo check`/`cargo test`), runs `plan` (read-only) or `run` (shell-permission gated, Plan-mode guarded), and returns compact failure/typecheck deltas separating impacted errors from pre-existing ones.
 
 ---
 
