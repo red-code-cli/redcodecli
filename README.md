@@ -2,7 +2,7 @@
 
 Autonomous AI Coding Agent & Web UI for **Linux ARM64** (`glibc` & `musl`), built from upstream [OpenCode](https://github.com/anomalyco/opencode) (`v2.4.3`) with full **RedCode** branding, vertical chat-inspired Web UI, **Chat** & coding primary modes, **16 built-in Claude Code skills**, **25 built-in agent intelligence tools**, **10 specialist subagents**, and **19 slash workflows**.
 
-> Upstream credit: Core foundation by [anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT). RedCode CLI (`REDCODE_VERSION`: **`2.4.23`**) adds isolated config/data paths (`.redcode`), default Web UI port `4444`, UI/UX enhancements, Chat mode (`websearch`-only + user-chosen model), upgraded prompt suite, built-in skills, and multi-patch frontier + cross-framework agent SDK intelligence.
+> Upstream credit: Core foundation by [anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT). RedCode CLI (`REDCODE_VERSION`: **`2.4.24`**) adds isolated config/data/default workspace paths (`.redcode` & `~/redcode-workspace`), default Web UI port `4444`, UI/UX enhancements, Chat mode (`websearch`-only + user-chosen model), upgraded prompt suite, built-in skills, autonomous skill/MCP/plugin invocation, `download_image` multi-fallback media fetcher, and multi-patch frontier + cross-framework agent SDK intelligence.
 
 ---
 
@@ -49,7 +49,7 @@ redcode debug paths  # Inspect ~/.config/redcode & ~/.local/share/redcode paths
 
 ---
 
-## What's Built In (`v2.4.23`)
+## What's Built In (`v2.4.24`)
 
 ### 0. Upgraded Prompt Suite, Chat Mode, Prompt Protection & Built-in Skills (`v2.4.12`–`v2.4.19`)
 - **Upgraded System, Agent, Tool & Goal Prompts (`v2.4.19`)**: Updated core system prompts (`system.txt`, `gpt.txt`, `gpt-6.2.txt`, `gpt-astra.txt`, `trinity.txt`, `anthropic.txt`, `meta.txt`), 5-phase `Plan` workflow, all 14 agent definitions, 36 tool descriptions (`when-to-use`, safety, verification), MCP trust boundaries, compaction rules, voice spec, and `Hindi`/`Hinglish` support without altering runtime code paths.
@@ -78,6 +78,11 @@ redcode debug paths  # Inspect ~/.config/redcode & ~/.local/share/redcode paths
 - **`causal_trace`**: Causal Bug Time-Machine linking cross-file caller call-sites with line-level git evolution (`git log -L`/`-S`).
 - **`semantic_diff`**: Behavioral control-flow & export signature diff comparing branch/return/throw/await deltas against git refs.
 - **`verify_claims`**: Zero-Hallucination Grounding Gate verifying file paths, line numbers, and symbols against disk before reporting.
+- **`smart_gate`**: Incremental typecheck + impacted test delta gate using transitive blast radius (`/gate`).
+- **`spec_guard`**: Stateful model-based invariant prover with concurrency race checks and minimal counterexample shrinking (`/spec`).
+- **`equiv_check`**: Differential behavior equivalence oracle comparing baseline (`HEAD`/`baselinePath`) vs refactored outputs (`/equiv`).
+- **`download_image`**: Resilient multi-source image downloader (`/fetch-image`) with SSRF protection, real magic-byte verification, OpenGraph extraction, and automatic fallback across Wikimedia Commons, Openverse, WebSearch, and non-gated Google Images, saving cleanly inside the active workspace (`assets/images/...`).
+- **Default Workspace & Containment**: Uses `~/redcode-workspace` (`REDCODE_WORKSPACE_DIR`) as the dedicated default workspace for service/home launches and requires `external_directory` confirmation before leaving the active workspace.
 - **`workflow_graph`** *(LangGraph + MAF)*: Stateful multi-step agent graph with conditional routing, human gates, superstep checkpoints, and time-travel `rewind`.
 - **`handoff`** *(OpenAI Agents SDK)*: Structured agent-to-agent handoff envelopes with secret-leak & path-containment Tripwire guardrails.
 - **`agent_eval`** *(Google ADK)*: Scoped `app:`/`user:`/`session:` state namespaces and golden tool-trajectory regression suite scorer.
@@ -88,7 +93,7 @@ redcode debug paths  # Inspect ~/.config/redcode & ~/.local/share/redcode paths
 
 ### 2. Specialist Subagents & Slash Commands
 - **Subagents**: `explore`, `architect`, `strategist` (Tree-of-Thought planner), `coordinator` (cross-framework SDK orchestrator), `reviewer`, `debugger`, `tester`, `critic` (adversarial Judge), `swarm` (parallel worktree orchestrator), and `tournament` (Best-of-N solver coordinator).
-- **Commands**: `/graph`, `/eval`, `/condense`, `/handoff`, `/compete`, `/tot`, `/pentest`, `/fuzz`, `/trace`, `/swarm`, `/issue`, `/critic`, `/perf`, `/architect`, `/debug`, `/test`, `/security`, `/review`, `/init`.
+- **Commands**: `/fetch-image`, `/gate`, `/spec`, `/equiv`, `/graph`, `/eval`, `/condense`, `/handoff`, `/compete`, `/tot`, `/pentest`, `/fuzz`, `/trace`, `/swarm`, `/issue`, `/critic`, `/perf`, `/architect`, `/debug`, `/test`, `/security`, `/review`, `/init`.
 
 ### 3. Ready-to-Enable MCP Presets (`disabled: true` by default)
 Pre-configured in internal MCP config with zero startup overhead until enabled:

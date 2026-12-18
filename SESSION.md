@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.23`
-- **Frontier Suite Commit**: `c5851cc` upstream + 22 patches (`redcode-equiv-check-v2423.patch` at `v2.4.23`)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.24`
+- **Frontier Suite Commit**: `f24a3b98` + `v2.4.24` patch (`redcode-autonomous-workspace-media-v2424.patch`, 23 patches total)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -113,6 +113,12 @@
 
 ### 19. Differential Behavior Equivalence Prover (`patches/redcode-equiv-check-v2423.patch`)
 - `equiv_check` (`packages/core/src/tool/plugin/equiv-check.ts`) + `/equiv` command (`packages/core/src/plugin/command.ts`) + `SessionSystemPrompt` guidance: compares an exported JS/TS function against its `git show <baseRef>:<path>` baseline (or explicit `baselinePath`) across randomized, edge, and explicit inputs in an isolated subprocess, verifying return-value (`deepEqual` with `NaN`/`-0`/`Date`/`RegExp`/`Map`/`Set`), throw/error-type, and input-mutation equivalence plus baseline vs candidate median latency.
+
+### 20. Autonomous Extensions, Multi-Fallback `download_image` & Default Workspace Boundary (`patches/redcode-autonomous-workspace-media-v2424.patch`)
+- **`download_image` & `/fetch-image`** (`packages/core/src/tool/plugin/download-image.ts`, `plugin/internal.ts`, `plugin/command.ts`): Downloads verified images inside the active workspace (`assets/images/...`) with strict SSRF IP/DNS/redirect guards, magic-byte validation (`Mime.detectMedia` + ICO/safe SVG), cascading automatically across `url` -> `fallbackUrls` -> `htmlparser2` OpenGraph/meta extraction -> Wikimedia Commons -> Openverse -> `WebSearch.Service` -> non-gated Google Images (respecting CAPTCHA/anti-bot gates immediately).
+- **Default Redcode Workspace & Containment** (`packages/util/src/global.ts`, `packages/cli/src/server-process.ts`, `default.ts`, `standalone.ts`, `packages/schema/src/agent.ts`, `packages/core/src/plugin/agent.ts`, `home-memory.ts`): Adds `Global.Path.workspace` (`~/redcode-workspace` / `REDCODE_WORKSPACE_DIR`), defaults service & home-dir launches to `global.workspace`, sets default `external_directory` permission to `"ask"`, removes unconditional `external_directory: allow` from `explore`/`architect`/`reviewer`/`strategist`, while allowing internal Redcode helper dirs (`data/shell`, `data/tool-output`, `config`, `tmp`, `workspace`).
+- **Autonomous Skill/MCP/Plugin Calling & `redcode.md`** (`session/system-prompt.ts`, all 5 core prompt `.txt` files, `tool/plugin/skill.ts`, `scripts/rebrand_redcode.py`): Reinforces autonomous on-demand activation of matching skills, connected MCP servers/Code Mode `search(...)`/`list_mcp_resources`, and plugins; syncs `redcode.md` with all 40+ native tools, 14 agents, 16 skills, and 23 `/` commands.
+- **CI Publish Fix** (`.github/workflows/build-linux-arm64.yml`): Adds `--draft=false --prerelease=false` and 3-attempt retry loop to `Publish release`.
 
 ---
 
