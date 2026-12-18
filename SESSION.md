@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.24`
-- **Frontier Suite Commit**: `f24a3b98` + `v2.4.24` patch (`redcode-autonomous-workspace-media-v2424.patch`, 23 patches total)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.25`
+- **Frontier Suite Commit**: `03681bd` + `v2.4.25` patch (`redcode-human-craft-polish-v2425.patch`, 24 patches total)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
@@ -119,6 +119,9 @@
 - **Default Redcode Workspace & Containment** (`packages/util/src/global.ts`, `packages/cli/src/server-process.ts`, `default.ts`, `standalone.ts`, `packages/schema/src/agent.ts`, `packages/core/src/plugin/agent.ts`, `home-memory.ts`): Adds `Global.Path.workspace` (`~/redcode-workspace` / `REDCODE_WORKSPACE_DIR`), defaults service & home-dir launches to `global.workspace`, sets default `external_directory` permission to `"ask"`, removes unconditional `external_directory: allow` from `explore`/`architect`/`reviewer`/`strategist`, while allowing internal Redcode helper dirs (`data/shell`, `data/tool-output`, `config`, `tmp`, `workspace`).
 - **Autonomous Skill/MCP/Plugin Calling & `redcode.md`** (`session/system-prompt.ts`, all 5 core prompt `.txt` files, `tool/plugin/skill.ts`, `scripts/rebrand_redcode.py`): Reinforces autonomous on-demand activation of matching skills, connected MCP servers/Code Mode `search(...)`/`list_mcp_resources`, and plugins; syncs `redcode.md` with all 40+ native tools, 14 agents, 16 skills, and 23 `/` commands.
 - **CI Publish Fix** (`.github/workflows/build-linux-arm64.yml`): Adds `--draft=false --prerelease=false` and 3-attempt retry loop to `Publish release`.
+
+### 21. Surgical Anti-AI-Telltales Human Craft Polish (`patches/redcode-human-craft-polish-v2425.patch`)
+- Tightens human-craft rules across `system.txt`, `gpt.txt`, `gpt-6.2.txt`, `gpt-astra.txt`, `trinity.txt`, `anthropic.txt`, `claude-agent/language-model/system-prompt.ts`, and `session/system-prompt.ts` to eliminate remaining AI telltales (formulaic prose, excessive em-dashes, uniform 3-card grids, cliché placeholder names/metrics like "Acme Corp"/"John Doe"/"Sarah Chen"/"99.9%", and over-wrapped one-use abstractions).
 
 ---
 

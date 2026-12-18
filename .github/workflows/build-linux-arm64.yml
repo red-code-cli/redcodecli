@@ -78,6 +78,7 @@ jobs:
           patch -p1 -d src < patches/redcode-spec-guard-v2422.patch
           patch -p1 -d src < patches/redcode-equiv-check-v2423.patch
           patch -p1 -d src < patches/redcode-autonomous-workspace-media-v2424.patch
+          patch -p1 -d src < patches/redcode-human-craft-polish-v2425.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md
@@ -235,6 +236,8 @@ jobs:
           grep -q 'REDCODE_WORKSPACE_DIR' src/packages/util/src/global.ts
           grep -q 'external_directory.*ask' src/packages/schema/src/agent.ts
           grep -q 'Workspace containment first' src/packages/core/src/session/runner/prompt/system.txt
+          grep -q 'Acme Corp' src/packages/core/src/session/runner/prompt/system.txt
+          grep -q 'Acme Corp' src/packages/core/src/plugin/system-prompt/anthropic.txt
           grep -q '5 phases' src/packages/core/src/plugin/plan.ts || grep -q 'Phase 1' src/packages/core/src/plugin/plan.ts
           echo "patches and rebrand applied"
 
