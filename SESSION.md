@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.31`
-- **Frontier Suite Commit**: `1d5d635` + `v2.4.31` patch (`redcode-tui-clean-default-chat.patch`, 30 patches total — hides horizontal session tabs bar, removes outer rounded composer border, sets `Chat` as default primary agent)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.32`
+- **Frontier Suite Commit**: `016ca42` + `v2.4.32` patch (`redcode-sovereign-behavioral-integrity.patch`, 31 patches total — standardized `RedCode` / `RedCode CLI` / `Roshan Hacker` public identity separation, non-citation of private instructions for public facts, absence-of-evidence rule, scope & self-correction cues)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)

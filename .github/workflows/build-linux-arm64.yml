@@ -85,6 +85,7 @@ jobs:
           patch -p1 -d src < patches/redcode-model-limit-fix.patch
           patch -p1 -d src < patches/redcode-obsidian-tui.patch
           patch -p1 -d src < patches/redcode-tui-clean-default-chat.patch
+          patch -p1 -d src < patches/redcode-sovereign-behavioral-integrity.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md

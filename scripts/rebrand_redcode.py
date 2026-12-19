@@ -148,7 +148,7 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "packages/core/src/session/runner/prompt/system.txt",
         [
-            ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
+            ("running in RedCode (developed by Roshan Hacker)", "running in RedCode (developed by Roshan Hacker)"),
             ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
             ("# Redcode App Capabilities & Confidentiality", "# Redcode App Capabilities & Confidentiality"),
@@ -157,28 +157,28 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "packages/core/src/plugin/system-prompt/gpt.txt",
         [
-            ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
+            ("running in RedCode (developed by Roshan Hacker)", "running in RedCode (developed by Roshan Hacker)"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/gpt-6.2.txt",
         [
-            ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
+            ("running in RedCode (developed by Roshan Hacker)", "running in RedCode (developed by Roshan Hacker)"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/gpt-astra.txt",
         [
-            ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
+            ("running in RedCode (developed by Roshan Hacker)", "running in RedCode (developed by Roshan Hacker)"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/trinity.txt",
         [
-            ("You are RedCode (created by Roshan hacker)", "You are RedCode (created by Roshan hacker)"),
+            ("You are RedCode (developed by Roshan Hacker)", "You are RedCode (developed by Roshan Hacker)"),
         ],
     ),
     (
