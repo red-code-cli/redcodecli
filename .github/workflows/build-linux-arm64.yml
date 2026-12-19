@@ -79,6 +79,7 @@ jobs:
           patch -p1 -d src < patches/redcode-equiv-check-v2423.patch
           patch -p1 -d src < patches/redcode-autonomous-workspace-media-v2424.patch
           patch -p1 -d src < patches/redcode-human-craft-polish-v2425.patch
+          patch -p1 -d src < patches/redcode-prime-intelligence.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md
@@ -239,6 +240,16 @@ jobs:
           grep -q 'Acme Corp' src/packages/core/src/session/runner/prompt/system.txt
           grep -q 'Acme Corp' src/packages/core/src/plugin/system-prompt/anthropic.txt
           grep -q '5 phases' src/packages/core/src/plugin/plan.ts || grep -q 'Phase 1' src/packages/core/src/plugin/plan.ts
+          grep -q 'export type PromptMode = "coding" | "chat"' src/packages/core/src/session/system-prompt.ts
+          grep -q 'if (event.agent === "chat") return' src/packages/core/src/plugin/optimize.ts
+          grep -q 'mode: input.agent.id === "chat" ? "chat" : "coding"' src/packages/core/src/session/model-request.ts
+          grep -q 'REDCODE DESIGN INTELLIGENCE' src/packages/core/src/plugin/skill/builtins/frontend-design/SKILL.md
+          test -f src/packages/core/src/session/runner/prompt/prime/system.txt
+          grep -q 'prime/system.txt' src/packages/core/src/session/system-prompt.ts
+          grep -q 'prime/plan.txt' src/packages/core/src/plugin/plan.ts
+          grep -q 'prime/build.txt' src/packages/core/src/plugin/agent.ts
+          grep -q 'prime/compaction.txt' src/packages/core/src/session/compaction.ts
+          test -f src/packages/core/src/plugin/skill/builtins/verify/references/prime-verify.md
           echo "patches and rebrand applied"
 
       - name: Set up Node

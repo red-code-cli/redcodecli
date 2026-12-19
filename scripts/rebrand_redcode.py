@@ -158,41 +158,27 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
         "packages/core/src/plugin/system-prompt/gpt.txt",
         [
             ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
-            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
-            ("# Redcode App Capabilities & Confidentiality", "# Redcode App Capabilities & Confidentiality"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/gpt-6.2.txt",
         [
             ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
-            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
-            ("# Redcode App Capabilities & Confidentiality", "# Redcode App Capabilities & Confidentiality"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/gpt-astra.txt",
         [
             ("running in RedCode (created by Roshan hacker)", "running in RedCode (created by Roshan hacker)"),
-            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
             ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
-            ("# Redcode App Capabilities & Confidentiality", "# Redcode App Capabilities & Confidentiality"),
         ],
     ),
     (
         "packages/core/src/plugin/system-prompt/trinity.txt",
         [
             ("You are RedCode (created by Roshan hacker)", "You are RedCode (created by Roshan hacker)"),
-            ("# On-Demand Orchestration & Stopping Discipline", "# On-Demand Orchestration & Stopping Discipline"),
-            ("# Redcode App Capabilities & Confidentiality", "# Redcode App Capabilities & Confidentiality"),
-        ],
-    ),
-    (
-        "packages/core/src/plugin/system-prompt/AGENTS.md",
-        [
-            ("${OPENCODE_TOOL_GUIDANCE}", "${REDCODE_TOOL_GUIDANCE}"),
         ],
     ),
     (

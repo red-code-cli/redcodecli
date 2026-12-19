@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.25`
-- **Frontier Suite Commit**: `03681bd` + `v2.4.25` patch (`redcode-human-craft-polish-v2425.patch`, 24 patches total)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.26`
+- **Frontier Suite Commit**: `b147d87` + `v2.4.26` patch (`redcode-prime-intelligence.patch`, 25 patches total — verbatim modular RedCode Prime prompt intelligence suite, capability gating, small-context compact mode, lean append provider adapters)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)
