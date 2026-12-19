@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.28`
-- **Frontier Suite Commit**: `9cb89f3` + `v2.4.28` patch (`redcode-tui-identity.patch`, 27 patches total — distinct RedCode TUI crimson-coral brand ramp separate from error red, crisp 2-row `RED CODE` wordmark with narrow fallbacks, `❯`/`!` prompt marker, bold active mode label)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.29`
+- **Frontier Suite Commit**: `db5456e` + `v2.4.29` patch (`redcode-model-limit-fix.patch`, 28 patches total — fixes `input.model.model.limit.context` crash in `session/model-request.ts` to use `input.model.limit?.context ?? 0`)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)

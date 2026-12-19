@@ -1,0 +1,12 @@
+diff -ruN a/packages/core/src/session/model-request.ts b/packages/core/src/session/model-request.ts
+--- a/packages/core/src/session/model-request.ts
++++ b/packages/core/src/session/model-request.ts
+@@ -121,7 +121,7 @@
+               input.tools.definitions.map((tool) => tool.name),
+               {
+                 mode: input.agent.id === "chat" ? "chat" : "coding",
+-                compact: input.model.model.limit.context > 0 && input.model.model.limit.context <= 32768,
++                compact: (input.model.limit?.context ?? 0) > 0 && (input.model.limit?.context ?? 0) <= 32768,
+               },
+             ),
+       ),
