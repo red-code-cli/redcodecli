@@ -81,6 +81,7 @@ jobs:
           patch -p1 -d src < patches/redcode-human-craft-polish-v2425.patch
           patch -p1 -d src < patches/redcode-prime-intelligence.patch
           patch -p1 -d src < patches/redcode-websearch-prompt-repair.patch
+          patch -p1 -d src < patches/redcode-tui-identity.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md

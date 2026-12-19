@@ -1,0 +1,222 @@
+diff -ruN a/packages/tui/src/component/logo.tsx b/packages/tui/src/component/logo.tsx
+--- a/packages/tui/src/component/logo.tsx
++++ b/packages/tui/src/component/logo.tsx
+@@ -3,7 +3,7 @@
+ import { useTerminalDimensions } from "@opentui/solid"
+ import { useTheme } from "../context/theme"
+ import { tint } from "../theme/color"
+-import { go, logo } from "../logo"
++import { logo } from "../logo"
+ 
+ export function Logo() {
+   const theme = useTheme()
+@@ -51,25 +51,27 @@
+ 
+   return (
+     <box>
+-      {dimensions().height < 12 ? null : dimensions().width < 22 ? (
+-        <For each={go.right.slice(1)}>
+-          {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
+-        </For>
+-      ) : dimensions().width < 44 ? (
+-        <>
+-          <For each={logo.left.slice(1)}>
+-            {(line) => <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>}
+-          </For>
+-          <For each={logo.right}>
+-            {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
+-          </For>
+-        </>
++      {dimensions().height < 12 ? null : dimensions().width < 12 ? (
++        <box flexDirection="row">
++          <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false}>
++            [R]
++          </text>
++        </box>
++      ) : dimensions().width < 30 ? (
++        <box flexDirection="row">
++          <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false}>
++            RED
++          </text>
++          <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false}>
++            CODE
++          </text>
++        </box>
+       ) : (
+         <For each={logo.left}>
+           {(line, index) => (
+             <box flexDirection="row" gap={1}>
+-              <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>
+-              <box flexDirection="row">{renderLine(logo.right[index()], theme.text.base, true)}</box>
++              <box flexDirection="row">{renderLine(line, theme.hue.accent[400], true)}</box>
++              <box flexDirection="row">{renderLine(logo.right[index()] ?? "", theme.text.base, true)}</box>
+             </box>
+           )}
+         </For>
+diff -ruN a/packages/tui/src/component/prompt/index.tsx b/packages/tui/src/component/prompt/index.tsx
+--- a/packages/tui/src/component/prompt/index.tsx
++++ b/packages/tui/src/component/prompt/index.tsx
+@@ -1,6 +1,7 @@
+ import {
+   BoxRenderable,
+   RGBA,
++  TextAttributes,
+   TextareaRenderable,
+   MouseEvent,
+   PasteEvent,
+@@ -1680,7 +1681,7 @@
+       return `Ask anything… "${list()[store.placeholder % list().length]}"`
+     })()
+     if (!value) return undefined
+-    const width = dimensions().width < 44 ? dimensions().width - 5 : Math.min(75, dimensions().width - 4) - 5
++    const width = dimensions().width < 44 ? dimensions().width - 7 : Math.min(75, dimensions().width - 4) - 7
+     return Locale.takeWidth(value, Math.max(1, width)).trimEnd()
+   })
+   const footerLocation = createMemo(() => {
+@@ -1711,7 +1712,7 @@
+   })
+ 
+   const spinnerDef = createMemo(() => {
+-    const color = promptDisplay().agentColor ?? theme.border.base
++    const color = promptDisplay().agentColor ?? theme.hue.accent[400]
+     return {
+       frames: createFrames({
+         color,
+@@ -1822,9 +1823,20 @@
+                 </Show>
+               </box>
+             </Show>
+-            <textarea
+-              width="100%"
+-              placeholder={placeholderText()}
++            <box flexDirection="row" width="100%" gap={1} alignItems="flex-start">
++              <text
++                flexShrink={0}
++                selectable={false}
++                fg={disabled() ? theme.text.muted : borderHighlight()}
++                attributes={TextAttributes.BOLD}
++              >
++                {store.mode === "shell" ? "!" : "❯"}
++              </text>
++              <textarea
++                minWidth={0}
++                flexGrow={1}
++                flexShrink={1}
++                placeholder={placeholderText()}
+               placeholderColor={theme.text.muted}
+               textColor={muted() ? theme.text.muted : theme.text.base}
+               focusedTextColor={muted() ? theme.text.muted : theme.text.base}
+@@ -1914,7 +1926,8 @@
+               focusedBackgroundColor="transparent"
+               cursorColor={disabled() ? theme.background.raised.base : theme.text.base}
+               syntaxStyle={syntax()}
+-            />
++              />
++            </box>
+             <box flexDirection="row" flexShrink={0} paddingTop={1} gap={1} justifyContent="space-between">
+               <PromptMetadataRow
+                 mode={store.mode}
+diff -ruN a/packages/tui/src/component/prompt/metadata.tsx b/packages/tui/src/component/prompt/metadata.tsx
+--- a/packages/tui/src/component/prompt/metadata.tsx
++++ b/packages/tui/src/component/prompt/metadata.tsx
+@@ -57,7 +57,11 @@
+         fallback={<box height={1} />}
+       >
+         <Show when={layout().agent}>
+-          {(agent) => <text fg={fade(props.highlight, props.agentAlpha)}>{agent()}</text>}
++          {(agent) => (
++            <text fg={fade(props.highlight, props.agentAlpha)} attributes={TextAttributes.BOLD}>
++              {agent()}
++            </text>
++          )}
+         </Show>
+         <Show when={props.mode === "normal" && layout().auto}>
+           <text fg={fade(theme.text.muted, props.agentAlpha)}>auto</text>
+diff -ruN a/packages/tui/src/logo.ts b/packages/tui/src/logo.ts
+--- a/packages/tui/src/logo.ts
++++ b/packages/tui/src/logo.ts
+@@ -1,6 +1,6 @@
+ export const logo = {
+-  left: ["                   ", "█▀▀█ █▀▀█ █▀▀█ █▀▀▄", "█__█ █__█ █^^^ █__█", "▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀~~▀"],
+-  right: ["             ▄     ", "█▀▀▀ █▀▀█ █▀▀█ █▀▀█", "█___ █__█ █__█ █^^^", "▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀"],
++  left: ["█▀█ █▀▀ █▀▄", "█▀▄ ██▄ █▄▀"],
++  right: ["█▀▀ █▀█ █▀▄ █▀▀", "█▄▄ █▄█ █▄▀ ██▄"],
+ }
+ 
+ export const go = {
+diff -ruN a/packages/tui/src/theme/assets/v2/opencode.json b/packages/tui/src/theme/assets/v2/opencode.json
+--- a/packages/tui/src/theme/assets/v2/opencode.json
++++ b/packages/tui/src/theme/assets/v2/opencode.json
+@@ -234,8 +234,19 @@
+         "800": "#f6fff6",
+         "900": "#fbfffb"
+       },
+-      "accent": "$hue.blue",
+-      "interactive": "$hue.blue",
++      "brand": {
++        "100": "#3b0a12",
++        "200": "#6e1522",
++        "300": "#921c2c",
++        "400": "#b42334",
++        "500": "#e8b3ba",
++        "600": "#f5d5da",
++        "700": "#fbe9ec",
++        "800": "#fdf3f5",
++        "900": "#fffafb"
++      },
++      "accent": "$hue.brand",
++      "interactive": "$hue.brand",
+       "neutral": "$hue.gray"
+     },
+     "text": {
+@@ -322,15 +333,15 @@
+   "dark": {
+     "hue": {
+       "gray": {
+-        "100": "#ffffff",
+-        "200": "#b0b0b0",
+-        "300": "#808080",
+-        "400": "#444444",
+-        "500": "#303030",
+-        "600": "#202020",
+-        "700": "#141414",
+-        "800": "#101010",
+-        "900": "#080808"
++        "100": "#e6e8eb",
++        "200": "#a1a7b0",
++        "300": "#9299a3",
++        "400": "#444852",
++        "500": "#30343c",
++        "600": "#20232a",
++        "700": "#16191f",
++        "800": "#101217",
++        "900": "#0a0c10"
+       },
+       "blue": {
+         "100": "#f1f4ff",
+@@ -387,9 +398,23 @@
+         "800": "#131a13",
+         "900": "#090d09"
+       },
+-      "accent": "$hue.blue",
+-      "interactive": "$hue.blue",
++      "brand": {
++        "100": "#fff1f2",
++        "200": "#ffccd1",
++        "300": "#ff858e",
++        "400": "#ff4d5a",
++        "500": "#e5484d",
++        "600": "#53232a",
++        "700": "#33161b",
++        "800": "#1f0e12",
++        "900": "#12080a"
++      },
++      "accent": "$hue.brand",
++      "interactive": "$hue.brand",
+       "neutral": "$hue.gray"
++    },
++    "border": {
++      "base": "#343840"
+     }
+   }
+ }

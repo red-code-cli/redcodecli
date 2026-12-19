@@ -434,15 +434,6 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
         ],
     ),
     (
-        "packages/tui/src/logo.ts",
-        [
-            (
-                'left: ["                   ", "█▀▀█ █▀▀█ █▀▀█ █▀▀▄", "█__█ █__█ █^^^ █__█", "▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀~~▀"],',
-                'left: ["             ▄", "█▀▀▀ █▀▀█ █▀▀█", "█    █^^^ █__█", "▀    ▀▀▀▀ ▀▀▀▀"],',
-            ),
-        ],
-    ),
-    (
         "packages/tui/src/util/presentation.ts",
         [
             ("${bold}opencode${reset}", "${bold}redcode${reset}"),
