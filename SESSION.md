@@ -4,8 +4,8 @@
 
 ## Current Release State
 - **Upstream OpenCode Tag (`VERSION`)**: `2.4.3` (`anomalyco/opencode`)
-- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.30`
-- **Frontier Suite Commit**: `6079180` + `v2.4.30` patch (`redcode-obsidian-tui.patch`, 29 patches total — REDCODE OBSIDIAN TUI: graphite/crimson theme system, geometric emblem & spaced wordmark, left-aligned welcome screen, rounded command composer with metadata divider, compact session header, `YOU` label, `├─` tool timeline, `▌`/`✓` dialog selection rail)
+- **Current RedCode Release Version (`REDCODE_VERSION`)**: `2.4.31`
+- **Frontier Suite Commit**: `1d5d635` + `v2.4.31` patch (`redcode-tui-clean-default-chat.patch`, 30 patches total — hides horizontal session tabs bar, removes outer rounded composer border, sets `Chat` as default primary agent)
 - **GitHub Repo**: `https://github.com/red-code-cli/redcodecli` (`main`)
 - **npm Package**: `redcode-cli` (`2.4.19` wrapper prepared in `npm/redcode-cli/`, `2.4.11` live on registry until published with `NPM_TOKEN` — `npm i -g redcode-cli --foreground-scripts`)
 - **Runner / Updater Script**: `/sdcard/redcode.sh` (tracks `releases/latest/download` into `/sdcard/Redcode/latest` and runs from `$HOME/.redcode-run/redcode`)

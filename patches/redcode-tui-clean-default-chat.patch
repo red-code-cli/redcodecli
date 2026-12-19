@@ -1,0 +1,36 @@
+diff -ruN a/packages/core/src/plugin/agent.ts b/packages/core/src/plugin/agent.ts
+--- a/packages/core/src/plugin/agent.ts
++++ b/packages/core/src/plugin/agent.ts
+@@ -175,6 +175,7 @@
+           { action: "websearch", resource: "*", effect: "allow" },
+         ]
+       })
++      editor.default(Agent.ID.make("chat"))
+ 
+       editor.update(Agent.ID.make("general"), (item) => {
+         item.name = Agent.Name.make("General")
+diff -ruN a/packages/tui/src/app.tsx b/packages/tui/src/app.tsx
+--- a/packages/tui/src/app.tsx
++++ b/packages/tui/src/app.tsx
+@@ -1479,7 +1479,7 @@
+         <box flexGrow={1} minWidth={0} flexDirection="column">
+           <Show when={plugins.ready()}>
+             <box flexGrow={1} minHeight={0} flexDirection="column">
+-              <Show when={tabsVisible() && !tabsVertical()}>
++              <Show when={false && tabsVisible() && !tabsVertical()}>
+                 <SessionTabs />
+               </Show>
+               <Switch>
+diff -ruN a/packages/tui/src/component/prompt/index.tsx b/packages/tui/src/component/prompt/index.tsx
+--- a/packages/tui/src/component/prompt/index.tsx
++++ b/packages/tui/src/component/prompt/index.tsx
+@@ -1739,9 +1739,6 @@
+       <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%">
+         <box
+           width="100%"
+-          border={["top", "right", "bottom", "left"]}
+-          borderStyle="rounded"
+-          borderColor={borderHighlight()}
+           backgroundColor={promptBg()}
+         >
+           <box

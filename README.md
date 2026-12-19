@@ -2,7 +2,7 @@
 
 Autonomous AI Coding Agent & Web UI for **Linux ARM64** (`glibc` & `musl`), built from upstream [OpenCode](https://github.com/anomalyco/opencode) (`v2.4.3`) with full **RedCode** branding, vertical chat-inspired Web UI, **Chat** & coding primary modes, **16 built-in Claude Code skills**, **25 built-in agent intelligence tools**, **10 specialist subagents**, and **19 slash workflows**.
 
-> Upstream credit: Core foundation by [anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT). RedCode CLI (`REDCODE_VERSION`: **`2.4.30`**) adds isolated config/data/default workspace paths (`.redcode` & `~/redcode-workspace`), default Web UI port `4444`, UI/UX enhancements, Chat mode (`websearch`-only + user-chosen model), upgraded human-craft prompt suite, built-in skills, autonomous skill/MCP/plugin invocation, `download_image` multi-fallback media fetcher, and multi-patch frontier + cross-framework agent SDK intelligence.
+> Upstream credit: Core foundation by [anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT). RedCode CLI (`REDCODE_VERSION`: **`2.4.31`**) adds isolated config/data/default workspace paths (`.redcode` & `~/redcode-workspace`), default Web UI port `4444`, UI/UX enhancements, Chat mode (`websearch`-only + user-chosen model), upgraded human-craft prompt suite, built-in skills, autonomous skill/MCP/plugin invocation, `download_image` multi-fallback media fetcher, and multi-patch frontier + cross-framework agent SDK intelligence.
 
 ---
 
@@ -49,7 +49,7 @@ redcode debug paths  # Inspect ~/.config/redcode & ~/.local/share/redcode paths
 
 ---
 
-## What's Built In (`v2.4.30`)
+## What's Built In (`v2.4.31`)
 
 ### 0. Upgraded Prompt Suite, Chat Mode, Prompt Protection & Built-in Skills (`v2.4.12`–`v2.4.19`)
 - **Upgraded System, Agent, Tool & Goal Prompts (`v2.4.19`)**: Updated core system prompts (`system.txt`, `gpt.txt`, `gpt-6.2.txt`, `gpt-astra.txt`, `trinity.txt`, `anthropic.txt`, `meta.txt`), 5-phase `Plan` workflow, all 14 agent definitions, 36 tool descriptions (`when-to-use`, safety, verification), MCP trust boundaries, compaction rules, voice spec, and `Hindi`/`Hinglish` support without altering runtime code paths.
