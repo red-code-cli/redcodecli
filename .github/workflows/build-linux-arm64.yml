@@ -86,6 +86,7 @@ jobs:
           patch -p1 -d src < patches/redcode-obsidian-tui.patch
           patch -p1 -d src < patches/redcode-tui-clean-default-chat.patch
           patch -p1 -d src < patches/redcode-sovereign-behavioral-integrity.patch
+          patch -p1 -d src < patches/redcode-question-workspace-fix.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md
@@ -257,6 +258,12 @@ jobs:
           grep -q 'prime/build.txt' src/packages/core/src/plugin/agent.ts
           grep -q 'prime/compaction.txt' src/packages/core/src/session/compaction.ts
           test -f src/packages/core/src/plugin/skill/builtins/verify/references/prime-verify.md
+          grep -q 'transitionLocks' src/packages/core/src/form.ts
+          grep -q 'uniqueTools.has("question")' src/packages/core/src/session/system-prompt.ts
+          grep -q 'fileMutation.withLock(\[input.path\])' src/packages/core/src/file-write.ts
+          grep -q 'withBoardLock' src/packages/core/src/tool/plugin/blackboard.ts
+          grep -q 'normalizeLeasePath' src/packages/core/src/tool/plugin/blackboard.ts
+          grep -q 'forms().length === 0' src/packages/tui/src/routes/session/index.tsx
           echo "patches and rebrand applied"
 
       - name: Set up Node

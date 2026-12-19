@@ -1,0 +1,853 @@
+--- a/packages/core/src/form.ts
++++ b/packages/core/src/form.ts
+@@ -4,6 +4,7 @@
+ import { Cache, Context, Deferred, Duration, Effect, Exit, Layer, Option, Schema } from "effect"
+ import { makeLocationNode } from "@opencode/util/effect/app-node"
+ import { Bus } from "./bus.js"
++import { KeyedMutex } from "./effect/keyed-mutex.js"
+ 
+ const RETENTION = Duration.minutes(10)
+ 
+@@ -105,6 +106,7 @@
+   Service,
+   Effect.gen(function* () {
+     const bus = yield* Bus.Service
++    const transitionLocks = yield* KeyedMutex.make<ID>()
+     let closed = false
+     const forms = yield* Cache.makeWith<ID, Entry>(
+       () => Effect.die(new Error("Form cache must be used via set/getSuccess, never get")),
+@@ -178,37 +180,41 @@
+     })
+ 
+     const reply = Effect.fn("Form.reply")((input: ReplyInput) =>
+-      Effect.uninterruptible(
+-        Effect.gen(function* () {
+-          const entry = yield* requireEntry(input.id)
+-          if (entry.state.status !== "pending") return yield* new AlreadySettledError({ id: input.id })
+-          const invalid = validateAnswer(entry.form.fields, input.answer)
+-          if (invalid) return yield* new InvalidAnswerError({ id: input.id, message: invalid })
+-          const next: TerminalState = { status: "answered", answer: input.answer }
+-          yield* bus.publish(Form.Event.Replied, {
+-            id: input.id,
+-            sessionID: entry.form.sessionID,
+-            answer: input.answer,
+-          })
+-          yield* Cache.set(forms, input.id, { ...entry, state: next })
+-          yield* Deferred.succeed(entry.deferred, next)
+-        }),
++      transitionLocks.withLock(input.id)(
++        Effect.uninterruptible(
++          Effect.gen(function* () {
++            const entry = yield* requireEntry(input.id)
++            if (entry.state.status !== "pending") return yield* new AlreadySettledError({ id: input.id })
++            const invalid = validateAnswer(entry.form.fields, input.answer)
++            if (invalid) return yield* new InvalidAnswerError({ id: input.id, message: invalid })
++            const next: TerminalState = { status: "answered", answer: input.answer }
++            yield* bus.publish(Form.Event.Replied, {
++              id: input.id,
++              sessionID: entry.form.sessionID,
++              answer: input.answer,
++            })
++            yield* Cache.set(forms, input.id, { ...entry, state: next })
++            yield* Deferred.succeed(entry.deferred, next)
++          }),
++        ),
+       ),
+     )
+ 
+     const cancel = Effect.fn("Form.cancel")((id: ID, options?: CancelOptions) =>
+-      Effect.uninterruptible(
+-        Effect.gen(function* () {
+-          const entry = yield* requireEntry(id)
+-          if (entry.state.status !== "pending") return yield* new AlreadySettledError({ id })
+-          const next: TerminalState = {
+-            status: "cancelled",
+-            ...(options?.message === undefined ? {} : { message: options.message }),
+-          }
+-          yield* bus.publish(Form.Event.Cancelled, { id, sessionID: entry.form.sessionID })
+-          yield* Cache.set(forms, id, { ...entry, state: next })
+-          yield* Deferred.succeed(entry.deferred, next)
+-        }),
++      transitionLocks.withLock(id)(
++        Effect.uninterruptible(
++          Effect.gen(function* () {
++            const entry = yield* requireEntry(id)
++            if (entry.state.status !== "pending") return yield* new AlreadySettledError({ id })
++            const next: TerminalState = {
++              status: "cancelled",
++              ...(options?.message === undefined ? {} : { message: options.message }),
++            }
++            yield* bus.publish(Form.Event.Cancelled, { id, sessionID: entry.form.sessionID })
++            yield* Cache.set(forms, id, { ...entry, state: next })
++            yield* Deferred.succeed(entry.deferred, next)
++          }),
++        ),
+       ),
+     )
+ 
+--- a/packages/core/src/tool/plugin/question.ts
++++ b/packages/core/src/tool/plugin/question.ts
+@@ -100,8 +100,8 @@
+                   const output = {
+                     answers: input.questions.map((_, index): Question.Answer => {
+                       const value = state.answer[`q${index}`]
+-                      if (value === undefined) return []
+-                      if (Array.isArray(value)) return Array.from(value)
++                      if (value === undefined || value === "") return []
++                      if (Array.isArray(value)) return Array.from(value).filter((item) => item !== "")
+                       return [String(value)]
+                     }),
+                   }
+--- a/packages/core/src/session/system-prompt.ts
++++ b/packages/core/src/session/system-prompt.ts
+@@ -125,6 +125,11 @@
+       "- Use `edit` for surgical changes to existing files. Copy `oldString` verbatim from the current file content, ensure uniqueness (or set `replaceAll: true`), and keep edits minimal.",
+     )
+   }
++  if (uniqueTools.has("question")) {
++    add(
++      "- `question`: ask the user when a genuine decision materially affects scope, correctness, permissions, or the requested outcome (never for routine steps or facts readable from the repo). Offer concise selectable options (recommended first); free-form answers are supported automatically. Resume the task after receiving an answer.",
++    )
++  }
+ 
+   // Native discovery, analysis, change, and database tools (emitted only when registered).
+   if (uniqueTools.has("repo_map")) {
+--- a/packages/tui/src/routes/session/form.tsx
++++ b/packages/tui/src/routes/session/form.tsx
+@@ -76,6 +76,7 @@
+ 
+   const [tabHover, setTabHover] = createSignal<number | "confirm" | null>(null)
+   const [reviewContentHeight, setReviewContentHeight] = createSignal(0)
++  const [submitting, setSubmitting] = createSignal(false)
+   const [store, setStore] = createStore<FormDraft>(
+     draft ?? {
+       tab: 0,
+@@ -244,10 +245,15 @@
+ 
+   onCleanup(
+     keymap.intercept("key", ({ event, consume }) => {
+-      if (!active()) return
++      if (!active() || submitting()) return
+       if (textual() || !other() || (store.editing && renderer.currentFocusedEditor === textarea)) return
+       if (event.ctrl || event.meta || event.option || event.super || event.hyper) return
+-      if ((!store.editing && event.sequence === " ") || !/^[^\p{C}\p{Zl}\p{Zp}]$/u.test(event.sequence)) return
++      if (
++        !event.sequence ||
++        (!store.editing && event.sequence === " ") ||
++        !/^[^\p{C}\p{Zl}\p{Zp}]+$/u.test(event.sequence)
++      )
++        return
+       const current = answerField()
+       if (!current) return
+       updateCustom(current, input() + event.sequence)
+@@ -269,9 +275,15 @@
+   }
+ 
+   function reply(answer: FormAnswer) {
++    if (submitting()) return
++    setSubmitting(true)
++    drafts.delete(props.form.id)
+     void data.session.form
+       .reply({ sessionID: props.form.sessionID, formID: props.form.id, answer }, props.form.location)
+-      .catch(showError)
++      .catch((error) => {
++        setSubmitting(false)
++        showError(error)
++      })
+   }
+ 
+   function replySingle(field: FormAnswerField, value: FormValue) {
+@@ -322,6 +334,7 @@
+   }
+ 
+   function selectOption() {
++    if (submitting()) return
+     if (other()) {
+       if (!multi()) {
+         setStore("editing", true)
+@@ -467,9 +480,15 @@
+   }
+ 
+   function cancel() {
++    if (submitting()) return
++    setSubmitting(true)
++    drafts.delete(props.form.id)
+     void data.session.form
+       .cancel({ sessionID: props.form.sessionID, formID: props.form.id }, props.form.location)
+-      .catch(showError)
++      .catch((error) => {
++        setSubmitting(false)
++        showError(error)
++      })
+   }
+ 
+   function showError(error: unknown) {
+@@ -498,6 +517,7 @@
+   }
+ 
+   function acknowledgeExternal() {
++    if (submitting()) return
+     const current = externalField()
+     if (!current) return
+     if (store.answers[current.key] === true) {
+@@ -513,6 +533,7 @@
+   }
+ 
+   function submit() {
++    if (submitting()) return
+     const unacknowledged = fields().find((field) => field.type === "external" && store.answers[field.key] !== true)
+     if (unacknowledged) {
+       setStore("error", `External action must be acknowledged: ${formLabel(unacknowledged)}`)
+--- a/packages/tui/src/routes/session/index.tsx
++++ b/packages/tui/src/routes/session/index.tsx
+@@ -238,7 +238,7 @@
+     tab: undefined as string | undefined,
+   })
+   const composerVisible = createMemo(
+-    () => promptedPermissions().length === 0 && (composer.open || (!!session()?.parentID && forms().length === 0)),
++    () => promptedPermissions().length === 0 && forms().length === 0 && (composer.open || !!session()?.parentID),
+   )
+   props.onTerminalPicker?.(() => setComposer({ open: true, tab: "terminals" }))
+   onCleanup(() => props.onTerminalPicker?.(undefined))
+--- a/packages/core/src/file-mutation.ts
++++ b/packages/core/src/file-mutation.ts
+@@ -117,7 +117,10 @@
+           ...new Set(
+             places.map((target) =>
+               FileAccess.key({
+-                absolute: AbsolutePath.make(FSUtil.resolve(target.absolute)),
++                absolute:
++                  target.environment.id === Environment.localID
++                    ? AbsolutePath.make(FSUtil.resolve(target.absolute))
++                    : target.absolute,
+                 environment: target.environment,
+               }),
+             ),
+--- a/packages/core/src/file-write.ts
++++ b/packages/core/src/file-write.ts
+@@ -89,14 +89,21 @@
+     })
+ 
+     const write = Effect.fn("FileWrite.write")(function* (input: WriteInput, context: FileAccess.Invocation) {
+-      const resolved = yield* target(input.path, context)
+-      const current = yield* FileMutation.readOptionalText(resolved.environment.files, resolved.absolute)
+-      yield* authorize(
+-        resolved,
+-        context,
+-        fileDiff(resolved.resource, current?.text ?? "", Bom.split(input.content).text, current ? "modified" : "added"),
+-      )
+-      return yield* commit(resolved, input.content)
++      return yield* Effect.gen(function* () {
++        const resolved = yield* target(input.path, context)
++        const current = yield* FileMutation.readOptionalText(resolved.environment.files, resolved.absolute)
++        yield* authorize(
++          resolved,
++          context,
++          fileDiff(
++            resolved.resource,
++            current?.text ?? "",
++            Bom.split(input.content).text,
++            current ? "modified" : "added",
++          ),
++        )
++        return yield* commit(resolved, input.content)
++      }).pipe(fileMutation.withLock([input.path]))
+     })
+ 
+     return Service.of({ target, authorize, commit, write })
+--- a/packages/core/src/tool/plugin/blackboard.ts
++++ b/packages/core/src/tool/plugin/blackboard.ts
+@@ -2,8 +2,10 @@
+ 
+ import { ToolFailure } from "@opencode/ai/effect"
+ import type { Context } from "@opencode/plugin/effect/plugin"
++import { FSUtil } from "@opencode/util/fs-util"
+ import { Effect, Schema } from "effect"
+-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
++import { randomUUID } from "node:crypto"
++import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
+ import path from "node:path"
+ import { Location } from "../../location.js"
+ import { Permission } from "../../permission.js"
+@@ -66,25 +68,69 @@
+   return clean || "default"
+ }
+ 
++const boardLocks = new Map<string, Promise<unknown>>()
++
++async function withBoardLock<T>(boardPath: string, fn: () => Promise<T>): Promise<T> {
++  const key = FSUtil.resolve(boardPath)
++  const prev = boardLocks.get(key) ?? Promise.resolve()
++  let release!: () => void
++  const next = new Promise<void>((resolve) => {
++    release = resolve
++  })
++  const tail = prev.then(
++    () => next,
++    () => next,
++  )
++  boardLocks.set(key, tail)
++  try {
++    await prev.catch(() => undefined)
++    return await fn()
++  } finally {
++    release()
++    if (boardLocks.get(key) === tail) boardLocks.delete(key)
++  }
++}
++
++function normalizeLeasePath(rootDir: string, raw: string): string {
++  const trimmed = raw.trim()
++  if (!trimmed) return ""
++  const absRoot = FSUtil.resolve(rootDir)
++  const absTarget = FSUtil.resolve(path.resolve(absRoot, trimmed))
++  const rel = path.relative(absRoot, absTarget)
++  if (rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel))) {
++    return (rel || ".").replaceAll("\\", "/")
++  }
++  return absTarget.replaceAll("\\", "/")
++}
++
+ async function loadBoard(boardPath: string): Promise<BoardState> {
++  let raw: string
+   try {
+-    const raw = await readFile(boardPath, "utf8")
+-    const parsed = JSON.parse(raw) as Partial<BoardState>
+-    const now = Date.now()
+-    return {
+-      entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+-      leases: Array.isArray(parsed.leases) ? parsed.leases.filter((l) => l.expiresAt > now) : [],
++    raw = await readFile(boardPath, "utf8")
++  } catch (error) {
++    if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "ENOENT") {
++      return { entries: [], leases: [] }
+     }
+-  } catch {
+-    return { entries: [], leases: [] }
++    throw error
++  }
++  const parsed = JSON.parse(raw) as Partial<BoardState>
++  const now = Date.now()
++  return {
++    entries: Array.isArray(parsed.entries) ? parsed.entries : [],
++    leases: Array.isArray(parsed.leases) ? parsed.leases.filter((l) => l.expiresAt > now) : [],
+   }
+ }
+ 
+ async function saveBoard(boardPath: string, state: BoardState): Promise<void> {
+   await mkdir(path.dirname(boardPath), { recursive: true })
+-  const tmp = `${boardPath}.tmp-${process.pid}-${Date.now()}`
+-  await writeFile(tmp, `${JSON.stringify(state, null, 2)}\n`, "utf8")
+-  await rename(tmp, boardPath)
++  const tmp = `${boardPath}.tmp-${process.pid}-${randomUUID()}`
++  try {
++    await writeFile(tmp, `${JSON.stringify(state, null, 2)}\n`, "utf8")
++    await rename(tmp, boardPath)
++  } catch (error) {
++    await unlink(tmp).catch(() => undefined)
++    throw error
++  }
+ }
+ 
+ export const Plugin = {
+@@ -105,7 +151,7 @@
+           execute: (input, context) =>
+             Effect.gen(function* () {
+               const topic = sanitizeTopic(input.topic)
+-              const boardPath = path.join(location.directory, ".redcode", "blackboard", `${topic}.json`)
++              const boardPath = path.join(FSUtil.resolve(location.directory), ".redcode", "blackboard", `${topic}.json`)
+               yield* permission.assert({
+                 action: name,
+                 resources: [topic],
+@@ -115,72 +161,85 @@
+               })
+ 
+               const output = yield* Effect.tryPromise({
+-                try: async () => {
+-                  if (input.action === "clear") {
+-                    await saveBoard(boardPath, { entries: [], leases: [] })
+-                    return `Blackboard '${topic}' cleared.`
+-                  }
+-
+-                  const state = await loadBoard(boardPath)
+-                  const owner = input.owner?.trim() || "agent"
+-
+-                  if (input.action === "post") {
+-                    if (!input.key?.trim() || !input.value?.trim()) {
+-                      return "Both 'key' and 'value' are required for action='post'."
++                try: () =>
++                  withBoardLock(boardPath, async () => {
++                    if (input.action === "clear") {
++                      await saveBoard(boardPath, { entries: [], leases: [] })
++                      return `Blackboard '${topic}' cleared.`
++                    }
++
++                    const state = await loadBoard(boardPath)
++                    const owner = input.owner?.trim() || "agent"
++
++                    if (input.action === "post") {
++                      if (!input.key?.trim() || !input.value?.trim()) {
++                        return "Both 'key' and 'value' are required for action='post'."
++                      }
++                      const nextEntry: BoardEntry = {
++                        key: input.key.trim(),
++                        kind: input.kind ?? "fact",
++                        owner,
++                        value: input.value.trim(),
++                        updatedAt: new Date().toISOString(),
++                      }
++                      const idx = state.entries.findIndex((e) => e.key === nextEntry.key)
++                      if (idx >= 0) state.entries[idx] = nextEntry
++                      else state.entries.push(nextEntry)
++                      await saveBoard(boardPath, state)
++                      return `Posted [${nextEntry.kind}] '${nextEntry.key}' by ${owner}.`
+                     }
+-                    const nextEntry: BoardEntry = {
+-                      key: input.key.trim(),
+-                      kind: input.kind ?? "fact",
+-                      owner,
+-                      value: input.value.trim(),
+-                      updatedAt: new Date().toISOString(),
++
++                    if (input.action === "lease") {
++                      const reqPaths = [
++                        ...new Set((input.paths ?? []).map((p) => normalizeLeasePath(location.directory, p)).filter(Boolean)),
++                      ]
++                      if (reqPaths.length === 0) return "Provide non-empty 'paths' to lease."
++                      const conflicts = state.leases.filter((l) => reqPaths.includes(l.path) && l.owner !== owner)
++                      if (conflicts.length > 0) {
++                        return `LEASE DENIED — active conflicts:\n${conflicts.map((c) => `  - ${c.path} locked by ${c.owner}`).join("\n")}`
++                      }
++                      const ttlMs = (input.ttlSeconds ?? 300) * 1000
++                      const expiresAt = Date.now() + ttlMs
++                      state.leases = [
++                        ...state.leases.filter((l) => !reqPaths.includes(l.path)),
++                        ...reqPaths.map((p) => ({ path: p, owner, expiresAt })),
++                      ]
++                      await saveBoard(boardPath, state)
++                      return `Granted lease to '${owner}' for ${reqPaths.length} file(s): ${reqPaths.join(", ")}`
+                     }
+-                    const idx = state.entries.findIndex((e) => e.key === nextEntry.key)
+-                    if (idx >= 0) state.entries[idx] = nextEntry
+-                    else state.entries.push(nextEntry)
+-                    await saveBoard(boardPath, state)
+-                    return `Posted [${nextEntry.kind}] '${nextEntry.key}' by ${owner}.`
+-                  }
+-
+-                  if (input.action === "lease") {
+-                    const reqPaths = (input.paths ?? []).map((p) => p.replaceAll("\\", "/").replace(/^\.\//, "")).filter(Boolean)
+-                    if (reqPaths.length === 0) return "Provide non-empty 'paths' to lease."
+-                    const conflicts = state.leases.filter((l) => reqPaths.includes(l.path) && l.owner !== owner)
+-                    if (conflicts.length > 0) {
+-                      return `LEASE DENIED — active conflicts:\n${conflicts.map((c) => `  - ${c.path} locked by ${c.owner}`).join("\n")}`
++
++                    if (input.action === "release") {
++                      const reqPaths = new Set(
++                        (input.paths ?? []).map((p) => normalizeLeasePath(location.directory, p)).filter(Boolean),
++                      )
++                      const heldByOther =
++                        reqPaths.size > 0
++                          ? state.leases.filter((l) => reqPaths.has(l.path) && l.owner !== owner)
++                          : []
++                      const before = state.leases.length
++                      state.leases = state.leases.filter((l) => {
++                        if (l.owner !== owner) return true
++                        if (reqPaths.size > 0) return !reqPaths.has(l.path)
++                        return false
++                      })
++                      const released = before - state.leases.length
++                      await saveBoard(boardPath, state)
++                      const base = `Released ${released} lease(s).`
++                      if (heldByOther.length === 0) return base
++                      return `${base} Skipped active lease(s) owned by others: ${heldByOther.map((l) => `${l.path} (${l.owner})`).join(", ")}`
+                     }
+-                    const ttlMs = (input.ttlSeconds ?? 300) * 1000
+-                    const expiresAt = Date.now() + ttlMs
+-                    state.leases = [
+-                      ...state.leases.filter((l) => !reqPaths.includes(l.path)),
+-                      ...reqPaths.map((p) => ({ path: p, owner, expiresAt })),
+-                    ]
+-                    await saveBoard(boardPath, state)
+-                    return `Granted lease to '${owner}' for ${reqPaths.length} file(s): ${reqPaths.join(", ")}`
+-                  }
+-
+-                  if (input.action === "release") {
+-                    const reqPaths = new Set((input.paths ?? []).map((p) => p.replaceAll("\\", "/").replace(/^\.\//, "")))
+-                    const before = state.leases.length
+-                    state.leases = state.leases.filter((l) => {
+-                      if (reqPaths.size > 0) return !reqPaths.has(l.path)
+-                      return l.owner !== owner
+-                    })
+-                    await saveBoard(boardPath, state)
+-                    return `Released ${before - state.leases.length} lease(s).`
+-                  }
+-
+-                  // action === "read"
+-                  const entryLines =
+-                    state.entries.length > 0
+-                      ? state.entries.map((e) => `- [${e.kind.toUpperCase()}] ${e.key} (${e.owner}): ${e.value}`)
+-                      : ["(no shared entries yet)"]
+-                  const leaseLines =
+-                    state.leases.length > 0
+-                      ? state.leases.map((l) => `- ${l.path} -> ${l.owner} (${Math.max(1, Math.round((l.expiresAt - Date.now()) / 1000))}s left)`)
+-                      : ["(no active file leases)"]
+-                  return `Blackboard '${topic}':\n\nShared Knowledge:\n${entryLines.join("\n")}\n\nActive File Leases:\n${leaseLines.join("\n")}`
+-                },
++
++                    // action === "read"
++                    const entryLines =
++                      state.entries.length > 0
++                        ? state.entries.map((e) => `- [${e.kind.toUpperCase()}] ${e.key} (${e.owner}): ${e.value}`)
++                        : ["(no shared entries yet)"]
++                    const leaseLines =
++                      state.leases.length > 0
++                        ? state.leases.map((l) => `- ${l.path} -> ${l.owner} (${Math.max(1, Math.round((l.expiresAt - Date.now()) / 1000))}s left)`)
++                        : ["(no active file leases)"]
++                    return `Blackboard '${topic}':\n\nShared Knowledge:\n${entryLines.join("\n")}\n\nActive File Leases:\n${leaseLines.join("\n")}`
++                  }),
+                 catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
+               })
+ 
+--- a/packages/core/src/tool/plugin/refactor.ts
++++ b/packages/core/src/tool/plugin/refactor.ts
+@@ -6,6 +6,7 @@
+ import { Effect, Schema } from "effect"
+ import path from "node:path"
+ import { FileAccess } from "../../file-access.js"
++import { FileMutation } from "../../file-mutation.js"
+ import { FileWrite } from "../../file-write.js"
+ import { Location } from "../../location.js"
+ import { Permission } from "../../permission.js"
+@@ -152,6 +153,7 @@
+     const access = yield* FileAccess.Service
+     const permission = yield* Permission.Service
+     const fs = yield* FSUtil.Service
++    const fileMutation = yield* FileMutation.Service
+     const fileWrite = yield* FileWrite.Service
+ 
+     yield* ctx.tool
+@@ -228,18 +230,47 @@
+                 }
+               }
+ 
+-              for (const item of updates) {
+-                yield* fileWrite.write({ path: item.absPath, content: item.next }, context)
+-              }
++              const applied: Array<{ relPath: string; count: number }> = []
++              const skipped: string[] = []
++              let appliedOccurrences = 0
++              yield* Effect.gen(function* () {
++                for (const item of updates) {
++                  const fileTarget = yield* fileWrite.target(item.absPath, context)
++                  const fresh = yield* FileMutation.readEditableText(
++                    fileTarget.environment.files,
++                    fileTarget.absolute,
++                  ).pipe(Effect.catchTag("Environment.NotFound", () => Effect.undefined))
++                  if (!fresh) {
++                    skipped.push(`${item.relPath} (deleted before apply)`)
++                    continue
++                  }
++                  const ext = path.extname(item.absPath).toLowerCase()
++                  const recomputed = rewriteIdentifiers(
++                    fresh.text,
++                    input.symbol,
++                    input.replacement,
++                    ext === ".py" || ext === ".pyi",
++                  )
++                  if (!recomputed.changed) {
++                    skipped.push(`${item.relPath} (changed concurrently; symbol no longer present)`)
++                    continue
++                  }
++                  yield* fileWrite.authorize(fileTarget, context)
++                  yield* fileWrite.commit(fileTarget, recomputed.next)
++                  applied.push({ relPath: item.relPath, count: recomputed.count })
++                  appliedOccurrences += recomputed.count
++                }
++              }).pipe(fileMutation.withLock(updates.map((u) => u.absPath)))
+ 
+               const appliedText = [
+-                `Applied ${totalOccurrences} safe identifier replacements (${input.symbol} -> ${input.replacement}) across ${updates.length} files:`,
+-                ...updates.map((u) => `- ${u.relPath} (${u.count})`),
++                `Applied ${appliedOccurrences} safe identifier replacements (${input.symbol} -> ${input.replacement}) across ${applied.length} files:`,
++                ...applied.map((u) => `- ${u.relPath} (${u.count})`),
++                ...(skipped.length > 0 ? ["", "Skipped:", ...skipped.map((s) => `- ${s}`)] : []),
+               ].join("\n")
+               return {
+                 output: appliedText,
+                 content: appliedText,
+-                metadata: { files: updates.length, occurrences: totalOccurrences, dryRun: false },
++                metadata: { files: applied.length, occurrences: appliedOccurrences, skipped: skipped.length, dryRun: false },
+               }
+             }).pipe(
+               Effect.mapError((error) =>
+--- a/packages/core/src/tool/plugin/test-mutate.ts
++++ b/packages/core/src/tool/plugin/test-mutate.ts
+@@ -8,6 +8,7 @@
+ import { readFile, writeFile } from "node:fs/promises"
+ import path from "node:path"
+ import { FileAccess } from "../../file-access.js"
++import { FileMutation } from "../../file-mutation.js"
+ import { Location } from "../../location.js"
+ import { Permission } from "../../permission.js"
+ 
+@@ -142,6 +143,7 @@
+   effect: Effect.fn("TestMutateTool.Plugin")(function* (ctx: Context) {
+     const location = yield* Location.Service
+     const access = yield* FileAccess.Service
++    const fileMutation = yield* FileMutation.Service
+     const permission = yield* Permission.Service
+     const fs = yield* FSUtil.Service
+ 
+@@ -178,7 +180,7 @@
+               const report = yield* Effect.tryPromise({
+                 try: () => runMutationSuite(target.absolute, relPath, input.testCommand, location.directory, maxMutants),
+                 catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
+-              })
++              }).pipe(fileMutation.withLock([target]))
+ 
+               return { output: report, content: report, metadata: { path: relPath, maxMutants } }
+             }).pipe(
+--- a/packages/core/src/tool/plugin/download-image.ts
++++ b/packages/core/src/tool/plugin/download-image.ts
+@@ -12,6 +12,7 @@
+ import { extension } from "mime-types"
+ import { Environment } from "../../environment/index.js"
+ import { FileAccess } from "../../file-access.js"
++import { FileMutation } from "../../file-mutation.js"
+ import { Mime } from "../../mime.js"
+ import { Permission } from "../../permission.js"
+ import { WebSearch } from "../../websearch.js"
+@@ -349,6 +350,7 @@
+   id: "opencode.tool.download-image",
+   effect: Effect.fn("DownloadImageTool.Plugin")(function* (ctx: Context) {
+     const access = yield* FileAccess.Service
++    const fileMutation = yield* FileMutation.Service
+     const environment = yield* Environment.Service
+     const http = yield* HttpClient.HttpClient
+     const permission = yield* Permission.Service
+@@ -706,21 +708,23 @@
+ 
+               const finalTarget = yield* access.resolve({ path: finalRelativeOrAbs, kind: "file" })
+               yield* access.authorizeExternal([finalTarget], context)
+-              const files = finalTarget.environment.files ?? environment.files
+-              const replaces = yield* files.stat(finalTarget.absolute).pipe(
+-                Effect.as(true),
+-                Effect.catchTag("Environment.NotFound", () => Effect.succeed(false)),
+-              )
+-              const editRequest = {
+-                action: "edit",
+-                resources: [finalTarget.resource],
+-                ...Permission.invocation(context),
+-              }
+-              yield* replaces
+-                ? permission.assert({ ...editRequest, save: [FileAccess.always(finalTarget)] })
+-                : permission.assertNotDenied(editRequest)
++              yield* Effect.gen(function* () {
++                const files = finalTarget.environment.files ?? environment.files
++                const replaces = yield* files.stat(finalTarget.absolute).pipe(
++                  Effect.as(true),
++                  Effect.catchTag("Environment.NotFound", () => Effect.succeed(false)),
++                )
++                const editRequest = {
++                  action: "edit",
++                  resources: [finalTarget.resource],
++                  ...Permission.invocation(context),
++                }
++                yield* replaces
++                  ? permission.assert({ ...editRequest, save: [FileAccess.always(finalTarget)] })
++                  : permission.assertNotDenied(editRequest)
+ 
+-              yield* files.write(finalTarget.absolute, result.bytes)
++                yield* files.write(finalTarget.absolute, result.bytes)
++              }).pipe(fileMutation.withLock([finalTarget]))
+ 
+               return {
+                 output: {
+--- a/packages/core/src/tool/plugin/sdk-shared.ts
++++ b/packages/core/src/tool/plugin/sdk-shared.ts
+@@ -1,5 +1,5 @@
+ import { ToolFailure } from "@opencode/ai/effect"
+-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
++import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
+ import path from "node:path"
+ 
+ export function sanitizeKey(raw: string | undefined, fallback = "default"): string {
+@@ -29,12 +29,19 @@
+   }
+ }
+ 
++let tmpSeq = 0
++
+ export async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
+   const dir = path.dirname(filePath)
+   await mkdir(dir, { recursive: true })
+-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`
+-  await writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8")
+-  await rename(tmp, filePath)
++  const tmp = `${filePath}.${process.pid}.${Date.now()}.${++tmpSeq}.tmp`
++  try {
++    await writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8")
++    await rename(tmp, filePath)
++  } catch (error) {
++    await unlink(tmp).catch(() => undefined)
++    throw error
++  }
+ }
+ 
+ export function toToolFailure(error: unknown): ToolFailure {
+--- a/packages/core/test/tool-question.test.ts
++++ b/packages/core/test/tool-question.test.ts
+@@ -257,4 +257,60 @@
+       }
+     }),
+   )
++
++  it.effect("normalizes empty string answers to unanswered and preserves Unicode answers", () =>
++    Effect.gen(function* () {
++      const unicodeAnswer = "हाँ, अभी build करो"
++      const customForm = Layer.mock(Form.Service, {
++        ask: () => Effect.succeed({ status: "answered", answer: { q0: "", q1: [unicodeAnswer, ""] } }),
++      })
++      const node = makeLocationNode({
++        name: "test/question-tool-unicode",
++        layer: Layer.effectDiscard(registerToolPlugin(QuestionTool.Plugin)),
++        deps: [Tool.node, Permission.node, Form.node],
++      })
++      const result = yield* Effect.gen(function* () {
++        const registry = yield* Tool.Service
++        return yield* executeTool(registry, {
++          sessionID,
++          ...toolIdentity,
++          call: {
++            type: "tool-call",
++            id: "call-question-unicode",
++            name: "question",
++            input: {
++              questions: [
++                { question: "First?", header: "Q1", options: [{ label: "Yes", description: "Yes" }] },
++                {
++                  question: "कौन सा विकल्प?",
++                  header: "Q2",
++                  options: [{ label: unicodeAnswer, description: "Hindi option" }],
++                  multiple: true,
++                },
++              ],
++            },
++          },
++        })
++      }).pipe(
++        Effect.provide(
++          AppNodeBuilder.build(LayerNode.group([Tool.node, node]), [
++            ...toolNodeReplacements(permission),
++            Form.node.replace(customForm),
++          ]),
++        ),
++      )
++
++      expect(result).toEqual({
++        status: "completed",
++        output: { answers: [[], [unicodeAnswer]] },
++        content: [
++          {
++            type: "text",
++            text: `User has answered your questions: "First?"="Unanswered", "कौन सा विकल्प?"="${unicodeAnswer}". You can now continue with the user's answers in mind.`,
++          },
++        ],
++        metadata: { answers: [[], [unicodeAnswer]] },
++      })
++    }),
++  )
+ })
+--- a/packages/core/test/form.test.ts
++++ b/packages/core/test/form.test.ts
+@@ -354,4 +354,45 @@
+       expect(yield* service.state(formID)).toEqual({ status: "answered", answer: { name: "Ava" } })
+     }),
+   )
++
++  it.effect("serializes concurrent reply and cancel so only one settles the form", () =>
++    Effect.gen(function* () {
++      const service = yield* Form.Service
++      const bus = yield* Bus.Service
++      const raceID = Form.ID.create("frm_race")
++      yield* service.create({
++        id: raceID,
++        sessionID: SessionSchema.ID.make("ses_race"),
++        title: "Race form",
++        fields: [{ key: "choice", type: "string", required: true }],
++      })
++      let repliedEvents = 0
++      let cancelledEvents = 0
++      const unsubscribe = yield* bus.listen((event) =>
++        Effect.sync(() => {
++          if (event.type === Form.Event.Replied.type && (event.data as { readonly id: string }).id === raceID) {
++            repliedEvents++
++          }
++          if (event.type === Form.Event.Cancelled.type && (event.data as { readonly id: string }).id === raceID) {
++            cancelledEvents++
++          }
++        }),
++      )
++      yield* Effect.addFinalizer(() => unsubscribe)
++
++      const [first, second] = yield* Effect.all(
++        [
++          service.reply({ id: raceID, answer: { choice: "A" } }).pipe(Effect.exit),
++          service.reply({ id: raceID, answer: { choice: "B" } }).pipe(Effect.exit),
++        ],
++        { concurrency: 2 },
++      )
++      expect([Exit.isSuccess(first), Exit.isSuccess(second)].filter(Boolean)).toHaveLength(1)
++      expect(repliedEvents).toBe(1)
++      expect(cancelledEvents).toBe(0)
++      const cancelExit = yield* service.cancel(raceID).pipe(Effect.exit)
++      expect(Exit.isFailure(cancelExit)).toBe(true)
++      expect(cancelledEvents).toBe(0)
++    }),
++  )
+ })
+--- a/packages/core/test/file-mutation.test.ts
++++ b/packages/core/test/file-mutation.test.ts
+@@ -276,6 +276,42 @@
+       }),
+     ),
+   )
++
++  it.live("serializes edits reaching the same file via relative path, absolute path, and symlink", () =>
++    withTempDir(({ path: directory }) =>
++      Effect.gen(function* () {
++        const realDir = path.join(directory, "real")
++        yield* Effect.promise(() => fs.mkdir(realDir, { recursive: true }))
++        const realFile = path.join(realDir, "shared.txt")
++        yield* Effect.promise(() => fs.writeFile(realFile, "init"))
++        const linkFile = path.join(directory, "link.txt")
++        yield* Effect.promise(() => fs.symlink(realFile, linkFile))
++        const firstStarted = yield* Deferred.make<void>()
++        const releaseFirst = yield* Deferred.make<void>()
++        const secondStarted = yield* Deferred.make<void>()
++
++        yield* Effect.gen(function* () {
++          const files = yield* FileMutation.Service
++          const first = yield* files
++            .withLock([path.relative(directory, realFile)])(
++              Deferred.succeed(firstStarted, undefined).pipe(Effect.andThen(Deferred.await(releaseFirst))),
++            )
++            .pipe(Effect.forkChild)
++          yield* Deferred.await(firstStarted)
++          const second = yield* files
++            .withLock([linkFile])(Deferred.succeed(secondStarted, undefined))
++            .pipe(Effect.forkChild)
++          yield* Effect.yieldNow
++          expect(yield* Deferred.isDone(secondStarted)).toBe(false)
++
++          yield* Deferred.succeed(releaseFirst, undefined)
++          yield* Deferred.await(secondStarted)
++          yield* Fiber.join(first)
++          yield* Fiber.join(second)
++        }).pipe(provide(directory))
++      }),
++    ),
++  )
+ })
+ 
+ function instrumentWrites(
