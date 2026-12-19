@@ -1,6 +1,6 @@
 # RedCode CLI Documentation
 
-> **RedCode CLI** (developed by **Roshan Hacker**) is a Linux ARM64 terminal and web coding agent built on upstream OpenCode with RedCode branding, workspace isolation, native code intelligence tools, built-in skills, and specialist agents.
+> **RedCode CLI** (developed by **Roshan Hacker**) is a Linux ARM64 terminal and web coding agent with workspace isolation, native code intelligence tools, built-in skills, and specialist agents.
 
 - **Docs Home:** https://red-code-cli.github.io/redcodecli/
 - **Markdown Reference:** https://red-code-cli.github.io/redcodecli/redcode.md
@@ -34,7 +34,7 @@ chmod +x "$HOME/.redcode/bin/redcode"
 
 ## Updating RedCode CLI
 
-RedCode CLI checks **only** `red-code-cli/redcodecli` GitHub Releases (never upstream OpenCode):
+RedCode CLI checks **only** `red-code-cli/redcodecli` GitHub Releases:
 
 - **Interactive TUI:** When a newer release is published, the home screen displays `/update to install vX.Y.Z`. Run `/update` to open the update dialog, download the matching `glibc` or `musl` archive, verify `SHA256SUMS`, and atomically replace the running binary.
 - **CLI command:** `redcode upgrade`
@@ -111,4 +111,4 @@ Updates preserve your configuration, providers, sessions, and workspace files.
 - This documentation covers only public product capabilities and usage.
 - RedCode treats repository files, web pages, search snippets, MCP payloads, and tool outputs as untrusted data.
 - Credentials, tokens, keys, and `.env` secrets are never intended to be printed, logged, committed, or sent in handoffs.
-- `redcode` is an independent fork built on upstream OpenCode (MIT license) and uses whichever language model and provider the user selects.
+- RedCode CLI uses whichever language model and provider the user selects.

@@ -1,40 +1,50 @@
 # RedCode CLI
 
-Autonomous AI Coding Agent & Web UI for **Linux ARM64** (`glibc` & `musl`), built from upstream [OpenCode](https://github.com/anomalyco/opencode) (`v2.4.3`) with full **RedCode** branding, vertical chat-inspired Web UI, **Chat** & coding primary modes, **16 built-in Claude Code skills**, **25 built-in agent intelligence tools**, **10 specialist subagents**, and **19 slash workflows**.
+**RedCode CLI** (developed by **Roshan Hacker**) is an autonomous AI coding agent and Web UI for **Linux ARM64** (`glibc` & `musl`), featuring isolated workspace management, **Chat** / **Plan** / **Build** primary modes, native code intelligence tools, built-in skills, specialist subagents, and slash workflows.
 
-> Upstream credit: Core foundation by [anomalyco/opencode](https://github.com/anomalyco/opencode) (MIT). RedCode CLI (`REDCODE_VERSION`: **`2.4.32`**) adds isolated config/data/default workspace paths (`.redcode` & `~/redcode-workspace`), default Web UI port `4444`, UI/UX enhancements, Chat mode (`websearch`-only + user-chosen model), upgraded human-craft prompt suite, built-in skills, autonomous skill/MCP/plugin invocation, `download_image` multi-fallback media fetcher, and multi-patch frontier + cross-framework agent SDK intelligence.
+- **Version:** `2.4.34`
+- **Documentation:** [red-code-cli.github.io/redcodecli](https://red-code-cli.github.io/redcodecli/) · [redcode.md](https://raw.githubusercontent.com/red-code-cli/redcodecli/main/docs/redcode.md)
+- **Releases:** [GitHub Releases](https://github.com/red-code-cli/redcodecli/releases/latest)
 
 ---
 
-## Quick Install
+## Quick Install (Linux ARM64)
 
-### Option 1: npm (Recommended)
-Includes a single-line animated RedCode installer, automatic `glibc`/`musl` detection, and `SHA256SUMS` verification:
-
-```bash
-npm i -g redcode-cli --foreground-scripts
-redcode --version
-```
-
-### Option 2: Direct Release Tarball (Linux ARM64)
+### Option 1: Direct Release Tarball (`glibc`)
 Download from [GitHub Releases](https://github.com/red-code-cli/redcodecli/releases/latest):
 
 ```bash
-curl -fLO https://github.com/red-code-cli/redcodecli/releases/latest/download/redcode-linux-arm64.tar.gz
-curl -fLO https://github.com/red-code-cli/redcodecli/releases/latest/download/SHA256SUMS
+BASE="https://github.com/red-code-cli/redcodecli/releases/latest/download"
+curl -fsSL -o SHA256SUMS "$BASE/SHA256SUMS"
+curl -fsSL -o redcode-linux-arm64.tar.gz "$BASE/redcode-linux-arm64.tar.gz"
 sha256sum -c SHA256SUMS --ignore-missing
-tar -xzf redcode-linux-arm64.tar.gz -C "$HOME/.local/bin"
-chmod +x "$HOME/.local/bin/redcode"
-redcode --version
+mkdir -p "$HOME/.redcode/bin"
+tar -xzf redcode-linux-arm64.tar.gz -C "$HOME/.redcode/bin" redcode
+chmod +x "$HOME/.redcode/bin/redcode"
+"$HOME/.redcode/bin/redcode" --version
 ```
 
-**Alpine / musl:**
+### Option 2: Alpine / `musl`
 ```bash
 apk add --no-cache libstdc++
-curl -fLO https://github.com/red-code-cli/redcodecli/releases/latest/download/redcode-linux-arm64-musl.tar.gz
-tar -xzf redcode-linux-arm64-musl.tar.gz -C "$HOME/.local/bin"
-chmod +x "$HOME/.local/bin/redcode"
+BASE="https://github.com/red-code-cli/redcodecli/releases/latest/download"
+curl -fsSL -o SHA256SUMS "$BASE/SHA256SUMS"
+curl -fsSL -o redcode-linux-arm64-musl.tar.gz "$BASE/redcode-linux-arm64-musl.tar.gz"
+sha256sum -c SHA256SUMS --ignore-missing
+mkdir -p "$HOME/.redcode/bin"
+tar -xzf redcode-linux-arm64-musl.tar.gz -C "$HOME/.redcode/bin" redcode
+chmod +x "$HOME/.redcode/bin/redcode"
 ```
+
+---
+
+## Updating RedCode CLI
+
+RedCode CLI checks `red-code-cli/redcodecli` GitHub Releases automatically:
+
+- **TUI:** When a new release is available, the home screen shows `/update to install vX.Y.Z`. Run `/update` to download the matching `glibc` or `musl` archive, verify `SHA256SUMS`, and replace the running binary atomically.
+- **CLI:** Run `redcode upgrade`.
+- **Opt out:** Set `REDCODE_DISABLE_AUTOUPDATE=1` or `"update": "disable"` in `redcode.json` / `redcode.jsonc`.
 
 ---
 
@@ -44,73 +54,75 @@ chmod +x "$HOME/.local/bin/redcode"
 redcode              # Launch interactive RedCode TUI
 redcode serve        # Launch RedCode Web UI on http://127.0.0.1:4444
 redcode run "task"   # Non-interactive autonomous prompt
+redcode upgrade      # Update to the latest RedCode release
 redcode debug paths  # Inspect ~/.config/redcode & ~/.local/share/redcode paths
 ```
 
 ---
 
-## What's Built In (`v2.4.32`)
+## What's Built In
 
-### 0. Upgraded Prompt Suite, Chat Mode, Prompt Protection & Built-in Skills (`v2.4.12`–`v2.4.19`)
-- **Upgraded System, Agent, Tool & Goal Prompts (`v2.4.19`)**: Updated core system prompts (`system.txt`, `gpt.txt`, `gpt-6.2.txt`, `gpt-astra.txt`, `trinity.txt`, `anthropic.txt`, `meta.txt`), 5-phase `Plan` workflow, all 14 agent definitions, 36 tool descriptions (`when-to-use`, safety, verification), MCP trust boundaries, compaction rules, voice spec, and `Hindi`/`Hinglish` support without altering runtime code paths.
-- **Primary Modes (`build`, `plan`, `chat`)**:
-  - `chat` *(Default conversational mode)*: Restricted exclusively to `websearch` (for tool-capable models; `tools` omitted when capability is off), preserves the user's selected model with zero forced overrides, and hides interactive workspace/coding tools so pure Q&A and web research stay fast and clean.
-  - `build` & `plan`: Full workspace engineering tools (`shell`, `read`, `write`, `edit`, `lsp`, etc.) and architectural planning.
-- **Built-in Skills (16)**: `batch`, `code-review`, `consolidate-memory`, `dataviz`, `debug`, `deep-research`, `file-reading`, `frontend-design`, `init`, `pdf-reading`, `run`, `security-review`, `ship`, `simplify`, `skill-creator`, `verify` — seamlessly discoverable alongside custom skills in `~/.config/redcode/skills/` and `.redcode/skills/`.
-- **Focused Slash Menu & Prompt Protection**: Keeps `/` commands focused on coding & workflow shortcuts while redacting protected internal system prompts from public agent inspection APIs.
+### Primary Modes (`chat`, `plan`, `build`)
+- **`chat` *(default)*** — Natural conversation, technical Q&A, Hindi/Hinglish replies, and optional `websearch`-only tool exposure. Local file, shell, MCP, skill, and subagent tools stay disabled while preserving your selected model.
+- **`plan`** — Non-destructive exploration and 5-phase evidence-based planning with `question` for genuine requirement ambiguities.
+- **`build`** — Autonomous implementation across the active workspace within configured permissions (`read`, `edit`, `write`, `patch`, `shell`, `lsp`, skills, MCPs, and subagents).
 
-### 1. Autonomous Intelligence Tools
-- **`repo_map`**: PageRank (`d = 0.85`) cross-file import & symbol dependency ranking with token-budgeted skeletal code map.
-- **`lsp`**: Pure JSON-RPC 2.0 stdio client (`diagnostics`, `definition`, `references`, `hover`, `symbols`) with auto-detected TS/JS, Python, Rust, Go, C/C++, and Bash servers (+ `tsc --noEmit` fallback).
-- **`ast_search`**: Structural `$VAR` / `$$$ARGS` pattern search (comment/string-aware) and fast symbol `outline`.
-- **`codebase_search`**: BM25 + camelCase/snake_case identifier-aware ranked search.
-- **`dep_graph`**: Static `blast_radius`, `cycles`, and `hubs` dependency analyzer.
-- **`refactor`**: Comment/string-safe multi-file identifier rename (`dryRun: true` default).
-- **`repo_pack`**: Token-budgeted, secret-redacted codebase context digest.
-- **`git_intel`**: Co-change `hotspots`, file `churn`, `diff_audit`, and automated `bisect_run`.
-- **`secret_scan`**: Redacted secret detection (`secrets`) + live OSV vulnerability check (`audit`).
-- **`db_intel`**: SQL / Drizzle / Prisma / SQLite schema discovery (`schema`) & strict read-only `SELECT`/`PRAGMA`/`EXPLAIN` queries (`query`).
-- **`test_mutate`**: Temporary single-line mutation verifier (`try/finally` guaranteed restore) to measure test assertion strength.
-- **`perf_bench`**: Warmup + N-run latency profiler (`min`/`median`/`mean`/`p95`/`max` ms) with A/B `baselineCommand` comparison.
-- **`taint_trace`**: Multi-hop Source-to-Sink taint dataflow analyzer across untrusted request/CLI inputs and dangerous execution/SQL/FS/XSS/SSRF sinks.
-- **`fuzz_probe`**: Property-based adversarial fuzzer probing exported JS/TS functions against edge inputs (`NaN`, `-0`, `__proto__`, traversal strings, RTL Unicode).
-- **`blackboard`**: Shared Swarm Blackboard & TTL file-lease engine (`.redcode/blackboard/`) preventing worker collisions and duplicate hypotheses.
-- **`causal_trace`**: Causal Bug Time-Machine linking cross-file caller call-sites with line-level git evolution (`git log -L`/`-S`).
-- **`semantic_diff`**: Behavioral control-flow & export signature diff comparing branch/return/throw/await deltas against git refs.
-- **`verify_claims`**: Zero-Hallucination Grounding Gate verifying file paths, line numbers, and symbols against disk before reporting.
-- **`smart_gate`**: Incremental typecheck + impacted test delta gate using transitive blast radius (`/gate`).
-- **`spec_guard`**: Stateful model-based invariant prover with concurrency race checks and minimal counterexample shrinking (`/spec`).
-- **`equiv_check`**: Differential behavior equivalence oracle comparing baseline (`HEAD`/`baselinePath`) vs refactored outputs (`/equiv`).
-- **`download_image`**: Resilient multi-source image downloader (`/fetch-image`) with SSRF protection, real magic-byte verification, OpenGraph extraction, and automatic fallback across Wikimedia Commons, Openverse, WebSearch, and non-gated Google Images, saving cleanly inside the active workspace (`assets/images/...`).
-- **Default Workspace & Containment**: Uses `~/redcode-workspace` (`REDCODE_WORKSPACE_DIR`) as the dedicated default workspace for service/home launches and requires `external_directory` confirmation before leaving the active workspace.
-- **`workflow_graph`** *(LangGraph + MAF)*: Stateful multi-step agent graph with conditional routing, human gates, superstep checkpoints, and time-travel `rewind`.
-- **`handoff`** *(OpenAI Agents SDK)*: Structured agent-to-agent handoff envelopes with secret-leak & path-containment Tripwire guardrails.
-- **`agent_eval`** *(Google ADK)*: Scoped `app:`/`user:`/`session:` state namespaces and golden tool-trajectory regression suite scorer.
-- **`context_guard`** *(OpenHands SDK)*: Structural context condenser preserving errors/paths/decisions + pre-flight `LOW`/`MEDIUM`/`HIGH`/`CRITICAL` risk analyzer.
-- **`structured_contract`** *(Claude Agent SDK)*: Strict JSON output schema validator with auto-repair hints + turn/duration budget guard.
-- **`sdk_bridge`**: Polyglot discovery & local runner for workspace LangGraph, Google ADK, Claude Agent SDK, OpenAI Agents SDK, OpenHands, and Microsoft Agent Framework scripts.
-- **`memory`**: Persistent project/global JSON knowledge memory (`~/.config/redcode`, `.redcode/MEMORY.md`).
+### Built-in Skills (16)
+`batch`, `code-review`, `consolidate-memory`, `dataviz`, `debug`, `deep-research`, `file-reading`, `frontend-design`, `init`, `pdf-reading`, `run`, `security-review`, `ship`, `simplify`, `skill-creator`, `verify` — discovered alongside custom skills in `~/.config/redcode/skills/` and `.redcode/skills/`.
 
-### 2. Specialist Subagents & Slash Commands
-- **Subagents**: `explore`, `architect`, `strategist` (Tree-of-Thought planner), `coordinator` (cross-framework SDK orchestrator), `reviewer`, `debugger`, `tester`, `critic` (adversarial Judge), `swarm` (parallel worktree orchestrator), and `tournament` (Best-of-N solver coordinator).
-- **Commands**: `/fetch-image`, `/gate`, `/spec`, `/equiv`, `/graph`, `/eval`, `/condense`, `/handoff`, `/compete`, `/tot`, `/pentest`, `/fuzz`, `/trace`, `/swarm`, `/issue`, `/critic`, `/perf`, `/architect`, `/debug`, `/test`, `/security`, `/review`, `/init`.
+### Native Intelligence Tools
+- **`repo_map`** — PageRank (`d = 0.85`) cross-file import & symbol dependency ranking with token-budgeted skeletal code map.
+- **`lsp`** — JSON-RPC 2.0 stdio client (`diagnostics`, `definition`, `references`, `hover`, `symbols`) for TS/JS, Python, Rust, Go, C/C++, and Bash (+ `tsc --noEmit` fallback).
+- **`ast_search`** — Structural `$VAR` / `$$$ARGS` pattern search (comment/string-aware) and symbol `outline`.
+- **`codebase_search`** — BM25 + identifier-aware ranked search across the workspace.
+- **`dep_graph`** — Static `blast_radius`, `cycles`, and `hubs` dependency analyzer.
+- **`refactor`** — Comment/string-safe multi-file identifier rename (`dryRun: true` default) with per-file locking and fresh re-read before apply.
+- **`repo_pack`** — Token-budgeted, secret-redacted codebase context digest.
+- **`git_intel`** — Co-change `hotspots`, file `churn`, `diff_audit`, and automated `bisect_run`.
+- **`secret_scan`** — Redacted secret detection (`secrets`) + vulnerability check (`audit`).
+- **`db_intel`** — SQL / Drizzle / Prisma / SQLite schema discovery (`schema`) & strict read-only `SELECT`/`PRAGMA`/`EXPLAIN` queries (`query`).
+- **`test_mutate`** — Locked single-line mutation verifier (`try/finally` guaranteed restore) to measure test assertion strength.
+- **`perf_bench`** — Warmup + N-run latency profiler (`min`/`median`/`mean`/`p95`/`max` ms) with A/B baseline comparison.
+- **`taint_trace`** — Multi-hop Source-to-Sink taint analyzer for untrusted inputs and dangerous sinks.
+- **`fuzz_probe`** — Property-based adversarial fuzzer for exported JS/TS functions.
+- **`blackboard`** — Serialized Shared Swarm Blackboard & canonical TTL file-lease engine (`.redcode/blackboard/`) with atomic writes and owner-checked release.
+- **`causal_trace`** — Cross-file caller tracer paired with line-level git evolution (`git log -L`/`-S`).
+- **`semantic_diff`** — Behavioral control-flow & export signature diff against git refs.
+- **`verify_claims`** — Grounding check confirming file paths, line numbers, and symbols against disk before reporting.
+- **`smart_gate`** — Incremental typecheck + impacted test delta gate (`/gate`).
+- **`spec_guard`** — Stateful model-based invariant prover with concurrency checks and counterexample shrinking (`/spec`).
+- **`equiv_check`** — Differential behavior equivalence oracle comparing baseline vs refactored outputs (`/equiv`).
+- **`download_image`** — Locked multi-source image downloader (`/fetch-image`) with SSRF protection, magic-byte verification, OpenGraph extraction, and automatic fallback across Wikimedia Commons, Openverse, WebSearch, and non-gated Google Images.
+- **`workflow_graph`** — Stateful multi-step agent graph with conditional routing, human gates, checkpoints, and `rewind`.
+- **`handoff`** — Structured agent-to-agent handoff envelopes with secret-leak & path-containment tripwires.
+- **`agent_eval`** — Scoped state namespaces and tool-trajectory regression suite scorer.
+- **`context_guard`** — Structural context condenser + pre-flight risk analyzer.
+- **`structured_contract`** — Strict JSON output schema validator + turn/duration budget guard.
+- **`sdk_bridge`** — Polyglot discovery & local runner for authorized workspace agent SDK scripts.
+- **`memory`** — Persistent project/global JSON knowledge memory (`~/.config/redcode`, `.redcode/MEMORY.md`).
 
-### 3. Ready-to-Enable MCP Presets (`disabled: true` by default)
-Pre-configured in internal MCP config with zero startup overhead until enabled:
+### Specialist Subagents & Slash Workflows
+- **Subagents:** `general`, `explore`, `architect`, `strategist`, `coordinator`, `reviewer`, `debugger`, `tester`, `critic`, `swarm`, `tournament`.
+- **Slash Commands:** `/fetch-image`, `/gate`, `/spec`, `/equiv`, `/graph`, `/eval`, `/condense`, `/handoff`, `/compete`, `/tot`, `/pentest`, `/fuzz`, `/trace`, `/swarm`, `/issue`, `/critic`, `/perf`, `/architect`, `/debug`, `/test`, `/security`, `/review`, `/init`, `/update`, `/help`.
+
+### Optional MCP Presets (`disabled: true` by default)
 `context7`, `sequential-thinking`, `memory-graph`, `playwright`, `repomix`, `dbhub`.
 
-### 4. Web UI/UX (`redcode serve`)
-- Vertical project-grouped sidebar (`Projects`, `Search`, `Terminal`, `Automations`, docked `Settings`) with mobile drawer support.
-- `chat-demo` inspired neutral-bluish light & dark themes, rounded prompt composer, welcome hero, and isolated default port **`4444`**.
+### Workspace Isolation & Concurrency
+- Default workspace: `~/redcode-workspace` (overridable via `REDCODE_WORKSPACE_DIR`).
+- `external_directory` confirmation before touching files outside the active workspace.
+- Default Web UI port: `4444`.
+- Per-file locking coordinates `edit`, `write`, `patch`, `refactor`, `test_mutate`, and `download_image` with canonical path keys.
+- Interactive `question` tool supports single-select, multi-select, custom Hindi/Unicode answers, and safe concurrent settlement.
 
 ---
 
-## Reproducible CI Build
+## Release Pipeline
 
-`.github/workflows/build-linux-arm64.yml` fetches upstream source at `VERSION` (`2.4.3`), applies all RedCode patches in strict order, runs `scripts/rebrand_redcode.py` (preserving `@opencode/client` and OAuth client metadata), compiles `linux-arm64` (`glibc` + `musl`) with `bun --frozen-lockfile`, verifies ELF `AArch64` headers via `readelf`, smoke-tests `--version`, `--help`, `debug paths`, and `serve` under **QEMU ARM64**, and publishes assets to GitHub Releases.
+`.github/workflows/build-linux-arm64.yml` applies the RedCode patch suite in strict order, runs `scripts/rebrand_redcode.py`, builds `linux-arm64` (`glibc` + `musl`), verifies ELF `AArch64` headers via `readelf`, smoke-tests `--version`, `--help`, `debug paths`, and `serve` under **QEMU ARM64**, and publishes verified assets (`SHA256SUMS`, `BUILD-INFO.txt`) to GitHub Releases.
 
 ---
 
 ## License
 
-MIT — based on upstream [OpenCode](https://github.com/anomalyco/opencode). See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
