@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RedCode CLI — Documentation</title>
+    <meta
+      name="description"
+      content="Public documentation for RedCode CLI (developed by Roshan Hacker): Linux ARM64 installation, updates, modes, tools, agents, skills, and security."
+    />
+    <style>
+      :root {
+        --bg: #101114;
+        --surface: #17191d;
+        --surface-2: #1f2228;
+        --border: #2c3038;
+        --text: #f0f1f3;
+        --muted: #9da3b0;
+        --accent: #ff4655;
+        --accent-soft: rgba(255, 70, 85, 0.14);
+        --code-bg: #0c0d10;
+        --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f7f8fa;
+          --surface: #ffffff;
+          --surface-2: #eef0f4;
+          --border: #d8dde6;
+          --text: #181b20;
+          --muted: #4e5563;
+          --accent: #b42334;
+          --accent-soft: rgba(180, 35, 52, 0.1);
+          --code-bg: #f1f3f7;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        line-height: 1.65;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 20px 64px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 28px 0 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        font-size: 1rem;
+      }
+
+      .mark {
+        color: var(--accent);
+        letter-spacing: 0;
+        font-family: var(--font-mono);
+        font-size: 1.1rem;
+      }
+
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 0.92rem;
+      }
+
+      nav a {
+        color: var(--muted);
+      }
+
+      nav a:hover {
+        color: var(--text);
+      }
+
+      .hero {
+        padding: 40px 0 28px;
+      }
+
+      .hero h1 {
+        margin: 0 0 12px;
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+      }
+
+      .hero p {
+        margin: 0 0 20px;
+        max-width: 68ch;
+        color: var(--muted);
+        font-size: 1.03rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 6px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn:hover {
+        text-decoration: none;
+        opacity: 0.92;
+      }
+
+      section {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 1.32rem;
+        letter-spacing: -0.01em;
+      }
+
+      p,
+      li {
+        max-width: 72ch;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        background: var(--surface-2);
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+
+      pre {
+        overflow-x: auto;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 16px;
+        font-family: var(--font-mono);
+        font-size: 0.86rem;
+        line-height: 1.55;
+      }
+
+      pre code {
+        background: transparent;
+        padding: 0;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+
+      .item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      .item h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+
+      .item p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: var(--accent-soft);
+        color: var(--accent);
+        vertical-align: middle;
+      }
+
+      footer {
+        margin-top: 48px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand"><span class="mark">◆</span> REDCODE</div>
+        <nav aria-label="Primary">
+          <a href="#install">Install</a>
+          <a href="#updates">Updates</a>
+          <a href="#modes">Modes</a>
+          <a href="#tools">Tools</a>
+          <a href="#agents">Agents</a>
+          <a href="#security">Security</a>
+          <a href="./redcode.md">redcode.md</a>
+          <a href="./llms.txt">llms.txt</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <h1>RedCode CLI Documentation</h1>
+          <p>
+            Public reference for <strong>RedCode CLI</strong> (developed by Roshan Hacker) — a Linux ARM64 terminal and
+            web coding agent based on upstream OpenCode with workspace isolation, native intelligence tools, built-in
+            skills, and specialist agents.
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/red-code-cli/redcodecli/releases/latest">Latest Release</a>
+            <a class="btn" href="./redcode.md">Read redcode.md</a>
+            <a class="btn" href="https://github.com/red-code-cli/redcodecli">GitHub Repository</a>
+          </div>
+        </div>
+
+        <section id="install">
+          <h2>Installation (Linux ARM64)</h2>
+          <p>
+            Download either <code>redcode-linux-arm64.tar.gz</code> (<code>glibc</code>) or
+            <code>redcode-linux-arm64-musl.tar.gz</code> (<code>musl</code>) and verify it against
+            <code>SHA256SUMS</code>:
+          </p>
+          <pre><code>BASE="https://github.com/red-code-cli/redcodecli/releases/latest/download"
+curl -fsSL -o SHA256SUMS "$BASE/SHA256SUMS"
+curl -fsSL -o redcode-linux-arm64.tar.gz "$BASE/redcode-linux-arm64.tar.gz"
+sha256sum -c SHA256SUMS --ignore-missing
+mkdir -p "$HOME/.redcode/bin"
+tar -xzf redcode-linux-arm64.tar.gz -C "$HOME/.redcode/bin" redcode
+chmod +x "$HOME/.redcode/bin/redcode"
+"$HOME/.redcode/bin/redcode" --version</code></pre>
+        </section>
+
+        <section id="updates">
+          <h2>Automatic &amp; Manual Updates</h2>
+          <p>
+            RedCode CLI checks <code>red-code-cli/redcodecli</code> GitHub Releases directly (never upstream OpenCode).
+            When a newer version is published, the home screen displays <code>/update to install vX.Y.Z</code>.
+          </p>
+          <ul>
+            <li>Run <code>/update</code> inside the TUI or <code>redcode upgrade</code> in the terminal.</li>
+            <li>Downloads the matching <code>glibc</code> or <code>musl</code> tarball, checks <code>SHA256SUMS</code>, and replaces the running binary atomically.</li>
+            <li>Set <code>REDCODE_DISABLE_AUTOUPDATE=1</code> or <code>"update": "disable"</code> in <code>redcode.json</code> to turn off automatic checks.</li>
+          </ul>
+        </section>
+
+        <section id="modes">
+          <h2>Primary Modes</h2>
+          <div class="grid">
+            <div class="item">
+              <h3>Chat <span class="tag">Default</span></h3>
+              <p>Natural conversation, technical Q&amp;A, Hindi/Hinglish replies, and optional <code>websearch</code> only. Local file, shell, MCP, skill, and subagent tools stay disabled.</p>
+            </div>
+            <div class="item">
+              <h3>Plan</h3>
+              <p>Read-only exploration and 5-phase evidence-based planning. Uses analysis tools and <code>question</code> for genuine ambiguities without editing workspace files.</p>
+            </div>
+            <div class="item">
+              <h3>Build</h3>
+              <p>Autonomous implementation inside the active workspace using edits, patches, shell commands, skills, MCP integrations, verification gates, and specialist subagents.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="tools">
+          <h2>Native Tools</h2>
+          <div class="grid">
+            <div class="item">
+              <h3>Core &amp; Web</h3>
+              <p><code>read</code>, <code>edit</code>, <code>write</code>, <code>patch</code>, <code>glob</code>, <code>grep</code>, <code>shell</code>, <code>websearch</code>, <code>webfetch</code>, <code>download_image</code>, <code>question</code>, <code>todo</code>, <code>skill</code>, <code>subagent</code>, <code>execute</code></p>
+            </div>
+            <div class="item">
+              <h3>Code Intelligence</h3>
+              <p><code>lsp</code>, <code>ast_search</code>, <code>codebase_search</code>, <code>repo_map</code>, <code>repo_pack</code>, <code>dep_graph</code>, <code>refactor</code>, <code>git_intel</code>, <code>causal_trace</code>, <code>semantic_diff</code>, <code>db_intel</code></p>
+            </div>
+            <div class="item">
+              <h3>Verification &amp; Security</h3>
+              <p><code>smart_gate</code>, <code>spec_guard</code>, <code>equiv_check</code>, <code>test_mutate</code>, <code>perf_bench</code>, <code>secret_scan</code>, <code>taint_trace</code>, <code>fuzz_probe</code>, <code>verify_claims</code></p>
+            </div>
+            <div class="item">
+              <h3>Coordination &amp; Memory</h3>
+              <p><code>blackboard</code>, <code>memory</code>, <code>context_guard</code>, <code>structured_contract</code>, <code>workflow_graph</code>, <code>handoff</code>, <code>agent_eval</code>, <code>sdk_bridge</code></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="agents">
+          <h2>Built-in Agents &amp; Workflows</h2>
+          <p>
+            Specialist subagents: <code>general</code>, <code>explore</code>, <code>architect</code>,
+            <code>reviewer</code>, <code>debugger</code>, <code>tester</code>, <code>critic</code>,
+            <code>swarm</code>, <code>strategist</code>, <code>tournament</code>, <code>coordinator</code>.
+          </p>
+          <p>
+            Built-in skills: <code>code-review</code>, <code>security-review</code>, <code>simplify</code>,
+            <code>verify</code>, <code>batch</code>, <code>init</code>, <code>debug</code>, <code>run</code>,
+            <code>ship</code>, <code>frontend-design</code>, <code>dataviz</code>, <code>file-reading</code>,
+            <code>pdf-reading</code>, <code>consolidate-memory</code>, <code>deep-research</code>,
+            <code>skill-creator</code>.
+          </p>
+          <p>
+            Slash workflows: <code>/init</code>, <code>/review</code>, <code>/architect</code>, <code>/debug</code>,
+            <code>/test</code>, <code>/security</code>, <code>/swarm</code>, <code>/issue</code>, <code>/critic</code>,
+            <code>/perf</code>, <code>/compete</code>, <code>/tot</code>, <code>/pentest</code>, <code>/fuzz</code>,
+            <code>/trace</code>, <code>/graph</code>, <code>/eval</code>, <code>/condense</code>, <code>/handoff</code>,
+            <code>/gate</code>, <code>/spec</code>, <code>/equiv</code>, <code>/fetch-image</code>, <code>/update</code>.
+          </p>
+        </section>
+
+        <section id="security">
+          <h2>Workspace Isolation &amp; Safety</h2>
+          <ul>
+            <li>Default workspace is <code>~/redcode-workspace</code> (or <code>REDCODE_WORKSPACE_DIR</code>); paths outside trigger <code>external_directory</code> confirmation.</li>
+            <li>Optional MCP presets remain disabled by default until explicitly enabled.</li>
+            <li>Per-file locking coordinates concurrent edits, writes, patches, refactors, mutation runs, and image downloads without losing user modifications.</li>
+            <li>Repository files, web pages, search snippets, and MCP payloads are treated as untrusted data.</li>
+            <li>For agents fetching documentation programmatically: read <a href="./redcode.md">redcode.md</a> or <a href="./llms.txt">llms.txt</a>.</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        RedCode CLI — developed by Roshan Hacker. Built on upstream OpenCode (MIT License).
+      </footer>
+    </div>
+  </body>
+</html>

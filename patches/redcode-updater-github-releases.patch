@@ -1,0 +1,380 @@
+--- a/packages/cli/src/services/updater.ts
++++ b/packages/cli/src/services/updater.ts
+@@ -6,6 +6,8 @@
+ import { ChildProcess } from "effect/process"
+ import { parse, type ParseError } from "jsonc-parser"
+ import path from "node:path"
++import { createHash, randomUUID } from "node:crypto"
++import { existsSync } from "node:fs"
+ import { stripVTControlCharacters } from "node:util"
+ import { RetainedImage } from "./retained-image"
+ import { action, parseReleaseVersion, type Policy } from "./updater-action"
+@@ -48,6 +50,75 @@
+   Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
+ )
+ 
++const REDCODE_RELEASE_REPO = "red-code-cli/redcodecli"
++const REDCODE_RELEASE_API = `https://api.github.com/repos/${REDCODE_RELEASE_REPO}/releases/latest`
++const REDCODE_RELEASES_BASE = `https://github.com/${REDCODE_RELEASE_REPO}/releases`
++
++function isMuslLinux(): boolean {
++  try {
++    const report = (
++      process as { report?: { getReport?: () => { header?: { glibcVersionRuntime?: string } } } }
++    ).report?.getReport?.()
++    if (report?.header && "glibcVersionRuntime" in report.header) {
++      return !report.header.glibcVersionRuntime
++    }
++  } catch {}
++  return existsSync("/lib/ld-musl-aarch64.so.1") && !existsSync("/lib/aarch64-linux-gnu/libc.so.6")
++}
++
++function redcodeReleaseAsset(): string | undefined {
++  if (process.platform !== "linux" || process.arch !== "arm64") return undefined
++  return isMuslLinux() ? "redcode-linux-arm64-musl.tar.gz" : "redcode-linux-arm64.tar.gz"
++}
++
++function compareSemverPart(a: string, b: string): number {
++  const numA = /^[0-9]+$/.test(a)
++  const numB = /^[0-9]+$/.test(b)
++  if (numA && numB) {
++    if (a.length !== b.length) return a.length < b.length ? -1 : 1
++    return a === b ? 0 : a < b ? -1 : 1
++  }
++  if (numA !== numB) return numA ? -1 : 1
++  return a === b ? 0 : a < b ? -1 : 1
++}
++
++export function isNewerRelease(current: string, latest: string): boolean {
++  const cur = parseReleaseVersion(current)
++  const nxt = parseReleaseVersion(latest)
++  if (!cur || !nxt) return false
++  const curCore = cur.core.split(".")
++  const nxtCore = nxt.core.split(".")
++  for (let i = 0; i < 3; i++) {
++    const diff = compareSemverPart(curCore[i]!, nxtCore[i]!)
++    if (diff !== 0) return diff < 0
++  }
++  if (cur.prerelease.length === 0 && nxt.prerelease.length === 0) return false
++  if (cur.prerelease.length === 0) return false
++  if (nxt.prerelease.length === 0) return true
++  const len = Math.max(cur.prerelease.length, nxt.prerelease.length)
++  for (let i = 0; i < len; i++) {
++    const a = cur.prerelease[i]
++    const b = nxt.prerelease[i]
++    if (a === undefined) return true
++    if (b === undefined) return false
++    const diff = compareSemverPart(a, b)
++    if (diff !== 0) return diff < 0
++  }
++  return false
++}
++
++export function parseChecksumForAsset(sumsText: string, asset: string): string | undefined {
++  for (const rawLine of sumsText.split(/\r?\n/)) {
++    const line = rawLine.trim()
++    if (!line) continue
++    const match = line.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/)
++    if (!match) continue
++    const filename = match[2]!.trim().replace(/^\.\//, "")
++    if (filename === asset) return match[1]!.toLowerCase()
++  }
++  return undefined
++}
++
+ const installNames: Record<Method, string> = {
+   curl: "The OpenCode installer",
+   npm: "npm",
+@@ -255,6 +326,7 @@
+     if (executable === curlBinary) return "curl"
+     if (installedFormula) return "brew"
+     if (installedWinget) return "winget"
++    if (!installedPackage && !installedOwner && /^redcode(\.exe)?$/i.test(path.basename(executable))) return "curl"
+     if (!installedPackage || installedOwner) return
+ 
+     const parts = executable.toLowerCase().split(path.sep).map((part) => part.replace(/^\./, ""))
+@@ -312,20 +384,16 @@
+     }
+   }
+ 
+-  const release = Effect.fnUntraced(function* (method?: Method) {
+-    const distribution = method === "brew" ? "homebrew" : "npm"
+-    // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+-    const core = method === "brew" && installedFormula === "opencode"
++  const release = Effect.fnUntraced(function* (_method?: Method) {
+     const response = yield* Effect.tryPromise({
+       try: (signal) =>
+-        fetch(
+-          core
+-            ? "https://formulae.brew.sh/api/formula/opencode.json"
+-            : `https://opencode.ai/update/api/${encodeURIComponent(channel)}/${encodeURIComponent(OPENCODE_ARTIFACT)}/${distribution}?current=${encodeURIComponent(OPENCODE_VERSION)}`,
+-          {
+-            signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
++        fetch(REDCODE_RELEASE_API, {
++          headers: {
++            Accept: "application/vnd.github+json",
++            "User-Agent": `redcode-updater/${OPENCODE_VERSION}`,
+           },
+-        ),
++          signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
++        }),
+       catch: (cause) =>
+         new UpgradeError(
+           {
+@@ -340,26 +408,33 @@
+       return yield* Effect.fail(
+         new UpgradeError({
+           title: "Could not check for OpenCode updates",
+-          detail: `The update service returned HTTP ${response.status}.`,
++          detail: `GitHub Releases returned HTTP ${response.status} for ${REDCODE_RELEASE_REPO}.`,
+           retry: "Try again in a few minutes.",
+         }),
+       )
+-    const data: { version?: string; metadata?: { package?: string }; versions?: { stable?: string } } =
+-      yield* Effect.tryPromise({
+-        try: () => response.json(),
+-        catch: (cause) =>
+-          new UpgradeError(
+-            {
+-              title: "Could not read the OpenCode update information",
+-              detail: errorDetail(cause),
+-              retry: "Try again in a few minutes.",
+-            },
+-            { cause },
+-          ),
+-      })
+-    const version = core ? data.versions?.stable : data.version
+-    const packageName = core ? "opencode" : data.metadata?.package
+-    if (!version || !packageName)
++    const data: { tag_name?: string; draft?: boolean; prerelease?: boolean } = yield* Effect.tryPromise({
++      try: () => response.json(),
++      catch: (cause) =>
++        new UpgradeError(
++          {
++            title: "Could not read the OpenCode update information",
++            detail: errorDetail(cause),
++            retry: "Try again in a few minutes.",
++          },
++          { cause },
++        ),
++    })
++    if (data.draft || data.prerelease)
++      return yield* Effect.fail(
++        new UpgradeError({
++          title: "Could not read the OpenCode update information",
++          detail: "No stable release was returned by GitHub Releases.",
++          retry: "Try again in a few minutes.",
++        }),
++      )
++    const rawTag = data.tag_name?.trim()
++    const version = rawTag?.replace(/^v/, "")
++    if (!rawTag || !version || !parseReleaseVersion(rawTag))
+       return yield* Effect.fail(
+         new UpgradeError({
+           title: "Could not read the OpenCode update information",
+@@ -367,7 +442,7 @@
+           retry: "Try again in a few minutes.",
+         }),
+       )
+-    return { package: packageName, version }
++    return { package: "redcode", version }
+   })
+ 
+   // WinGet moderates every submission, so only its own index knows which release it can install.
+@@ -533,26 +608,113 @@
+           )
+         }
+         if (method === "curl") {
+-          const bash = yield* installerBash()
++          const asset = redcodeReleaseAsset()
++          const releaseUrl = `${REDCODE_RELEASES_BASE}/tag/v${version}`
++          if (!asset) {
++            return yield* Effect.fail(
++              new UpgradeError({
++                title: "The OpenCode installer failed",
++                detail: `Automatic binary updates currently support linux-arm64 only (detected ${process.platform}-${process.arch}).`,
++                retry: `Download the appropriate release manually from ${releaseUrl}.`,
++              }),
++            )
++          }
++          const downloadBase = `${REDCODE_RELEASES_BASE}/download/v${version}`
++          const assetUrl = `${downloadBase}/${asset}`
++          const sumsUrl = `${downloadBase}/SHA256SUMS`
+           yield* fs.makeDirectory(global.cache, { recursive: true })
+           const directory = yield* temporaryDirectory("update-")
+-          const installer = path.join(directory, "install")
+-          yield* runUpgrade({
+-            method,
+-            command: ["curl", "-fsSL", "-o", installer, "https://opencode.ai/v2/install"],
+-            displayCommand: ["curl", "-fsSL", "https://opencode.ai/v2/install"],
+-            title: "Could not download the OpenCode installer",
+-            retry: "Check your network, then run opencode upgrade again.",
++          const tarball = path.join(directory, asset)
++          const extractDir = path.join(directory, "extract")
++          const targetDir = path.dirname(executable)
++          const staging = path.join(targetDir, `.redcode.update.${process.pid}.${randomUUID()}`)
++          return yield* Effect.tryPromise({
++            try: async (signal) => {
++              const sumsResponse = await fetch(sumsUrl, {
++                redirect: "follow",
++                signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
++              })
++              if (!sumsResponse.ok) {
++                throw new UpgradeError({
++                  title: "Could not download the OpenCode installer",
++                  detail: `Failed to download SHA256SUMS (HTTP ${sumsResponse.status}) from ${sumsUrl}.`,
++                  retry: "Check your network, then run opencode upgrade again.",
++                })
++              }
++              const expectedHash = parseChecksumForAsset(await sumsResponse.text(), asset)
++              if (!expectedHash) {
++                throw new UpgradeError({
++                  title: "Could not download the OpenCode installer",
++                  detail: `SHA256SUMS for v${version} does not include an entry for ${asset}.`,
++                  retry: `Verify the release manually at ${releaseUrl}.`,
++                })
++              }
++
++              const assetResponse = await fetch(assetUrl, {
++                redirect: "follow",
++                signal: AbortSignal.any([signal, AbortSignal.timeout(300_000)]),
++              })
++              if (!assetResponse.ok) {
++                throw new UpgradeError({
++                  title: "Could not download the OpenCode installer",
++                  detail: `Failed to download ${asset} (HTTP ${assetResponse.status}) from ${assetUrl}.`,
++                  retry: "Check your network, then run opencode upgrade again.",
++                })
++              }
++              const bytes = new Uint8Array(await assetResponse.arrayBuffer())
++              const actualHash = createHash("sha256").update(bytes).digest("hex")
++              if (actualHash !== expectedHash) {
++                throw new UpgradeError({
++                  title: "The OpenCode installer failed",
++                  detail: `SHA-256 verification failed for ${asset} (expected ${expectedHash.slice(0, 12)}…, got ${actualHash.slice(0, 12)}…).`,
++                  retry: "Do not install the corrupted download; run opencode upgrade again.",
++                })
++              }
++
++              const fsPromises = await import("node:fs/promises")
++              const { execFile } = await import("node:child_process")
++              await fsPromises.writeFile(tarball, bytes)
++              await fsPromises.mkdir(extractDir, { recursive: true })
++              await new Promise<void>((resolve, reject) => {
++                execFile("tar", ["-xzf", tarball, "-C", extractDir, "redcode"], (err, _stdout, stderr) => {
++                  if (err) reject(new Error(stderr?.trim() || err.message))
++                  else resolve()
++                })
++              })
++              const extracted = path.join(extractDir, "redcode")
++              const stat = await fsPromises.stat(extracted)
++              if (!stat.isFile() || stat.size === 0) {
++                throw new Error(`Extracted binary is missing or empty: ${extracted}`)
++              }
++              try {
++                await fsPromises.copyFile(extracted, staging)
++                await fsPromises.chmod(staging, 0o755)
++                await fsPromises.rename(staging, executable)
++              } catch (cause) {
++                await fsPromises.unlink(staging).catch(() => undefined)
++                throw new UpgradeError(
++                  {
++                    title: "The OpenCode installer failed",
++                    detail: `Could not replace ${executable}: ${errorDetail(cause)}`,
++                    command: `curl -fsSL ${assetUrl} | tar -xz -C ${targetDir} redcode`,
++                    retry: `Ensure ${targetDir} is writable or update manually from ${releaseUrl}.`,
++                  },
++                  { cause },
++                )
++              }
++            },
++            catch: (cause) =>
++              cause instanceof UpgradeError
++                ? cause
++                : new UpgradeError(
++                    {
++                      title: "The OpenCode installer failed",
++                      detail: errorDetail(cause),
++                      retry: `Check your network or download manually from ${releaseUrl}.`,
++                    },
++                    { cause },
++                  ),
+           })
+-          return yield* retaining(
+-            method,
+-            runUpgrade({
+-              method,
+-              command: [bash, installer, "--version", version, "--no-modify-path"],
+-              displayCommand: ["opencode", "upgrade", version, "--method", "curl"],
+-              title: "The OpenCode installer failed",
+-            }),
+-          )
+         }
+         if (method === "brew") return yield* runUpgrade({ method, command: ["brew", "upgrade", packageName] })
+         if (method === "winget")
+@@ -605,7 +767,9 @@
+   })
+ 
+   const inspect = Effect.fnUntraced(function* () {
+-    if (OPENCODE_LOCAL || ["1", "true"].includes(process.env.OPENCODE_DISABLE_AUTOUPDATE?.toLowerCase() ?? "")) {
++    const disabledEnv =
++      process.env.REDCODE_DISABLE_AUTOUPDATE?.toLowerCase() ?? process.env.OPENCODE_DISABLE_AUTOUPDATE?.toLowerCase() ?? ""
++    if (OPENCODE_LOCAL || ["1", "true"].includes(disabledEnv)) {
+       yield* Effect.logInfo("update check skipped", {
+         reason: OPENCODE_LOCAL ? "local-install" : "disabled",
+         version: OPENCODE_VERSION,
+@@ -625,7 +789,7 @@
+       current,
+       latest: version,
+     })
+-    const next = action(current, version, policy)
++    const next = isNewerRelease(current, version) ? action(current, version, policy) : "none"
+     if (next === "none") {
+       yield* Effect.logInfo("update check done", { action: "up-to-date" })
+       return undefined
+@@ -683,9 +847,9 @@
+     const version = yield* latest(detected)
+     if (!parseReleaseVersion(version)) return yield* Effect.fail(new Error(`Invalid version: ${version}`))
+     const current = yield* Ref.get(installedVersion)
+-    if (action(current, version, "auto") === "none") {
++    if (!isNewerRelease(current, version) || action(current, version, "auto") === "none") {
+       // An earlier check may have installed the update while this client is still running.
+-      return action(OPENCODE_VERSION, current, "auto") === "none"
++      return !isNewerRelease(OPENCODE_VERSION, current) || action(OPENCODE_VERSION, current, "auto") === "none"
+         ? undefined
+         : { type: "installed" as const, version: current }
+     }
+--- a/packages/cli/src/services/updater.test.ts
++++ b/packages/cli/src/services/updater.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, test } from "bun:test"
+ import { action } from "./updater-action"
+-import { decodePolicy } from "./updater"
++import { decodePolicy, isNewerRelease, parseChecksumForAsset } from "./updater"
+ 
+ describe("updater", () => {
+   test("reads update policy from JSONC", () => {
+@@ -84,4 +84,23 @@
+     expect(action("1.2.3", `${" ".repeat(251)}1.2.3`, "notify")).toBe("none")
+     expect(action("1.2.3", `1.2.4+${"a".repeat(250)}`, "notify")).toBe("notify")
+   })
++
++  test("only notifies when remote release is strictly newer", () => {
++    expect(isNewerRelease("2.4.33", "2.4.34")).toBe(true)
++    expect(isNewerRelease("2.4.33", "v2.5.0")).toBe(true)
++    expect(isNewerRelease("2.4.33", "2.4.33")).toBe(false)
++    expect(isNewerRelease("2.4.34", "2.4.33")).toBe(false)
++    expect(isNewerRelease("2.4.33-alpha.1", "2.4.33-alpha.2")).toBe(true)
++    expect(isNewerRelease("2.4.33-alpha.1", "2.4.33")).toBe(true)
++    expect(isNewerRelease("2.4.33", "2.4.33-alpha.1")).toBe(false)
++  })
++
++  test("parses SHA256SUMS entries accurately", () => {
++    const hashGlibc = "a".repeat(64)
++    const hashMusl = "b".repeat(64)
++    const sums = `${hashGlibc}  redcode-linux-arm64.tar.gz\n${hashMusl} *./redcode-linux-arm64-musl.tar.gz\n`
++    expect(parseChecksumForAsset(sums, "redcode-linux-arm64.tar.gz")).toBe(hashGlibc)
++    expect(parseChecksumForAsset(sums, "redcode-linux-arm64-musl.tar.gz")).toBe(hashMusl)
++    expect(parseChecksumForAsset(sums, "missing.tar.gz")).toBeUndefined()
++  })
+ })

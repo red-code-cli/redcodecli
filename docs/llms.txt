@@ -1,0 +1,9 @@
+# RedCode CLI
+
+> RedCode CLI (developed by Roshan Hacker) is a Linux ARM64 terminal and web coding agent based on upstream OpenCode.
+
+## Documentation
+- [Web Documentation](https://red-code-cli.github.io/redcodecli/): Interactive public docs home
+- [Full Markdown Reference](https://red-code-cli.github.io/redcodecli/redcode.md): Modes, tools, agents, skills, slash commands, updates, workspace isolation, and security
+- [Latest Release](https://github.com/red-code-cli/redcodecli/releases/latest): Official Linux ARM64 (glibc & musl) binaries and SHA256SUMS
+- [Source Repository](https://github.com/red-code-cli/redcodecli): Patch suite, build workflow, and release metadata
