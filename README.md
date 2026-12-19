@@ -2,13 +2,13 @@
 
 **RedCode CLI** (developed by **Roshan Hacker**) is an autonomous AI coding agent and Web UI for **Linux ARM64** (`glibc` & `musl`), featuring isolated workspace management, **Chat** / **Plan** / **Build** primary modes, native code intelligence tools, built-in skills, specialist subagents, and slash workflows.
 
-- **Version:** `2.4.34`
+- **Version:** `2.5.0`
 - **Documentation:** [red-code-cli.github.io/redcodecli](https://red-code-cli.github.io/redcodecli/) · [redcode.md](https://raw.githubusercontent.com/red-code-cli/redcodecli/main/docs/redcode.md)
 - **Releases:** [GitHub Releases](https://github.com/red-code-cli/redcodecli/releases/latest)
 
 ---
 
-## Quick Install (Linux ARM64)
+## 30-Second Quickstart: Install → First Prompt (Linux ARM64)
 
 ### Option 1: Direct Release Tarball (`glibc`)
 Download from [GitHub Releases](https://github.com/red-code-cli/redcodecli/releases/latest):
@@ -21,7 +21,9 @@ sha256sum -c SHA256SUMS --ignore-missing
 mkdir -p "$HOME/.redcode/bin"
 tar -xzf redcode-linux-arm64.tar.gz -C "$HOME/.redcode/bin" redcode
 chmod +x "$HOME/.redcode/bin/redcode"
-"$HOME/.redcode/bin/redcode" --version
+export PATH="$HOME/.redcode/bin:$PATH"
+redcode --version
+redcode run "Summarize the files in this folder"
 ```
 
 ### Option 2: Alpine / `musl`
