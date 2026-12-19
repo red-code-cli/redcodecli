@@ -1,0 +1,686 @@
+diff -ruN a/packages/tui/src/component/logo.tsx b/packages/tui/src/component/logo.tsx
+--- a/packages/tui/src/component/logo.tsx
++++ b/packages/tui/src/component/logo.tsx
+@@ -1,80 +1,48 @@
+-import { RGBA, TextAttributes } from "@opentui/core"
+-import { For, type JSX } from "solid-js"
++import { TextAttributes } from "@opentui/core"
+ import { useTerminalDimensions } from "@opentui/solid"
+ import { useTheme } from "../context/theme"
+-import { tint } from "../theme/color"
+ import { logo } from "../logo"
+ 
+ export function Logo() {
+   const theme = useTheme()
+   const dimensions = useTerminalDimensions()
+ 
+-  const renderLine = (line: string, fg: RGBA, bold: boolean): JSX.Element[] => {
+-    const shadow = tint(theme.background.base, fg, 0.25)
+-    const attrs = bold ? TextAttributes.BOLD : undefined
+-    return Array.from(line).map((char) => {
+-      if (char === "_") {
+-        return (
+-          <text fg={fg} bg={shadow} attributes={attrs} selectable={false}>
+-            {" "}
+-          </text>
+-        )
+-      }
+-      if (char === "^") {
+-        return (
+-          <text fg={fg} bg={shadow} attributes={attrs} selectable={false}>
+-            ▀
+-          </text>
+-        )
+-      }
+-      if (char === "~") {
+-        return (
+-          <text fg={shadow} attributes={attrs} selectable={false}>
+-            ▀
+-          </text>
+-        )
+-      }
+-      if (char === ",") {
+-        return (
+-          <text fg={shadow} attributes={attrs} selectable={false}>
+-            ▄
+-          </text>
+-        )
+-      }
+-      return (
+-        <text fg={fg} attributes={attrs} selectable={false}>
+-          {char}
+-        </text>
+-      )
+-    })
+-  }
+-
+   return (
+-    <box>
+-      {dimensions().height < 12 ? null : dimensions().width < 12 ? (
++    <box flexShrink={0}>
++      {dimensions().height < 12 ? null : dimensions().width < 16 ? (
+         <box flexDirection="row">
+           <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false}>
+             [R]
+           </text>
+         </box>
+-      ) : dimensions().width < 30 ? (
+-        <box flexDirection="row">
++      ) : dimensions().width < 36 ? (
++        <box flexDirection="row" gap={1}>
+           <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false}>
+-            RED
++            ◆
+           </text>
+           <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false}>
+-            CODE
++            REDCODE
+           </text>
+         </box>
+       ) : (
+-        <For each={logo.left}>
+-          {(line, index) => (
+-            <box flexDirection="row" gap={1}>
+-              <box flexDirection="row">{renderLine(line, theme.hue.accent[400], true)}</box>
+-              <box flexDirection="row">{renderLine(logo.right[index()] ?? "", theme.text.base, true)}</box>
+-            </box>
+-          )}
+-        </For>
++        <box flexDirection="column">
++          <box flexDirection="row" gap={2}>
++            <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false}>
++              {logo.left[0]}
++            </text>
++            <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false}>
++              {logo.right[0]}
++            </text>
++          </box>
++          <box flexDirection="row" gap={2}>
++            <text fg={theme.hue.accent[500]} attributes={TextAttributes.BOLD} selectable={false}>
++              {logo.left[1]}
++            </text>
++            <text fg={theme.border.base} selectable={false}>
++              {logo.right[1]}
++            </text>
++          </box>
++        </box>
+       )}
+     </box>
+   )
+diff -ruN a/packages/tui/src/component/prompt/index.tsx b/packages/tui/src/component/prompt/index.tsx
+--- a/packages/tui/src/component/prompt/index.tsx
++++ b/packages/tui/src/component/prompt/index.tsx
+@@ -1681,7 +1681,7 @@
+       return `Ask anything… "${list()[store.placeholder % list().length]}"`
+     })()
+     if (!value) return undefined
+-    const width = dimensions().width < 44 ? dimensions().width - 7 : Math.min(75, dimensions().width - 4) - 7
++    const width = dimensions().width < 44 ? dimensions().width - 9 : Math.min(76, dimensions().width - 4) - 10
+     return Locale.takeWidth(value, Math.max(1, width)).trimEnd()
+   })
+   const footerLocation = createMemo(() => {
+@@ -1739,19 +1739,17 @@
+       <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%">
+         <box
+           width="100%"
+-          border={["left"]}
++          border={["top", "right", "bottom", "left"]}
++          borderStyle="rounded"
+           borderColor={borderHighlight()}
+-          customBorderChars={{
+-            ...SplitBorder.customBorderChars,
+-            bottomLeft: "╹",
+-          }}
++          backgroundColor={promptBg()}
+         >
+           <box
+             paddingLeft={dimensions().width < 44 ? 1 : 2}
+             paddingRight={dimensions().width < 44 ? 1 : 2}
+-            paddingTop={1}
++            paddingTop={dimensions().height < 22 ? 0 : 1}
++            paddingBottom={dimensions().height < 22 ? 0 : 1}
+             flexShrink={0}
+-            backgroundColor={promptBg()}
+             flexGrow={1}
+             width="100%"
+           >
+@@ -1928,7 +1926,14 @@
+               syntaxStyle={syntax()}
+               />
+             </box>
+-            <box flexDirection="row" flexShrink={0} paddingTop={1} gap={1} justifyContent="space-between">
++            <box
++              flexDirection="row"
++              flexShrink={0}
++              border={["top"]}
++              borderColor={theme.border.base}
++              gap={1}
++              justifyContent="space-between"
++            >
+               <PromptMetadataRow
+                 mode={store.mode}
+                 agent={agentLabel()}
+@@ -1947,33 +1952,7 @@
+             </box>
+           </box>
+         </box>
+-        <box
+-          height={1}
+-          border={["left"]}
+-          borderColor={borderHighlight()}
+-          customBorderChars={{
+-            ...EmptyBorder,
+-            vertical: promptBg().a !== 0 ? "╹" : " ",
+-          }}
+-        >
+-          <box
+-            height={1}
+-            border={["bottom"]}
+-            borderColor={promptBg()}
+-            customBorderChars={
+-              promptBg().a !== 0
+-                ? {
+-                    ...EmptyBorder,
+-                    horizontal: "▀",
+-                  }
+-                : {
+-                    ...EmptyBorder,
+-                    horizontal: " ",
+-                  }
+-            }
+-          />
+-        </box>
+-        <box width="100%" flexDirection="row" justifyContent="space-between" gap={2}>
++        <box width="100%" flexDirection="row" justifyContent="space-between" gap={2} paddingLeft={1} paddingRight={1}>
+           <Slot path="prompt.footer" input={footerInput()}>
+             <Slot path="prompt.footer.status" input={footerInput()}>
+               <box
+diff -ruN a/packages/tui/src/component/prompt/metadata.tsx b/packages/tui/src/component/prompt/metadata.tsx
+--- a/packages/tui/src/component/prompt/metadata.tsx
++++ b/packages/tui/src/component/prompt/metadata.tsx
+@@ -58,9 +58,14 @@
+       >
+         <Show when={layout().agent}>
+           {(agent) => (
+-            <text fg={fade(props.highlight, props.agentAlpha)} attributes={TextAttributes.BOLD}>
+-              {agent()}
+-            </text>
++            <box flexDirection="row" gap={1} flexShrink={0}>
++              <text fg={fade(props.highlight, props.agentAlpha)} selectable={false}>
++                ●
++              </text>
++              <text fg={fade(props.highlight, props.agentAlpha)} attributes={TextAttributes.BOLD}>
++                {agent()}
++              </text>
++            </box>
+           )}
+         </Show>
+         <Show when={props.mode === "normal" && layout().auto}>
+diff -ruN a/packages/tui/src/logo.ts b/packages/tui/src/logo.ts
+--- a/packages/tui/src/logo.ts
++++ b/packages/tui/src/logo.ts
+@@ -1,6 +1,6 @@
+ export const logo = {
+-  left: ["█▀█ █▀▀ █▀▄", "█▀▄ ██▄ █▄▀"],
+-  right: ["█▀▀ █▀█ █▀▄ █▀▀", "█▄▄ █▄█ █▄▀ ██▄"],
++  left: ["◢◣", "◥◤"],
++  right: ["R E D C O D E", "─────────────"],
+ }
+ 
+ export const go = {
+diff -ruN a/packages/tui/src/routes/home.tsx b/packages/tui/src/routes/home.tsx
+--- a/packages/tui/src/routes/home.tsx
++++ b/packages/tui/src/routes/home.tsx
+@@ -12,6 +12,9 @@
+ import { Slot } from "../plugin/render"
+ import { useTerminalDimensions } from "@opentui/solid"
+ import { useTheme } from "../context/theme"
++import { useTuiPaths } from "../context/runtime"
++import { abbreviateHome } from "../util/path-format"
++import { Locale } from "../util/locale"
+ import { useUpdateNotification } from "../context/update-notification"
+ import { useExit } from "../context/exit"
+ import { FadeInText } from "../component/fade-in-text"
+@@ -31,10 +34,18 @@
+   const editor = useEditorContext()
+   const data = useData()
+   const location = useLocation()
++  const paths = useTuiPaths()
++  const theme = useTheme()
+   const dimensions = useTerminalDimensions()
+   const [logoWidth, setLogoWidth] = createSignal(0)
+   // Global MCP elicitations can arrive without a session route, so keep them reachable from Home.
+   const currentLocation = () => route.location ?? data.location.default()
++  const workspaceLabel = createMemo(() => {
++    const dir = currentLocation()?.directory
++    if (!dir) return undefined
++    const max = Math.max(16, Math.min(72, dimensions().width - 6))
++    return Locale.truncateMiddle(abbreviateHome(dir, paths.home), max)
++  })
+   const forms = createMemo(() => data.session.form.list("global", currentLocation()) ?? [])
+   let sent = false
+ 
+@@ -90,19 +101,45 @@
+         paddingRight={dimensions().width < 44 ? 1 : 2}
+       >
+         <box flexGrow={1} minHeight={0} />
+-        <box height={3} minHeight={0} flexShrink={1} />
+-        <box
+-          flexShrink={0}
+-          onSizeChange={function () {
+-            setLogoWidth(this.width)
+-          }}
+-        >
+-          <Logo />
+-        </box>
+-        <box height={1} flexShrink={0} />
+-        <UpdateNotification width={logoWidth()} />
+-        <box width="100%" maxWidth={75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
+-          <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
++        <box height={2} minHeight={0} flexShrink={1} />
++        <box width="100%" maxWidth={76} alignItems="flex-start" flexShrink={0}>
++          <box
++            flexShrink={0}
++            onSizeChange={function () {
++              setLogoWidth(this.width)
++            }}
++          >
++            <Logo />
++          </box>
++          <Show when={dimensions().height >= 18 && workspaceLabel()}>
++            {(dir) => (
++              <box flexDirection="column" paddingTop={1} flexShrink={0}>
++                <text fg={theme.text.muted} selectable={false}>
++                  Workspace
++                </text>
++                <text fg={theme.text.action.secondary.base} wrapMode="none" truncate>
++                  {dir()}
++                </text>
++              </box>
++            )}
++          </Show>
++          <UpdateNotification width={logoWidth()} />
++          <box width="100%" zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
++            <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
++          </box>
++          <Show when={dimensions().width >= 52 && dimensions().height >= 18}>
++            <box flexDirection="row" gap={2} paddingTop={1} paddingLeft={1} flexShrink={0}>
++              <text fg={theme.text.muted} selectable={false}>
++                <span style={{ fg: theme.text.base }}>/</span> commands
++              </text>
++              <text fg={theme.text.muted} selectable={false}>
++                <span style={{ fg: theme.text.base }}>@</span> files
++              </text>
++              <text fg={theme.text.muted} selectable={false}>
++                <span style={{ fg: theme.text.base }}>!</span> shell
++              </text>
++            </box>
++          </Show>
+         </box>
+         <box flexGrow={1} minHeight={0} />
+       </box>
+diff -ruN a/packages/tui/src/routes/session/index.tsx b/packages/tui/src/routes/session/index.tsx
+--- a/packages/tui/src/routes/session/index.tsx
++++ b/packages/tui/src/routes/session/index.tsx
+@@ -1672,6 +1672,51 @@
+           paddingRight={dimensions().width < 44 ? 1 : 2}
+         >
+           <Show when={session()}>
++            <Show when={terminalHeight() >= 14}>
++              <box
++                flexDirection="row"
++                flexShrink={0}
++                width="100%"
++                justifyContent="space-between"
++                gap={1}
++                border={terminalHeight() >= 16 ? ["bottom"] : undefined}
++                borderColor={theme.border.base}
++                paddingBottom={0}
++                marginBottom={terminalHeight() >= 16 ? 1 : 0}
++              >
++                <box flexDirection="row" gap={1} flexGrow={1} flexShrink={1} minWidth={0}>
++                  <text fg={theme.hue.accent[400]} attributes={TextAttributes.BOLD} selectable={false} flexShrink={0}>
++                    ◆
++                  </text>
++                  <Show when={terminalWidth() >= 48}>
++                    <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false} flexShrink={0}>
++                      REDCODE
++                    </text>
++                    <text fg={theme.text.muted} selectable={false} flexShrink={0}>
++                      /
++                    </text>
++                  </Show>
++                  <text fg={theme.text.action.secondary.base} wrapMode="none" truncate flexShrink={1} minWidth={0}>
++                    {Locale.truncate(
++                      session()?.title || path.basename(session()?.location?.directory || "") || "Session",
++                      Math.max(12, terminalWidth() - (terminalWidth() >= 48 ? 30 : 18)),
++                    )}
++                  </text>
++                </box>
++                <Show when={local.agent.current()}>
++                  {(agent) => (
++                    <box flexDirection="row" gap={1} flexShrink={0}>
++                      <text fg={theme.hue.accent[400]} selectable={false}>
++                        ●
++                      </text>
++                      <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false}>
++                        {agent().name}
++                      </text>
++                    </box>
++                  )}
++                </Show>
++              </box>
++            </Show>
+             <box flexGrow={1} minHeight={0} position="relative">
+               <scrollbox
+                 ref={(r) => {
+@@ -2606,6 +2651,11 @@
+           backgroundColor={hover() ? theme.decrease(theme.background.raised.base) : theme.background.raised.base}
+           flexShrink={0}
+         >
++          <Show when={ctx.width >= 50 && !delivery()}>
++            <text fg={color()} attributes={TextAttributes.BOLD} selectable={false}>
++              YOU
++            </text>
++          </Show>
+           <FindText
+             part={{ messageID: props.message.id, partID: "message", text: props.message.text }}
+             fg={theme.text.base}
+diff -ruN a/packages/tui/src/routes/session/message-parts.tsx b/packages/tui/src/routes/session/message-parts.tsx
+--- a/packages/tui/src/routes/session/message-parts.tsx
++++ b/packages/tui/src/routes/session/message-parts.tsx
+@@ -256,62 +256,73 @@
+   onMouseOut?: () => void
+   onMouseUp?: (event: MouseEvent) => void
+ }) {
++  const theme = useTheme()
+   return (
+-    <box paddingLeft={3} onMouseOver={props.onMouseOver} onMouseOut={props.onMouseOut} onMouseUp={props.onMouseUp}>
+-      <Switch>
+-        <Match when={props.spinner}>
+-          <Show when={props.status} fallback={<Spinner color={props.color} children={props.children} />}>
+-            {(status) => (
+-              <box flexDirection="row" gap={1}>
+-                <Spinner color={props.color} />
+-                <InlineToolLabel color={props.color} status={status()}>
+-                  {props.children}
+-                </InlineToolLabel>
+-              </box>
+-            )}
+-          </Show>
+-        </Match>
+-        <Match when={true}>
+-          <Show fallback={<Spinner color={props.color}>{props.pending}</Spinner>} when={props.complete || props.failed}>
+-            <box flexDirection="row">
+-              <text
+-                width={INLINE_TOOL_ICON_WIDTH}
+-                fg={props.failed ? props.errorColor : (props.iconColor ?? props.color)}
+-                attributes={props.denied ? TextAttributes.STRIKETHROUGH : undefined}
+-              >
+-                {props.icon}
+-              </text>
++    <box paddingLeft={2} onMouseOver={props.onMouseOver} onMouseOut={props.onMouseOut} onMouseUp={props.onMouseUp}>
++      <box flexDirection="row" gap={1}>
++        <text fg={theme.border.base} selectable={false} flexShrink={0}>
++          ├─
++        </text>
++        <box flexGrow={1} flexShrink={1} minWidth={0}>
++          <Switch>
++            <Match when={props.spinner}>
++              <Show when={props.status} fallback={<Spinner color={props.color} children={props.children} />}>
++                {(status) => (
++                  <box flexDirection="row" gap={1}>
++                    <Spinner color={props.color} />
++                    <InlineToolLabel color={props.color} status={status()}>
++                      {props.children}
++                    </InlineToolLabel>
++                  </box>
++                )}
++              </Show>
++            </Match>
++            <Match when={true}>
+               <Show
+-                when={props.status}
+-                fallback={
++                fallback={<Spinner color={props.color}>{props.pending}</Spinner>}
++                when={props.complete || props.failed}
++              >
++                <box flexDirection="row">
+                   <text
+-                    flexGrow={1}
+-                    fg={props.failed ? props.errorColor : props.color}
++                    width={INLINE_TOOL_ICON_WIDTH}
++                    fg={props.failed ? props.errorColor : (props.iconColor ?? props.color)}
+                     attributes={props.denied ? TextAttributes.STRIKETHROUGH : undefined}
+                   >
+-                    {props.failed && !props.complete ? (props.failure ?? props.children) : props.children}
++                    {props.icon}
+                   </text>
+-                }
+-              >
+-                {(status) => (
+-                  <InlineToolLabel
+-                    color={props.failed ? props.errorColor : props.color}
+-                    denied={props.denied}
+-                    status={status()}
++                  <Show
++                    when={props.status}
++                    fallback={
++                      <text
++                        flexGrow={1}
++                        fg={props.failed ? props.errorColor : props.color}
++                        attributes={props.denied ? TextAttributes.STRIKETHROUGH : undefined}
++                      >
++                        {props.failed && !props.complete ? (props.failure ?? props.children) : props.children}
++                      </text>
++                    }
+                   >
+-                    {props.failed && !props.complete ? (props.failure ?? props.children) : props.children}
+-                  </InlineToolLabel>
+-                )}
++                    {(status) => (
++                      <InlineToolLabel
++                        color={props.failed ? props.errorColor : props.color}
++                        denied={props.denied}
++                        status={status()}
++                      >
++                        {props.failed && !props.complete ? (props.failure ?? props.children) : props.children}
++                      </InlineToolLabel>
++                    )}
++                  </Show>
++                </box>
+               </Show>
++            </Match>
++          </Switch>
++          <Show when={props.failed && props.errorExpanded}>
++            <box paddingLeft={INLINE_TOOL_ICON_WIDTH}>
++              <text fg={props.errorColor}>{props.error}</text>
+             </box>
+           </Show>
+-        </Match>
+-      </Switch>
+-      <Show when={props.failed && props.errorExpanded}>
+-        <box paddingLeft={INLINE_TOOL_ICON_WIDTH}>
+-          <text fg={props.errorColor}>{props.error}</text>
+         </box>
+-      </Show>
++      </box>
+     </box>
+   )
+ }
+diff -ruN a/packages/tui/src/theme/assets/v2/opencode.json b/packages/tui/src/theme/assets/v2/opencode.json
+--- a/packages/tui/src/theme/assets/v2/opencode.json
++++ b/packages/tui/src/theme/assets/v2/opencode.json
+@@ -41,7 +41,7 @@
+           "base": "$hue.red.400"
+         },
+         "warning": {
+-          "base": "#f5a742"
++          "base": "#eab866"
+         },
+         "success": {
+           "base": "$hue.green.400"
+@@ -169,14 +169,14 @@
+   "light": {
+     "hue": {
+       "gray": {
+-        "100": "#101010",
+-        "200": "#505050",
+-        "300": "#808080",
+-        "400": "#b5b5b5",
+-        "500": "#e6e6e6",
+-        "600": "#eeeeee",
+-        "700": "#f2f2f2",
+-        "800": "#fafafa",
++        "100": "#191b20",
++        "200": "#4b5260",
++        "300": "#737a87",
++        "400": "#b5bac4",
++        "500": "#d5d9e0",
++        "600": "#e7eaef",
++        "700": "#eef0f4",
++        "800": "#f5f6f8",
+         "900": "#ffffff"
+       },
+       "blue": {
+@@ -257,7 +257,7 @@
+       }
+     },
+     "border": {
+-      "base": "#b8b8b8"
++      "base": "#d5d9e0"
+     },
+     "scrollbar": {
+       "base": "#a0a0a0"
+@@ -333,21 +333,21 @@
+   "dark": {
+     "hue": {
+       "gray": {
+-        "100": "#e6e8eb",
+-        "200": "#a1a7b0",
+-        "300": "#9299a3",
+-        "400": "#444852",
+-        "500": "#30343c",
+-        "600": "#20232a",
+-        "700": "#16191f",
+-        "800": "#101217",
+-        "900": "#0a0c10"
++        "100": "#f0f1f3",
++        "200": "#b4b8c2",
++        "300": "#9298a5",
++        "400": "#484d59",
++        "500": "#343841",
++        "600": "#202329",
++        "700": "#17191d",
++        "800": "#101114",
++        "900": "#0a0b0e"
+       },
+       "blue": {
+         "100": "#f1f4ff",
+-        "200": "#93a2b7",
+-        "300": "#6d7a8d",
+-        "400": "#7699fe",
++        "200": "#9db4d8",
++        "300": "#7289b0",
++        "400": "#73a7ff",
+         "500": "#426097",
+         "600": "#23344b",
+         "700": "#162333",
+@@ -358,7 +358,7 @@
+         "100": "#f6f0eb",
+         "200": "#b09c8d",
+         "300": "#807770",
+-        "400": "#ecb081",
++        "400": "#eab866",
+         "500": "#896b50",
+         "600": "#42372c",
+         "700": "#2c241d",
+@@ -388,33 +388,33 @@
+         "900": "#0d0909"
+       },
+       "green": {
+-        "100": "#f1f1f1",
+-        "200": "#c5cfc5",
+-        "300": "#8f9c8f",
+-        "400": "#9ee77a",
+-        "500": "#499049",
+-        "600": "#2c422c",
+-        "700": "#1f2e1f",
+-        "800": "#131a13",
+-        "900": "#090d09"
++        "100": "#edfbf4",
++        "200": "#a8d2be",
++        "300": "#78a690",
++        "400": "#46c58a",
++        "500": "#2e845c",
++        "600": "#1f4734",
++        "700": "#163024",
++        "800": "#0f1f17",
++        "900": "#08120d"
+       },
+       "brand": {
+         "100": "#fff1f2",
+-        "200": "#ffccd1",
+-        "300": "#ff858e",
+-        "400": "#ff4d5a",
+-        "500": "#e5484d",
+-        "600": "#53232a",
+-        "700": "#33161b",
+-        "800": "#1f0e12",
+-        "900": "#12080a"
++        "200": "#ffc8cd",
++        "300": "#ff8792",
++        "400": "#ff4655",
++        "500": "#ff6470",
++        "600": "#4a1f26",
++        "700": "#2d1418",
++        "800": "#1b0d10",
++        "900": "#10080a"
+       },
+       "accent": "$hue.brand",
+       "interactive": "$hue.brand",
+       "neutral": "$hue.gray"
+     },
+     "border": {
+-      "base": "#343840"
++      "base": "#343841"
+     }
+   }
+ }
+diff -ruN a/packages/tui/src/ui/dialog-select.tsx b/packages/tui/src/ui/dialog-select.tsx
+--- a/packages/tui/src/ui/dialog-select.tsx
++++ b/packages/tui/src/ui/dialog-select.tsx
+@@ -941,8 +941,8 @@
+         </box>
+       </Show>
+       <Show when={props.current && !props.gutter}>
+-        <text flexShrink={0} fg={newDesigns() ? theme.text.formfield.selected : text()}>
+-          {newDesigns() ? "▪" : "●"}
++        <text flexShrink={0} fg={theme.text.formfield.selected}>
++          ✓
+         </text>
+       </Show>
+       <Show when={props.gutter}>
+@@ -977,15 +977,13 @@
+   )
+ 
+   return (
+-    <Show when={newDesigns()} fallback={row()}>
+-      <box flexDirection="row">
+-        {/* A row with its own background, like a destructive confirmation, draws its bar in that color. */}
+-        <text width={1} flexShrink={0} fg={props.activeBackground ?? theme.text.formfield.focused}>
+-          {props.active ? "┃" : " "}
+-        </text>
+-        {row()}
+-      </box>
+-    </Show>
++    <box flexDirection="row">
++      {/* Obsidian accent rail on the active selection row across all menus & pickers. */}
++      <text width={1} flexShrink={0} fg={props.activeBackground ?? theme.text.formfield.focused}>
++        {props.active ? "▌" : " "}
++      </text>
++      {row()}
++    </box>
+   )
+ }
+ 
