@@ -205,6 +205,10 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
                 'if (!parsed || !raw.startsWith("opencode:///") || !parsed.pathname.startsWith("/api/"))',
                 'if (!parsed || (!raw.startsWith("opencode:///") && !raw.startsWith("redcode:///")) || !parsed.pathname.startsWith("/api/"))',
             ),
+            (
+                'new TypeError(`Invalid opencode URI "${raw}": use opencode:///api/..., for example "opencode:///api/session".`),',
+                'new TypeError(`Invalid RedCode API URI "${raw}": use redcode:///api/... (or opencode:///api/...), for example "redcode:///api/session".`),',
+            ),
         ],
     ),
     (
