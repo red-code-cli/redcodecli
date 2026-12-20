@@ -1,0 +1,528 @@
+--- a/packages/tui/src/routes/session/message-parts.tsx
++++ b/packages/tui/src/routes/session/message-parts.tsx
+@@ -198,6 +198,8 @@
+   )
+ }
+ 
++const ASSISTANT_TEXT_FOLD = { maxLines: 12, previewLines: 8, maxChars: 900, previewChars: 600 }
++
+ export function TextPart(props: {
+   last: boolean
+   part: SessionMessageAssistantText
+@@ -206,32 +208,71 @@
+ }) {
+   const ctx = use()
+   const theme = useTheme()
++  const renderer = useRenderer()
+   const { currentSyntax: syntax } = useThemes()
+   const plugins = usePlugin()
+   const links = useSessionLinks()
++  const [expanded, setExpanded] = createSignal(false)
++  const content = createMemo(() => props.part.text.trim())
++  const lines = createMemo(() => content().split("\n"))
++  const isLong = createMemo(
++    () => lines().length > ASSISTANT_TEXT_FOLD.maxLines || content().length > ASSISTANT_TEXT_FOLD.maxChars,
++  )
++  const folded = createMemo(() => isLong() && !expanded())
++  const hiddenLines = createMemo(() => Math.max(0, lines().length - ASSISTANT_TEXT_FOLD.previewLines))
++  const displayContent = createMemo(() => {
++    if (!folded()) return content()
++    const preview = lines().slice(0, ASSISTANT_TEXT_FOLD.previewLines).join("\n")
++    return preview.length > ASSISTANT_TEXT_FOLD.previewChars
++      ? `${preview.slice(0, ASSISTANT_TEXT_FOLD.previewChars).trimEnd()}…`
++      : preview
++  })
++  const toggleExpanded = () => {
++    if (!isLong()) return
++    if (renderer.getSelection()?.getSelectedText()) return
++    setExpanded((value) => !value)
++  }
+   const find = useFindHighlight(() => ({
+     messageID: props.message.id,
+     partID: props.partID,
+-    text: props.part.text.trim(),
++    text: content(),
+   }))
+   return (
+-    <Show when={props.part.text.trim()}>
++    <Show when={content()}>
+       <box paddingLeft={3} flexShrink={0}>
+-        {/* Configure custom nodes before parsing; apply content before streaming so completion keeps the final tokens. */}
+-        <markdown
+-          ref={(renderable) => {
+-            links(renderable)
+-            find(renderable)
++        <box
++          flexShrink={0}
++          onMouseUp={() => {
++            if (folded()) toggleExpanded()
+           }}
+-          syntaxStyle={syntax()}
+-          renderBlock={plugins.markdown()}
+-          content={props.part.text.trim()}
+-          streaming={props.message.time.completed === undefined}
+-          tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
+-          conceal={ctx.markdownMode() === "rendered"}
+-          fg={theme.markdown.text}
+-          bg={theme.background.base}
+-        />
++        >
++          {/* Configure custom nodes before parsing; apply content before streaming so completion keeps the final tokens. */}
++          <markdown
++            ref={(renderable) => {
++              links(renderable)
++              find(renderable)
++            }}
++            syntaxStyle={syntax()}
++            renderBlock={plugins.markdown()}
++            content={displayContent()}
++            streaming={!folded() && props.message.time.completed === undefined}
++            tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
++            conceal={ctx.markdownMode() === "rendered"}
++            fg={theme.markdown.text}
++            bg={theme.background.base}
++          />
++        </box>
++        <Show when={isLong()}>
++          <box flexShrink={0} onMouseUp={toggleExpanded}>
++            <text fg={theme.text.muted} selectable={false} attributes={TextAttributes.DIM}>
++              {folded()
++                ? hiddenLines() > 0
++                  ? `▸ Show more (+${hiddenLines()} lines)`
++                  : "▸ Show more"
++                : "▾ Show less"}
++            </text>
++          </box>
++        </Show>
+       </box>
+     </Show>
+   )
+--- a/packages/tui/src/routes/session/index.tsx
++++ b/packages/tui/src/routes/session/index.tsx
+@@ -255,10 +255,9 @@
+   const diffWrapMode = createMemo(() => config.diffs?.wrap ?? "word")
+   const groupExploration = createMemo(() => config.session?.grouping !== "none")
+   const verbosity = createMemo(() => config.session?.verbosity ?? defaultVerbosity)
+-  // High opens exploration and instruction summaries by default; everything else starts collapsed.
+-  const groupExpanded = (groupID: string, kind: GroupKind) =>
+-    sessionTabs.groupExpanded(sessionID, groupID) ??
+-    (verbosity() === "high" && (kind === "exploration" || kind === "instructions"))
++  // Keep grouped agent output collapsed by default; expand only when the user taps to open it.
++  const groupExpanded = (groupID: string, _kind: GroupKind) =>
++    sessionTabs.groupExpanded(sessionID, groupID) ?? false
+   const groupedKind = (kind: GroupKind) =>
+     kind === "reasoning" ? thinkingMode() === "hide" : kind === "exploration" ? groupExploration() : true
+ 
+@@ -2378,13 +2377,8 @@
+   )
+ }
+ 
+-function SessionSkillMessage(props: { message: Extract<SessionMessageInfo, { type: "skill" }> }) {
+-  const theme = useTheme()
+-  return (
+-    <InlineToolRow icon="→" color={theme.text.muted} pending="Skill" complete={true}>
+-      Skill {props.message.name}
+-    </InlineToolRow>
+-  )
++function SessionSkillMessage(_props: { message: Extract<SessionMessageInfo, { type: "skill" }> }) {
++  return null
+ }
+ 
+ function CompactionMessage(props: { message: Extract<SessionMessageInfo, { type: "compaction" }> }) {
+@@ -2583,7 +2577,6 @@
+   const local = useLocal()
+   // Opted-in reads leave stored files as `media:` refs, a PromptAttachment variant the generated message type omits.
+   const files = createMemo(() => deduplicateVisibleImages<PromptAttachment>(props.message.files ?? []))
+-  const skills = createMemo(() => props.message.skills ?? [])
+   const images = createMemo(() =>
+     files().flatMap((file) =>
+       file.mime.startsWith("image/")
+@@ -2591,9 +2584,7 @@
+         : [],
+     ),
+   )
+-  const themes = useThemes()
+   const theme = useTheme()
+-  const mode = themes.mode
+   const [hover, setHover] = createSignal(false)
+   const color = createMemo(() => local.agent.color(data.session.get(ctx.sessionID)?.agent ?? "build"))
+   const delivery = createMemo(() => ctx.pendingDelivery(props.message.id))
+@@ -2605,7 +2596,7 @@
+   }
+ 
+   return (
+-    <Show when={props.message.text.trim() || files().length || skills().length}>
++    <Show when={props.message.text.trim() || images().length}>
+       <box
+         border={["left"]}
+         borderColor={delivery() ? theme.border.base : color()}
+@@ -2660,54 +2651,6 @@
+             part={{ messageID: props.message.id, partID: "message", text: props.message.text }}
+             fg={theme.text.base}
+           />
+-          <Show when={skills().length}>
+-            <box flexDirection="row" paddingTop={1} gap={1} flexWrap="wrap">
+-              <For each={skills()}>
+-                {(skill) => (
+-                  <text fg={theme.text.base}>
+-                    <span
+-                      style={{
+-                        bg: theme.hue.accent[mode() === "light" ? 300 : 200],
+-                        fg: theme.background.raised.base,
+-                        bold: true,
+-                      }}
+-                    >
+-                      {" skill "}
+-                    </span>
+-                    <span style={{ bg: theme.decrease(theme.background.raised.base), fg: theme.text.muted }}>
+-                      {` ${skill.name} `}
+-                    </span>
+-                  </text>
+-                )}
+-              </For>
+-            </box>
+-          </Show>
+-          <Show when={files().length}>
+-            <box flexDirection="row" paddingTop={1} gap={1} flexWrap="wrap">
+-              <For each={files()}>
+-                {(file) => {
+-                  const label = file.mime === "application/x-directory" ? "dir" : "file"
+-                  return (
+-                    <text fg={theme.text.base}>
+-                      <span
+-                        style={{
+-                          bg: theme.hue.accent[mode() === "light" ? 300 : 200],
+-                          fg: theme.background.raised.base,
+-                          bold: true,
+-                        }}
+-                      >
+-                        {` ${label} `}
+-                      </span>
+-                      <span style={{ bg: theme.decrease(theme.background.raised.base), fg: theme.text.muted }}>
+-                        {" "}
+-                        {file.name ?? (file.source.type === "uri" ? file.source.uri : "attachment")}{" "}
+-                      </span>
+-                    </text>
+-                  )
+-                }}
+-              </For>
+-            </box>
+-          </Show>
+         </box>
+       </box>
+     </Show>
+--- a/packages/tui/src/component/prompt/index.tsx
++++ b/packages/tui/src/component/prompt/index.tsx
+@@ -1818,7 +1818,16 @@
+                 </Show>
+               </box>
+             </Show>
+-            <box flexDirection="row" width="100%" gap={1} alignItems="flex-start">
++            <box
++              flexDirection="row"
++              width="100%"
++              gap={1}
++              alignItems="flex-start"
++              onMouseDown={(r: MouseEvent) => {
++                if (disabled() || r.button !== 0) return
++                input?.focus()
++              }}
++            >
+               <text
+                 flexShrink={0}
+                 selectable={false}
+--- a/packages/app/src/composer/editor/editor.tsx
++++ b/packages/app/src/composer/editor/editor.tsx
+@@ -280,6 +280,18 @@
+           classList={{ "flex-1 overflow-y-auto no-scrollbar": historyHeight() !== undefined }}
+           style={{ "--composer-fade-bottom": `${fadeBottom()}px` }}
+           onScroll={updateScroll}
++          onClick={(event) => {
++            if (props.disabled || props.readOnly || !editor) return
++            const target = event.target instanceof Element ? event.target : undefined
++            if (
++              target?.closest(
++                'button, a, input, textarea, [data-mention], [role="menu"], [data-slot="attachment"], [data-component="composer-attachments"]',
++              )
++            )
++              return
++            if (editor.contains(target ?? null)) return
++            editor.focus({ preventScroll: true })
++          }}
+         >
+           <Show when={mode() === "normal"}>
+             <ComposerAttachments
+@@ -324,6 +336,8 @@
+               aria-controls={state.popover.type === "history" ? suggestionsID : undefined}
+               dir={mode() === "normal" ? "auto" : "ltr"}
+               contenteditable={!props.disabled && !props.readOnly}
++              inputMode="text"
++              tabIndex={props.disabled || props.readOnly ? -1 : 0}
+               autocapitalize={mode() === "normal" ? "sentences" : "off"}
+               autocorrect={mode() === "normal" ? "on" : "off"}
+               enterkeyhint={touch() ? "enter" : undefined}
+--- a/packages/session-ui/src/message/message-content.tsx
++++ b/packages/session-ui/src/message/message-content.tsx
+@@ -31,8 +31,6 @@
+ import { SourcesChip } from "../sources/sources-chip"
+ import type { TurnSources } from "../sources/sources"
+ import { ImagePreview } from "@opencode/ui/image-preview"
+-import { getFilename } from "@opencode/util/path"
+-import { AttachmentCard } from "./attachment-card"
+ import { UserMessageQuotes } from "./user-message-quotes"
+ import { TimelineSeparator } from "../components/timeline-separator"
+ import { Tooltip } from "@opencode/ui/tooltip"
+@@ -58,7 +56,7 @@
+ import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
+ import { agentLabel } from "./agent-label"
+ import { isInterruptedError } from "../timeline/turn-phase-machine"
+-import { attached, typeLabel } from "../components/message-file"
++import { attached } from "../components/message-file"
+ import { resolveAttachmentMediaTarget } from "./attachment-media-machine"
+ import { createAttachmentMedia } from "./attachment-media"
+ import {
+@@ -262,7 +260,7 @@
+   // SAFETY: opted-in reads leave stored files as `media:` refs, a PromptAttachment variant the generated message type does not list.
+   const files = createMemo(() => (props.message.files ?? []) as PromptAttachment[])
+   const attachments = createMemo(() => files().filter(attached))
+-  const references = createMemo(() => props.references ?? [])
++  const imageAttachments = createMemo(() => attachments().filter((file) => file.mime.startsWith("image/")))
+   const inlineFiles = createMemo(() => files().filter((file) => !!file.mention))
+   const agents = createMemo(() => props.message.agents ?? [])
+   const comments = createMemo(() => props.comments ?? [])
+@@ -313,7 +311,7 @@
+   const folded = createMemo(() => !!props.run?.below && bubble())
+ 
+   const meetsAbove = createMemo(
+-    () => !!props.run?.above && bubble() && attachments().length === 0 && references().length === 0,
++    () => !!props.run?.above && bubble() && imageAttachments().length === 0,
+   )
+ 
+   const runPose = () => ({
+@@ -473,16 +471,9 @@
+   )
+ 
+   const renderAttachments = () => (
+-    <Show when={attachments().length > 0 || references().length > 0}>
++    <Show when={imageAttachments().length > 0}>
+       <div data-slot="user-message-attachments">
+-        <For each={references()}>
+-          {(file) => (
+-            <AttachmentCard title={file.name} hover={file.path}>
+-              {typeLabel(file.name, file.mime, i18n.t("ui.common.file"))}
+-            </AttachmentCard>
+-          )}
+-        </For>
+-        <Index each={attachments()}>
++        <Index each={imageAttachments()}>
+           {(file) => {
+             const mediaTarget = createMemo(() =>
+               resolveAttachmentMediaTarget(file(), { peekMedia: data.peekMedia, hasReader: !!data.readMedia }),
+@@ -490,7 +481,6 @@
+ 
+             const media = createAttachmentMedia(mediaTarget)
+             const name = () => file().name ?? i18n.t("ui.message.attachment.alt")
+-            const image = () => file().mime.startsWith("image/")
+ 
+             const width = () => {
+               const current = file()
+@@ -505,61 +495,47 @@
+             }
+ 
+             return (
+-              <Show
+-                when={!image()}
+-                fallback={
+-                  <div
+-                    data-slot="user-message-attachment"
+-                    data-type="image"
+-                    data-clickable={media.view().clickable ? "true" : undefined}
+-                    data-placeholder={media.view().placeholder ? "true" : undefined}
+-                    data-width={width()}
+-                    data-height={height()}
+-                    onClick={(event) => {
+-                      const src = media.view().src
+-                      const origin = event.currentTarget
+-
+-                      if (src) return dialog.show(() => <ImagePreview src={src} alt={name()} origin={origin} />)
+-
+-                      if (media.view().canRetry) media.retry()
+-                    }}
+-                  >
+-                    <Switch>
+-                      <Match when={media.view().src}>
+-                        {(src) => (
+-                          <img
+-                            data-slot="user-message-attachment-image"
+-                            src={src()}
+-                            width={width()}
+-                            height={height()}
+-                            alt={name()}
+-                          />
+-                        )}
+-                      </Match>
+-                      <Match when={media.view().status === "failed"}>
+-                        <div
+-                          data-slot="user-message-attachment-icon"
+-                          role="img"
+-                          aria-label={i18n.t("ui.fileMedia.state.error", {
+-                            kind: i18n.t("ui.fileMedia.kind.image"),
+-                          })}
+-                        >
+-                          <Icon name="outline-photo" size="small" />
+-                        </div>
+-                      </Match>
+-                    </Switch>
+-                  </div>
+-                }
++              <div
++                data-slot="user-message-attachment"
++                data-type="image"
++                data-clickable={media.view().clickable ? "true" : undefined}
++                data-placeholder={media.view().placeholder ? "true" : undefined}
++                data-width={width()}
++                data-height={height()}
++                onClick={(event) => {
++                  const src = media.view().src
++                  const origin = event.currentTarget
++
++                  if (src) return dialog.show(() => <ImagePreview src={src} alt={name()} origin={origin} />)
++
++                  if (media.view().canRetry) media.retry()
++                }}
+               >
+-                <AttachmentCard
+-                  title={getFilename(name())}
+-                  hover={name()}
+-                  clickable={!!props.actions?.openAttachment}
+-                  onClick={() => props.actions?.openAttachment?.(file())}
+-                >
+-                  {typeLabel(name(), file().mime, i18n.t("ui.common.file"))}
+-                </AttachmentCard>
+-              </Show>
++                <Switch>
++                  <Match when={media.view().src}>
++                    {(src) => (
++                      <img
++                        data-slot="user-message-attachment-image"
++                        src={src()}
++                        width={width()}
++                        height={height()}
++                        alt={name()}
++                      />
++                    )}
++                  </Match>
++                  <Match when={media.view().status === "failed"}>
++                    <div
++                      data-slot="user-message-attachment-icon"
++                      role="img"
++                      aria-label={i18n.t("ui.fileMedia.state.error", {
++                        kind: i18n.t("ui.fileMedia.kind.image"),
++                      })}
++                    >
++                      <Icon name="outline-photo" size="small" />
++                    </div>
++                  </Match>
++                </Switch>
++              </div>
+             )
+           }}
+         </Index>
+@@ -1135,12 +1111,20 @@
+   })
+ 
+   const copy = createCopyFeedback()
++  const [expanded, setExpanded] = createSignal(false)
+ 
+   return (
+     <Show when={props.text}>
+       <div data-component="text-part" data-timeline-part-id={props.id}>
+         <div data-slot="text-part-body">
+-          <PacedMarkdown text={props.text} cacheKey={props.id} streaming={props.message.time.completed === undefined} />
++          <UserMessageFold
++            id={`${props.id}-text`}
++            text={props.text}
++            expanded={expanded()}
++            onExpandedChange={setExpanded}
++          >
++            <PacedMarkdown text={props.text} cacheKey={props.id} streaming={props.message.time.completed === undefined} />
++          </UserMessageFold>
+         </div>
+         <Show when={sources()} fallback={<Show when={props.showCopy}>{copyFooter()}</Show>}>
+           {(value) => (
+--- a/packages/session-ui/src/components/message-part.css
++++ b/packages/session-ui/src/components/message-part.css
+@@ -576,6 +576,51 @@
+     margin-top: 0;
+   }
+ 
++  [data-slot="user-message-fold"] {
++    overflow: hidden;
++    padding-inline: 5px;
++    margin-inline: -5px;
++
++    > div {
++      unicode-bidi: plaintext;
++    }
++
++    &[data-folded] {
++      mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
++    }
++  }
++
++  [data-slot="user-message-fold-toggle"] {
++    display: flex;
++    width: fit-content;
++    align-items: center;
++    gap: 2px;
++    height: 24px;
++    margin-top: 4px;
++    padding: 0;
++    border: none;
++    background: none;
++    white-space: nowrap;
++    user-select: none;
++    cursor: pointer;
++    font-size: 13px;
++    line-height: var(--line-height-compact);
++    font-weight: 530;
++    color: var(--v2-text-text-muted);
++
++    [data-slot="icon-svg"] {
++      color: var(--v2-icon-icon-muted);
++    }
++
++    &[aria-expanded="true"] [data-slot="icon-svg"] {
++      transform: rotate(180deg);
++    }
++
++    &:hover {
++      color: var(--v2-text-text-base);
++    }
++  }
++
+   [data-slot="text-part-copy-wrapper"] {
+     height: 20px;
+     margin-top: 8px;
+--- a/packages/session-ui/src/timeline/session-timeline-row.tsx
++++ b/packages/session-ui/src/timeline/session-timeline-row.tsx
+@@ -725,7 +725,7 @@
+ 
+     if (message.type === "model-switched") return undefined
+ 
+-    if (message.type === "skill") return { label: i18n.t("ui.tool.skill"), data: message.name }
++    if (message.type === "skill") return undefined
+ 
+     if (message.type === "system") {
+       const sources = Array.isArray(message.metadata?.instructionSources)
+--- a/packages/session-ui/src/timeline-next/row.tsx
++++ b/packages/session-ui/src/timeline-next/row.tsx
+@@ -720,7 +720,7 @@
+   const notice = (message: SessionMessageInfo) => {
+     if (message.type === "agent-switched" || message.type === "model-switched") return undefined
+ 
+-    if (message.type === "skill") return { label: i18n.t("ui.tool.skill"), data: message.name }
++    if (message.type === "skill") return undefined
+ 
+     if (message.type === "system") {
+       const sources = Array.isArray(message.metadata?.instructionSources)
