@@ -1,0 +1,75 @@
+--- a/packages/core/src/tool/plugin/db-intel.ts
++++ b/packages/core/src/tool/plugin/db-intel.ts
+@@ -93,7 +93,7 @@
+     const bunBin = await which("bun").catch(() => undefined)
+     if (!bunBin) return "Neither `sqlite3` nor `bun` was found on PATH to inspect the SQLite file."
+     const script =
+-      'import { Database } from "bun:sqlite"; const db = new Database(process.argv[1], { readonly: true }); const rows = db.query(process.argv[2]).all(); console.log(JSON.stringify(rows.slice(0, 100), null, 2));'
++      'import { Database } from "bun:sqlite"; const db = new Database(process.argv[1], { readonly: true }); try { const rows = db.query(process.argv[2]).all(); console.log(JSON.stringify(rows.slice(0, 100), null, 2)); } finally { db.close(); }'
+     return await new Promise((resolve) => {
+       execFile(bunBin, ["-e", script, dbPath, sql], { timeout: 10_000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
+         if (err) resolve(`SQLite query error: ${stderr || err.message}`)
+--- a/packages/core/src/tool/plugin/test-mutate.ts
++++ b/packages/core/src/tool/plugin/test-mutate.ts
+@@ -81,9 +81,10 @@
+   return mutants
+ }
+ 
+-function runShellCommand(command: string, cwd: string, timeoutMs = 45_000): Promise<number> {
++function runShellCommand(command: string, cwd: string, timeoutMs = 45_000, signal?: AbortSignal): Promise<number> {
++  if (signal?.aborted) return Promise.resolve(130)
+   return new Promise((resolve) => {
+-    execFile("sh", ["-c", command], { cwd, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024 }, (err) => {
++    execFile("sh", ["-c", command], { cwd, timeout: timeoutMs, signal, maxBuffer: 2 * 1024 * 1024 }, (err) => {
+       if (!err) resolve(0)
+       else resolve(typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 1)
+     })
+@@ -96,8 +97,9 @@
+   testCommand: string,
+   cwd: string,
+   maxMutants: number,
++  signal?: AbortSignal,
+ ): Promise<string> {
+-  const baselineExit = await runShellCommand(testCommand, cwd)
++  const baselineExit = await runShellCommand(testCommand, cwd, 45_000, signal)
+   if (baselineExit !== 0) {
+     return `Baseline test command failed (exit ${baselineExit}). Fix failing tests before running mutation verification.`
+   }
+@@ -114,8 +116,16 @@
+ 
+   try {
+     for (const mutant of mutants) {
++      if (signal?.aborted) {
++        survived.push(`  ABORTED  mutation run cancelled before ${relPath}:${mutant.line}`)
++        break
++      }
+       await writeFile(absPath, mutant.mutatedContent, "utf8")
+-      const exit = await runShellCommand(testCommand, cwd)
++      const exit = await runShellCommand(testCommand, cwd, 45_000, signal)
++      if (signal?.aborted) {
++        survived.push(`  ABORTED  mutation run cancelled during ${relPath}:${mutant.line}`)
++        break
++      }
+       if (exit !== 0) {
+         killed++
+         killedList.push(`  KILLED   ${relPath}:${mutant.line} (${mutant.before} -> ${mutant.after})`)
+@@ -178,7 +188,7 @@
+               const maxMutants = Math.min(input.maxMutants ?? 5, 12)
+               const relPath = path.relative(location.directory, target.absolute).replaceAll("\\", "/")
+               const report = yield* Effect.tryPromise({
+-                try: () => runMutationSuite(target.absolute, relPath, input.testCommand, location.directory, maxMutants),
++                try: (signal) => runMutationSuite(target.absolute, relPath, input.testCommand, location.directory, maxMutants, signal),
+                 catch: (error) => new ToolFailure({ message: error instanceof Error ? error.message : String(error) }),
+               }).pipe(fileMutation.withLock([target]))
+ 
+--- a/packages/cli/src/services/updater.ts
++++ b/packages/cli/src/services/updater.ts
+@@ -676,7 +676,7 @@
+               await fsPromises.writeFile(tarball, bytes)
+               await fsPromises.mkdir(extractDir, { recursive: true })
+               await new Promise<void>((resolve, reject) => {
+-                execFile("tar", ["-xzf", tarball, "-C", extractDir, "redcode"], (err, _stdout, stderr) => {
++                execFile("tar", ["-xzf", tarball, "-C", extractDir, "redcode"], { signal, timeout: 60_000 }, (err, _stdout, stderr) => {
+                   if (err) reject(new Error(stderr?.trim() || err.message))
+                   else resolve()
+                 })

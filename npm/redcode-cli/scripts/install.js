@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process")
 
 const PKG = require("../package.json")
 const VERSION = PKG.redcodeRelease || PKG.version
-const REPO = "redcodecli/redcodecli"
+const REPO = "red-code-cli/redcodecli"
 const BASE = `https://github.com/${REPO}/releases/download/v${VERSION}`
 const root = path.join(__dirname, "..")
 const vendor = path.join(root, "vendor")
@@ -233,6 +233,14 @@ async function downloadWithProgress(url, dest, status) {
   const startedAt = Date.now()
 
   return await new Promise((resolve, reject) => {
+    let settled = false
+    const fail = (err) => {
+      if (settled) return
+      settled = true
+      res.destroy()
+      out.destroy()
+      reject(err)
+    }
     res.on("data", (chunk) => {
       loaded += chunk.length
       if (!ui.interactive) return
@@ -246,6 +254,8 @@ async function downloadWithProgress(url, dest, status) {
     })
     res.pipe(out)
     out.on("finish", () => {
+      if (settled) return
+      settled = true
       if (ui.interactive) {
         const elapsedSec = Math.max((Date.now() - startedAt) / 1000, 0.1)
         const mbPerSec = (loaded / (1024 * 1024) / elapsedSec).toFixed(1)
@@ -253,8 +263,8 @@ async function downloadWithProgress(url, dest, status) {
       }
       resolve()
     })
-    out.on("error", reject)
-    res.on("error", reject)
+    out.on("error", fail)
+    res.on("error", fail)
   })
 }
 
@@ -300,7 +310,10 @@ async function main() {
   try {
     status.startSpinner(`Checking v${VERSION} (${libc})...`)
     const sums = await fetchText(`${BASE}/SHA256SUMS`)
-    const sumLine = sums.split(/\r?\n/).find((l) => l.trim().endsWith(asset))
+    const sumLine = sums.split(/\r?\n/).find((l) => {
+      const parts = l.trim().split(/\s+/)
+      return parts.length >= 2 && parts[1].replace(/^\*/, "") === asset
+    })
     if (!sumLine) throw new Error(`SHA256SUMS missing entry for ${asset}`)
     const expectedSha = sumLine.trim().split(/\s+/)[0]
 
@@ -337,7 +350,8 @@ async function main() {
 
 main().catch((err) => {
   if (ui.interactive) ui.write(C.showCursor)
-  ui.write(`${C.clearLine}  ${C.amber}! Install deferred. Run 'redcode' to retry.${C.reset}\n\n`)
+  const reason = err && err.message ? ` (${String(err.message).slice(0, 140)})` : ""
+  ui.write(`${C.clearLine}  ${C.amber}! Install deferred${reason}. Run 'redcode' to retry.${C.reset}\n\n`)
   ui.close()
   process.exit(0)
 })

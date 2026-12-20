@@ -35,4 +35,4 @@ redcode --version    # Verify version
 - **Specialist Subagents (10)**: `explore`, `architect`, `strategist`, `coordinator`, `reviewer`, `debugger`, `tester`, `critic`, `swarm`, `tournament`
 - **Slash Commands (19)**: `/graph`, `/eval`, `/condense`, `/handoff`, `/compete`, `/tot`, `/pentest`, `/fuzz`, `/trace`, `/swarm`, `/issue`, `/critic`, `/perf`, `/architect`, `/debug`, `/test`, `/security`, `/review`, `/init`
 
-Downloads are fetched directly from [redcodecli/redcodecli](https://github.com/redcodecli/redcodecli/releases) and verified against `SHA256SUMS`.
+Downloads are fetched directly from [red-code-cli/redcodecli](https://github.com/red-code-cli/redcodecli/releases) and verified against `SHA256SUMS`.
