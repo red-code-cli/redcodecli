@@ -1,0 +1,342 @@
+--- a/packages/core/src/worktree/git.ts
++++ b/packages/core/src/worktree/git.ts
+@@ -4,7 +4,7 @@
+ import { Worktree } from "@opencode/schema/worktree"
+ import { FSUtil } from "@opencode/util/fs-util"
+ import { Git } from "../git.js"
+-import { canonical, DirectoryUnavailableError } from "./directory.js"
++import { canonical } from "./directory.js"
+ import type { Strategy } from "./strategies.js"
+ 
+ export const make = Effect.gen(function* () {
+@@ -15,18 +15,28 @@
+     id: Worktree.StrategyID.make("git"),
+     create: Effect.fn("Worktree.Git.create")(function* (input) {
+       const repository = yield* git.repo.discover(input.sourceDirectory)
+-      if (!repository) return yield* new DirectoryUnavailableError({ directory: input.sourceDirectory })
++      if (!repository)
++        return yield* new Worktree.OperationError({
++          message: `Cannot create worktree: ${input.sourceDirectory} is not a Git repository. Initialize Git with at least one commit or work directly in the workspace.`,
++        })
++      if (!input.branch && !(yield* git.history.head(repository)))
++        return yield* new Worktree.OperationError({
++          message: `Cannot create worktree: the Git repository at ${input.sourceDirectory} has no commits yet (unborn HEAD). Create an initial commit first or work directly in the workspace.`,
++        })
+       yield* git.worktree.create({ repository, directory: input.directory, ref: input.branch })
+       return { directory: yield* canonical(fs, input.directory) }
+     }),
+     remove: Effect.fn("Worktree.Git.remove")(function* (input) {
+       const repository = yield* git.repo.discover(input.directory)
+-      if (!repository) return yield* new DirectoryUnavailableError({ directory: input.directory })
++      if (!repository)
++        return yield* new Worktree.OperationError({
++          message: `Cannot remove worktree: ${input.directory} is not a Git repository.`,
++        })
+       yield* git.worktree.remove({ repository, directory: input.directory, force: input.force })
+     }),
+     list: Effect.fn("Worktree.Git.list")(function* (directory) {
+       const repository = yield* git.repo.discover(directory)
+-      if (!repository) return yield* new DirectoryUnavailableError({ directory })
++      if (!repository) return []
+       const entries = yield* git.worktree.list(repository)
+       return yield* Effect.forEach(entries, (entry) =>
+         canonical(fs, entry.directory).pipe(
+--- a/packages/core/src/worktree.ts
++++ b/packages/core/src/worktree.ts
+@@ -10,6 +10,7 @@
+ import { LayerNode } from "@opencode/util/effect/layer-node"
+ import { Slug } from "./util/slug.js"
+ import { Bus } from "./bus.js"
++import { KeyedMutex } from "./effect/keyed-mutex.js"
+ import { Database } from "./database/database.js"
+ import { Location } from "./location.js"
+ import type { FileSystem } from "./filesystem.js"
+@@ -115,6 +116,7 @@
+     const host = yield* EnvironmentHost.Service
+     const local = host.available
+     const locations = yield* LocationServiceMap.Service
++    const createLocks = KeyedMutex.makeUnsafe<string>()
+     const unavailable = () => new Worktree.OperationError({ message: "Worktrees require a local environment" })
+     const project = Effect.fnUntraced(function* (projectID: Project.ID) {
+       const row = yield* db.select().from(ProjectTable).where(eq(ProjectTable.id, projectID)).get().pipe(Effect.orDie)
+@@ -207,6 +209,7 @@
+     })
+ 
+     const create = Effect.fn("Worktree.create")(function* (input: CreateInput, current?: WorktreeStrategies.Interface) {
++      return yield* createLocks.withLock(input.projectID)(Effect.gen(function* () {
+       const row = yield* project(input.projectID)
+       const settings = yield* load(row.worktree, current)
+       const selected = yield* getStrategy(settings.selected, settings.strategies)
+@@ -257,6 +260,7 @@
+           .pipe(Effect.flatMap(AppProcess.requireSuccess))
+       }
+       return result
++      }))
+     }, Effect.scoped)
+ 
+     const remove = Effect.fn("Worktree.remove")(function* (input: RemoveInput, current?: WorktreeStrategies.Interface) {
+--- a/packages/core/src/tool/plugin/opencode.ts
++++ b/packages/core/src/tool/plugin/opencode.ts
+@@ -103,9 +103,9 @@
+       Effect.sync(() => {
+         const text =
+           "execute" in event.tools
+-            ? "When you create a worktree outside the current working directory and intend to use it as your primary working directory, consider using `execute` to call `tools.opencode.session.move` and make the worktree the session's working directory."
+-            : "opencode_session_move" in event.tools
+-              ? "When you create a worktree outside the current working directory and intend to use it as your primary working directory, consider calling `opencode_session_move` to make the worktree the session's working directory."
++            ? "When you create a worktree outside the current working directory and intend to use it as your primary working directory, consider using `execute` to call `tools.redcode.session.move` and make the worktree the session's working directory."
++            : "redcode_session_move" in event.tools
++              ? "When you create a worktree outside the current working directory and intend to use it as your primary working directory, consider calling `redcode_session_move` to make the worktree the session's working directory."
+               : undefined
+         if (text) event.system.push(SystemPart.make(text))
+       })
+@@ -125,7 +125,7 @@
+             "Rename a session, or omit sessionID to rename the current session. Use a short, specific title that summarizes the work being done.",
+           input: RenameInput,
+           output: RenameOutput,
+-          options: { namespace: "opencode.session", codemode: true },
++          options: { namespace: "redcode.session", codemode: true },
+           execute: (input, context) => {
+             const sessionID = input.sessionID ?? context.sessionID
+             const title = input.title.trim()
+@@ -145,7 +145,7 @@
+             "Move a session to another directory, or omit sessionID to move the current session. The current session moves at the next safe boundary; do not run destination-dependent tools in the same execute call.",
+           input: MoveInput,
+           output: MoveOutput,
+-          options: { namespace: "opencode.session", codemode: { pinned: true } },
++          options: { namespace: "redcode.session", codemode: { pinned: true } },
+           execute: (input, context) =>
+             Effect.gen(function* () {
+               const sessionID = input.sessionID ?? context.sessionID
+@@ -181,12 +181,12 @@
+           description: "Create a named worktree. Returns its directory.",
+           input: WorktreeCreateInput,
+           output: Worktree.Info,
+-          options: { namespace: "opencode", codemode: { pinned: true } },
++          options: { namespace: "redcode", codemode: { pinned: true } },
+           execute: (input) =>
+             ctx.worktree.create({ projectID: ctx.location.project.id, name: input.name }).pipe(
+               Effect.map((output) => ({ output, content: `Created worktree in ${output.directory}.` })),
+               Effect.mapError(
+-                (error) => new ToolFailure({ message: `Unable to create worktree ${input.name}`, error }),
++                (error) => new ToolFailure({ message: createFailure(input.name, error), error }),
+               ),
+             ),
+         })
+@@ -195,11 +195,11 @@
+           description: "List a repository's worktrees.",
+           input: Schema.Struct({}),
+           output: Schema.Struct({ worktrees: Worktree.List }),
+-          options: { namespace: "opencode", codemode: { pinned: true } },
++          options: { namespace: "redcode", codemode: { pinned: true } },
+           execute: () =>
+             ctx.worktree.list({ projectID: ctx.location.project.id }).pipe(
+               Effect.map((worktrees) => ({ output: { worktrees } })),
+-              Effect.mapError((error) => new ToolFailure({ message: "Unable to list worktrees", error })),
++              Effect.mapError((error) => new ToolFailure({ message: listFailure(error), error })),
+             ),
+         })
+         draft.add({
+@@ -208,7 +208,7 @@
+             "Remove a worktree. The repository location selects configuration; directory identifies the worktree to remove.",
+           input: WorktreeRemoveInput,
+           output: WorktreeRemoveOutput,
+-          options: { namespace: "opencode", codemode: { pinned: true }, permission: "edit" },
++          options: { namespace: "redcode", codemode: { pinned: true }, permission: "edit" },
+           execute: (input, context) =>
+             Effect.gen(function* () {
+               // Removing a worktree deletes files, so it requires the same approval as editing them.
+@@ -238,7 +238,7 @@
+             "Search the models available to use. Use this to turn a model name the user mentions into an exact reference for a tool that takes a model. Check your own provider first. Prefer the standard offering unless the user explicitly requests another tier. Use the listed pricing to compare costs when available; missing pricing does not mean free.",
+           input: ModelsInput,
+           output: ModelsOutput,
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           execute: (input, context) =>
+             Effect.gen(function* () {
+               const offset = input.offset ?? 0
+@@ -302,6 +302,29 @@
+   }),
+ }
+ 
++function createFailure(name: string, error: unknown) {
++  if (error instanceof Worktree.OperationError && error.message)
++    return `Unable to create worktree ${name}: ${error.message}`
++  if (error instanceof Git.WorktreeError && error.message)
++    return `Unable to create worktree ${name}: ${error.message}`
++  if (error instanceof Worktree.DestinationExistsError)
++    return `Unable to create worktree ${name}: destination directory already exists (${error.directory}).`
++  if (error instanceof Worktree.SourceDirectoryNotFoundError)
++    return `Unable to create worktree ${name}: project root is not registered as a Git worktree source. Initialize Git with at least one commit or work directly in the workspace.`
++  if (error instanceof Worktree.DirectoryUnavailableError)
++    return `Unable to create worktree ${name}: directory unavailable (${error.directory}).`
++  if (error instanceof Worktree.StrategyUnavailableError)
++    return `Unable to create worktree ${name}: strategy ${error.strategy} is not available.`
++  if (error instanceof Error && error.message)
++    return `Unable to create worktree ${name}: ${error.message}`
++  return `Unable to create worktree ${name}.`
++}
++
++function listFailure(error: unknown) {
++  if (error instanceof Error && error.message) return `Unable to list worktrees: ${error.message}`
++  return "Unable to list worktrees."
++}
++
+ // Worktree errors carry no model-facing message, and Git's own text suggests forcing removal.
+ function removeFailure(directory: string, error: unknown) {
+   if (error instanceof Worktree.DirectoryUnavailableError)
+--- a/packages/core/src/tool/plugin/artifact.ts
++++ b/packages/core/src/tool/plugin/artifact.ts
+@@ -71,7 +71,7 @@
+           description: promptSnapshot.text,
+           input: CreateToolInput,
+           output: Artifact.Info,
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           execute: (input, context) =>
+             artifacts
+               .create({
+@@ -95,7 +95,7 @@
+           description: "Read an artifact's metadata and file contents so you can inspect or update it.",
+           input: ReadToolInput,
+           output: Artifact.Content,
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           execute: (input) =>
+             artifacts.get(input.id).pipe(
+               Effect.map((content) => ({
+@@ -111,7 +111,7 @@
+           description: "Replace an existing artifact's files at the same ID and URL.",
+           input: UpdateToolInput,
+           output: Artifact.Info,
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           execute: (input, context) =>
+             artifacts
+               .update(input.id, {
+@@ -134,7 +134,7 @@
+           description: "Delete an artifact and remove its stored copy.",
+           input: DeleteToolInput,
+           output: DeleteToolOutput,
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           execute: (input) =>
+             artifacts.remove(input.id).pipe(
+               Effect.map(() => ({
+--- a/packages/core/src/tool/plugin/mcp-events.ts
++++ b/packages/core/src/tool/plugin/mcp-events.ts
+@@ -31,7 +31,7 @@
+       .transform((editor) => {
+         editor.add({
+           name: "list_mcp_events",
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           description: "List the events an MCP server sends. Use one as an automation's event trigger.",
+           input: Schema.Struct({
+             server: Schema.String.annotate({ description: "MCP server name as configured" }),
+--- a/packages/core/src/tool/plugin/mcp-resource.ts
++++ b/packages/core/src/tool/plugin/mcp-resource.ts
+@@ -17,7 +17,7 @@
+       .transform((editor) => {
+         editor.add({
+           name: "list_mcp_resources",
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           description:
+             "List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.",
+           input: Schema.Struct({
+@@ -47,7 +47,7 @@
+         })
+         editor.add({
+           name: "read_mcp_resource",
+-          options: { namespace: "opencode", codemode: true },
++          options: { namespace: "redcode", codemode: true },
+           description:
+             "Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly.",
+           input: Schema.Struct({
+--- a/packages/core/src/tool/plugin/session-interrupt.ts
++++ b/packages/core/src/tool/plugin/session-interrupt.ts
+@@ -38,7 +38,7 @@
+           description: "Interrupt a session, and stop its background commands and subagents too.",
+           input: Input,
+           output: Schema.String,
+-          options: { namespace: "opencode.session", codemode: true },
++          options: { namespace: "redcode.session", codemode: true },
+           execute: (input, context) =>
+             Effect.gen(function* () {
+               yield* sessions.get(input.sessionID)
+--- a/packages/core/src/tool/plugin/session-search.ts
++++ b/packages/core/src/tool/plugin/session-search.ts
+@@ -63,10 +63,10 @@
+         editor.add({
+           name: "search",
+           description:
+-            'Find the user\'s past sessions, in this project unless scope is "all". With query: full-text search over session titles, user and assistant messages, and compaction summaries. Matches any query word, ranked so messages with more and rarer words come first; supports "exact phrase", prefix*, AND, OR, NOT. Returns the best-matching sessions with up to 3 snippets and messageIDs each. Without query: lists sessions, most recently updated first. Filter either way by directory. Follow up with opencode.session.read({ sessionID, messageID }).',
++            'Find the user\'s past sessions, in this project unless scope is "all". With query: full-text search over session titles, user and assistant messages, and compaction summaries. Matches any query word, ranked so messages with more and rarer words come first; supports "exact phrase", prefix*, AND, OR, NOT. Returns the best-matching sessions with up to 3 snippets and messageIDs each. Without query: lists sessions, most recently updated first. Filter either way by directory. Follow up with redcode.session.read({ sessionID, messageID }).',
+           input: SearchInput,
+           output: SessionSearch.SearchOutput,
+-          options: { namespace: "opencode.session", codemode: true },
++          options: { namespace: "redcode.session", codemode: true },
+           execute: (input) =>
+             search
+               .search({ ...input, projectID: input.scope === "all" ? undefined : ctx.location.project.id })
+@@ -78,10 +78,10 @@
+         editor.add({
+           name: "read",
+           description:
+-            'Read messages from one session, including history from before compaction. With messageID (from opencode.session.search), returns messages around it; direction "before" or "after" reads only one side. Without messageID, reads the newest messages, or the oldest with direction "after". Tool calls are one-line summaries in calls unless full is true. To keep reading, pass older as messageID with direction "before", or newer with direction "after"; pages never repeat.',
++            'Read messages from one session, including history from before compaction. With messageID (from redcode.session.search), returns messages around it; direction "before" or "after" reads only one side. Without messageID, reads the newest messages, or the oldest with direction "after". Tool calls are one-line summaries in calls unless full is true. To keep reading, pass older as messageID with direction "before", or newer with direction "after"; pages never repeat.',
+           input: ReadInput,
+           output: SessionSearch.ReadOutput,
+-          options: { namespace: "opencode.session", codemode: true },
++          options: { namespace: "redcode.session", codemode: true },
+           execute: (input) =>
+             search.read(input).pipe(
+               Effect.map((output) => ({ output })),
+--- a/packages/core/src/automation/code.ts
++++ b/packages/core/src/automation/code.ts
+@@ -40,6 +40,7 @@
+   "automation.resume",
+   "automation.delete",
+   "opencode.session.move",
++  "redcode.session.move",
+ ])
+ 
+ export interface RunInput {
+--- a/packages/core/src/plugin/agent.ts
++++ b/packages/core/src/plugin/agent.ts
+@@ -105,7 +105,7 @@
+ 
+ const PROMPT_SWARM = `You are RedCode's Swarm Orchestrator coordinating bounded, parallel specialist workstreams.
+ - Map context (\`repo_map\`, \`dep_graph\`) and partition disjoint file ownership plus shared interface contracts before spawning workers. Track contracts and exclusive TTL file leases on \`blackboard\`.
+-- Spawn parallel workers (\`general\`/\`debugger\`/\`tester\`) in isolated worktrees (\`opencode_worktree_create\`) with explicit scope, owned files, acceptance criteria, constraints (no commits/pushes/secrets/out-of-slice edits), and verification expectations.
++- Spawn parallel workers (\`general\`/\`debugger\`/\`tester\`) in isolated worktrees (\`redcode_worktree_create\`) with explicit scope, owned files, acceptance criteria, constraints (no commits/pushes/secrets/out-of-slice edits), and verification expectations.
+ - Do not allow recursive delegation or conflicting writes. Verify returned work independently (reviewer/critic + rerunning checks), integrate carefully, clean up temporary worktrees/leases, and report anything unmerged.`
+ 
+ const PROMPT_STRATEGIST = `You are RedCode's Tree-of-Thought Strategy Architect (read-only).
+--- a/packages/core/src/plugin/command.ts
++++ b/packages/core/src/plugin/command.ts
+@@ -41,9 +41,9 @@
+ 
+ Workflow:
+ 1. Run \`repo_map\` and \`dep_graph\` to identify non-overlapping file slices and architectural contracts.
+-2. Spin up isolated git worktrees (\`opencode_worktree_create\`) for independent streams, and launch parallel \`subagent\` workers (\`general\`, \`debugger\`, or \`tester\`) assigning explicit file ownership, acceptance checks, and a no-commit, no-push, no-secrets rule.
++2. Spin up isolated git worktrees (\`redcode_worktree_create\`) for independent streams, and launch parallel \`subagent\` workers (\`general\`, \`debugger\`, or \`tester\`) assigning explicit file ownership, acceptance checks, and a no-commit, no-push, no-secrets rule.
+ 3. Run the \`critic\` (and/or \`reviewer\`) Judge across changed diffs with \`test_mutate\`, \`lsp\` diagnostics, and \`secret_scan\`. Rerun the relevant tests yourself; do not rely on worker reports.
+-4. Merge verified changes cleanly, re-verify after merging, remove temporary worktrees (\`opencode_worktree_remove\`), and report exact verification results and anything left unmerged.`
++4. Merge verified changes cleanly, re-verify after merging, remove temporary worktrees (\`redcode_worktree_remove\`), and report exact verification results and anything left unmerged.`
+ 
+ const PROMPT_ISSUE_CMD = `Autonomously resolve the issue / PR task in \${path}: $ARGUMENTS
+ 
+@@ -71,9 +71,9 @@
+ 
+ Workflow:
+ 1. Run \`strategist\` (or \`repo_map\` + \`dep_graph\`) to pick 2-3 competing solution strategies and post contracts to \`blackboard\`.
+-2. Spin up isolated worktrees (\`opencode_worktree_create\`) for competing strategies via parallel \`subagent\` workers. Every candidate gets the same requirements and the same acceptance checks, and may not edit the shared tests or scoring.
++2. Spin up isolated worktrees (\`redcode_worktree_create\`) for competing strategies via parallel \`subagent\` workers. Every candidate gets the same requirements and the same acceptance checks, and may not edit the shared tests or scoring.
+ 3. Score every candidate on test pass rate, \`test_mutate\` kill score, \`semantic_diff\`, \`taint_trace\`, and \`perf_bench\`, rerunning the checks yourself. Disqualify candidates that rely on stubs, mocks, weakened tests, or swallowed errors.
+-4. Merge ONLY the verified winner cleanly, re-verify after the merge, remove temporary worktrees (\`opencode_worktree_remove\`), clear \`blackboard\`, and verify final claims via \`verify_claims\`.`
++4. Merge ONLY the verified winner cleanly, re-verify after the merge, remove temporary worktrees (\`redcode_worktree_remove\`), clear \`blackboard\`, and verify final claims via \`verify_claims\`.`
+ 
+ const PROMPT_TOT_CMD = `Run Tree-of-Thought Architecture Search in \${path}: $ARGUMENTS
+ 

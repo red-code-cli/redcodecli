@@ -218,6 +218,10 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
                 '"Tools for managing OpenCode itself, such as working with sessions and worktrees, searching the available models, and reading MCP resources.",',
                 '"Tools for managing Redcode itself, such as working with sessions and worktrees, searching the available models, and reading MCP resources.",',
             ),
+            (
+                '          name: "opencode",\n          description:\n            "Tools for managing Redcode itself,',
+                '          name: "redcode",\n          description:\n            "Tools for managing Redcode itself,',
+            ),
         ],
     ),
     (
@@ -264,6 +268,7 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
             ('fetch("opencode:///api/...")', 'fetch("redcode:///api/...")'),
             ('fetch("opencode:///api/session/current")', 'fetch("redcode:///api/session/current")'),
             ("skill://opencode/api.md", "skill://redcode/api.md"),
+            ("tools.opencode.*", "tools.redcode.*"),
         ],
     ),
     (
@@ -733,7 +738,7 @@ PROTECTED_INVARIANT_CHECKS: list[tuple[str, list[str]]] = [
     (
         "packages/core/src/tool/plugin/opencode.ts",
         [
-            'name: "opencode"',
+            'name: "redcode"',
             "Tools for managing Redcode itself",
         ],
     ),
