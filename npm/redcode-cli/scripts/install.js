@@ -60,7 +60,8 @@ function createDisplay() {
 }
 
 const ui = createDisplay()
-const C = ui.interactive
+const useColor = ui.interactive && !process.env.NO_COLOR
+const C = useColor
   ? {
       reset: "\x1b[0m",
       bold: "\x1b[1m",
@@ -104,15 +105,19 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-async function renderBannerOnce() {
+async function renderBannerOnce(previousVersion) {
   ui.write("\n")
-  if (ui.interactive) ui.write(C.hideCursor)
+  if (useColor) ui.write(C.hideCursor)
   for (let i = 0; i < LOGO.length; i++) {
     ui.write(`  ${C.bold}${GRADIENT[i]}${LOGO[i]}${C.reset}\n`)
-    if (ui.interactive) await sleep(20)
+    if (useColor) await sleep(20)
   }
   const ruleLen = Math.min(39, Math.max(20, ui.cols - 4))
-  ui.write(`  ${C.slate}RedCode CLI v${VERSION} • linux-arm64${C.reset}\n`)
+  const modeLabel =
+    previousVersion && previousVersion !== VERSION
+      ? `Upgrading v${previousVersion} → v${VERSION} • linux-arm64`
+      : `RedCode CLI v${VERSION} • linux-arm64`
+  ui.write(`  ${C.slate}${modeLabel}${C.reset}\n`)
   ui.write(`  ${C.red3}${"━".repeat(ruleLen)}${C.reset}\n`)
 }
 
@@ -275,9 +280,12 @@ async function main() {
     return
   }
 
-  if (!FORCE && fs.existsSync(bin)) {
+  let previousVersion = null
+  if (fs.existsSync(bin)) {
     const probe = spawnSync(bin, ["--version"], { encoding: "utf8" })
-    if ((probe.stdout || "").includes(VERSION)) {
+    const match = (probe.stdout || "").match(/\d+\.\d+\.\d+/)
+    if (match) previousVersion = match[0]
+    if (!FORCE && previousVersion === VERSION) {
       ui.write(`\n  ${C.green}✓${C.reset} ${C.bold}${C.white}RedCode v${VERSION}${C.reset} ${C.slate}ready (${bin})${C.reset}\n\n`)
       ui.close()
       return
@@ -285,12 +293,13 @@ async function main() {
   }
 
   fs.mkdirSync(vendor, { recursive: true })
-  await renderBannerOnce()
+  await renderBannerOnce(previousVersion)
   const status = createSingleLineStatus()
 
   const libc = detectLibc()
   const asset = libc === "musl" ? "redcode-linux-arm64-musl.tar.gz" : "redcode-linux-arm64.tar.gz"
   const archive = path.join(vendor, `${asset}.tmp`)
+  const stageDir = path.join(vendor, `.stage-${process.pid}`)
   const cleanup = () => {
     status.stopSpinner()
     if (fs.existsSync(archive)) {
@@ -298,7 +307,12 @@ async function main() {
         fs.unlinkSync(archive)
       } catch {}
     }
-    if (ui.interactive) ui.write(C.showCursor)
+    if (fs.existsSync(stageDir)) {
+      try {
+        fs.rmSync(stageDir, { recursive: true, force: true })
+      } catch {}
+    }
+    if (useColor) ui.write(C.showCursor)
     ui.close()
   }
 
@@ -308,7 +322,11 @@ async function main() {
   })
 
   try {
-    status.startSpinner(`Checking v${VERSION} (${libc})...`)
+    status.startSpinner(
+      previousVersion && previousVersion !== VERSION
+        ? `Checking upgrade v${previousVersion} → v${VERSION} (${libc})...`
+        : `Checking v${VERSION} (${libc})...`,
+    )
     const sums = await fetchText(`${BASE}/SHA256SUMS`)
     const sumLine = sums.split(/\r?\n/).find((l) => {
       const parts = l.trim().split(/\s+/)
@@ -332,17 +350,27 @@ async function main() {
       throw new Error("SHA-256 checksum mismatch")
     }
 
-    status.startSpinner("Extracting redcode...")
-    const untar = spawnSync("tar", ["-xzf", archive, "-C", vendor, "redcode"], { encoding: "utf8" })
+    status.startSpinner(previousVersion && previousVersion !== VERSION ? "Swapping binary atomically..." : "Extracting redcode...")
+    fs.mkdirSync(stageDir, { recursive: true })
+    const untar = spawnSync("tar", ["-xzf", archive, "-C", stageDir, "redcode"], { encoding: "utf8" })
     if (untar.status !== 0) {
       throw new Error(`tar failed: ${untar.stderr || "unknown error"}`)
     }
-    fs.chmodSync(bin, 0o755)
+    const stagedBin = path.join(stageDir, "redcode")
+    fs.chmodSync(stagedBin, 0o755)
+    fs.renameSync(stagedBin, bin)
+    try {
+      fs.rmSync(stageDir, { recursive: true, force: true })
+    } catch {}
     try {
       fs.unlinkSync(archive)
     } catch {}
 
-    status.finish(true, `RedCode v${VERSION} ready! Run: redcode`)
+    const doneMsg =
+      previousVersion && previousVersion !== VERSION
+        ? `Upgraded v${previousVersion} → v${VERSION}! Run: redcode`
+        : `RedCode v${VERSION} ready! Run: redcode`
+    status.finish(true, doneMsg)
   } finally {
     cleanup()
   }

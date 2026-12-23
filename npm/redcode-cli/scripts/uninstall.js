@@ -2,12 +2,14 @@
 "use strict"
 
 const fs = require("node:fs")
+const os = require("node:os")
 const path = require("node:path")
 
 const PKG = require("../package.json")
 const VERSION = PKG.redcodeRelease || PKG.version
 const root = path.join(__dirname, "..")
 const vendor = path.join(root, "vendor")
+const fallbackBin = path.join(os.homedir(), ".redcode-run", "redcode")
 const interactive = Boolean(process.stdout.isTTY) && !process.env.CI && !process.env.NO_COLOR
 
 const C = interactive
@@ -60,10 +62,17 @@ async function main() {
       } else {
         write(`  * ${step.label}\n`)
       }
-      if (i === 0 && fs.existsSync(vendor)) {
-        try {
-          fs.rmSync(vendor, { recursive: true, force: true })
-        } catch {}
+      if (i === 0) {
+        if (fs.existsSync(vendor)) {
+          try {
+            fs.rmSync(vendor, { recursive: true, force: true })
+          } catch {}
+        }
+        if (fs.existsSync(fallbackBin)) {
+          try {
+            fs.unlinkSync(fallbackBin)
+          } catch {}
+        }
       }
     }
     write(
