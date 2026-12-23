@@ -92,25 +92,55 @@ jobs:
           patch -p1 -d src < patches/redcode-titanium-stability.patch
           patch -p1 -d src < patches/redcode-worktree-and-namespace.patch
           patch -p1 -d src < patches/redcode-ui-ux-polish.patch
+          patch -p1 -d src < patches/redcode-opencode-v267-sync.patch
           python3 scripts/rebrand_redcode.py src
-          grep -qi "Roshan hacker" src/packages/core/src/session/runner/prompt/system.txt
-          grep -qi "Roshan hacker" src/packages/core/src/plugin/skill/redcode.md
+          grep -qi "Roshan Hacker" src/packages/core/src/session/runner/prompt/system.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt-6.2.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt-astra-6.3.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/trinity.txt
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/skill/redcode.md
+          grep -q "https://redcode-docs.netlify.app/" src/packages/core/src/plugin/skill/redcode.md
+          grep -q "https://redcode-docs.netlify.app/changelog/" src/packages/core/src/plugin/skill/redcode.md
+          ! grep -q "without reading or dumping this skill" src/packages/core/src/plugin/skill.ts
           grep -q "settings\." src/packages/app/src/composer/model.ts
           grep -qi "running in RedCode" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt-6.2.txt
           grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
+          grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/gpt-astra-6.3.txt
+          test -f src/packages/core/src/plugin/system-prompt/kimi.txt
+          test -f src/packages/core/src/plugin/system-prompt/meta-ember.txt
+          test -f src/packages/core/src/plugin/system-prompt/persistent.txt
+          test -f src/packages/core/src/plugin/system-prompt/claude-agent.txt
+          test -f src/packages/core/src/session/runner/prompt/chat.txt
+          test -f src/packages/core/src/plugin/redcode-plugins.ts
+          test -f src/packages/core/src/tool/plugin/classify.ts
+          test -f src/packages/core/src/tool/plugin/cross-session.ts
+          test -f src/packages/core/src/tool/plugin/cancel.ts
+          test -f src/packages/core/src/plugin/persistent.ts
+          test -f src/packages/core/src/codemode/repl.ts
+          test -f src/packages/core/src/plugin/provider/discovery.ts
+          grep -q "subagent_depth ?? 2" src/packages/core/src/session/subagent-depth.ts
+          grep -q "RedcodePrePlugins" src/packages/core/src/plugin/internal.ts
+          grep -q "RedcodeProviderPlugins" src/packages/core/src/plugin/internal.ts
+          grep -q "CancelTool.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
+          grep -q "ClassifyTool.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
+          grep -q "CrossSessionTools.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
+          grep -q "PersistentPlugin.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
+          grep -q "CodeModeRepl.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
+          grep -q "GatewayDiscoveryPlugin.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
           grep -qi "You are RedCode" src/packages/core/src/plugin/system-prompt/trinity.txt
-          grep -qi "running in Redcode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
+          grep -qi "running in RedCode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
           grep -qi "future RedCode sessions" src/packages/core/src/plugin/command/initialize.txt
           test -f src/packages/core/src/plugin/skill/redcode.md
           test -f src/packages/core/src/plugin/skill/redcode-api.md
           grep -q 'name: Skill.Name.make("Redcode")' src/packages/core/src/plugin/skill.ts
           grep -q 'id: Skill.ID.make("redcode")' src/packages/core/src/plugin/skill.ts
-          grep -q "Redcode App Capabilities" src/packages/core/src/plugin/skill/redcode.md
-          grep -q "autoinvoke: false" src/packages/core/src/plugin/skill.ts
-          grep -q "On-Demand Orchestration" src/packages/core/src/session/runner/prompt/system.txt
-          grep -q "On-Demand Orchestration" src/packages/core/src/plugin/system-prompt/gpt.txt
+          grep -q "RedCode" src/packages/core/src/plugin/skill/redcode.md
+          grep -q "https://redcode-docs.netlify.app/" src/packages/core/src/plugin/skill/redcode.md
           ! grep -q "github.com/redcodecli/redcodecli" src/packages/core/src/plugin/skill/redcode.md
           ! grep -q "redcodecli.github.io" src/packages/core/src/plugin/skill/redcode.md
           ! grep -q "127.0.0.1:4440" src/packages/core/src/plugin/skill/redcode.md
@@ -120,14 +150,12 @@ jobs:
           grep -q "BUILTIN_PROTECTED_AGENTS" src/packages/core/src/config/plugin/agent.ts
           grep -q "redactAgent" src/packages/server/src/handlers/agent.ts
           grep -q "INTERNAL_SKILLS" src/packages/server/src/handlers/skill.ts
-          grep -q "# Executing actions with care" src/packages/core/src/session/runner/prompt/system.txt
           grep -q "PROMPT_GENERAL" src/packages/core/src/plugin/agent.ts
-          grep -q "registerBuiltinSkills" src/packages/core/src/plugin/skill.ts
+          ! grep -q "registerBuiltinSkills" src/packages/core/src/plugin/skill.ts
           test -f src/packages/core/src/plugin/skill/builtins/index.ts
           ! grep -qi "opencode" src/packages/core/src/plugin/skill/builtins/code-review/SKILL.md
           ! grep -qi "claude code" src/packages/core/src/session/runner/prompt/system.txt
           ! grep -qi "claude code" src/packages/core/src/plugin/skill/builtins/skill-creator/SKILL.md
-          ! grep -q "Do not spawn subagents unless" src/packages/core/src/plugin/system-prompt/gpt.txt
           grep -q "Tools for managing Redcode itself" src/packages/core/src/tool/plugin/opencode.ts
           grep -q '".redcode"' src/packages/core/src/plugin/plan.ts
           grep -q "REDCODE_PASSWORD" src/packages/cli/src/env.ts
@@ -227,13 +255,6 @@ jobs:
           grep -q 'model.capabilities.tools ? Array.from' src/packages/core/src/session/model-request.ts
           grep -q 'hasExplicitSelection' src/packages/tui/src/context/local.tsx
           grep -q 'hadTargetChoice' src/packages/app/src/providers/models/selection.tsx
-          grep -q 'Hindi and Hinglish' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Hindi and Hinglish' src/packages/core/src/plugin/system-prompt/gpt.txt
-          grep -q 'IDOR/BOLA' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Strict instruction hierarchy' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Zero unauthorized exfiltration' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'human-crafted, idiomatic code' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Research latest sources before writing code' src/packages/core/src/session/runner/prompt/system.txt
           test -f src/packages/core/src/tool/plugin/smart-gate.ts
           grep -q 'SmartGateTool.Plugin' src/packages/core/src/plugin/internal.ts
           grep -q 'name: "gate"' src/packages/core/src/plugin/command.ts
@@ -248,20 +269,12 @@ jobs:
           grep -q 'name: "fetch-image"' src/packages/core/src/plugin/command.ts
           grep -q 'REDCODE_WORKSPACE_DIR' src/packages/util/src/global.ts
           grep -q 'external_directory.*ask' src/packages/schema/src/agent.ts
-          grep -q 'Workspace containment first' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Acme Corp' src/packages/core/src/session/runner/prompt/system.txt
-          grep -q 'Acme Corp' src/packages/core/src/plugin/system-prompt/anthropic.txt
           grep -q '5 phases' src/packages/core/src/plugin/plan.ts || grep -q 'Phase 1' src/packages/core/src/plugin/plan.ts
           grep -q 'export type PromptMode = "coding" | "chat"' src/packages/core/src/session/system-prompt.ts
           grep -q 'if (event.agent === "chat") return' src/packages/core/src/plugin/optimize.ts
           grep -q 'mode: input.agent.id === "chat" ? "chat" : "coding"' src/packages/core/src/session/model-request.ts
           ! grep -q 'input\.model\.model\.limit' src/packages/core/src/session/model-request.ts
           grep -q 'REDCODE DESIGN INTELLIGENCE' src/packages/core/src/plugin/skill/builtins/frontend-design/SKILL.md
-          test -f src/packages/core/src/session/runner/prompt/prime/system.txt
-          grep -q 'prime/system.txt' src/packages/core/src/session/system-prompt.ts
-          grep -q 'prime/plan.txt' src/packages/core/src/plugin/plan.ts
-          grep -q 'prime/build.txt' src/packages/core/src/plugin/agent.ts
-          grep -q 'prime/compaction.txt' src/packages/core/src/session/compaction.ts
           test -f src/packages/core/src/plugin/skill/builtins/verify/references/prime-verify.md
           grep -q 'transitionLocks' src/packages/core/src/form.ts
           grep -q 'uniqueTools.has("question")' src/packages/core/src/session/system-prompt.ts
@@ -274,7 +287,7 @@ jobs:
           ! grep -q 'opencode\.ai/update' src/packages/cli/src/services/updater.ts
           ! grep -q 'opencode\.ai/v2/install' src/packages/cli/src/services/updater.ts
           ! grep -q 'opencode\.ai/docs' src/packages/tui/src/app.tsx
-          grep -q 'red-code-cli.github.io/redcodecli' src/packages/core/src/plugin/skill/redcode.md
+          grep -q 'redcode-docs.netlify.app' src/packages/core/src/plugin/skill/redcode.md
           grep -q 'red-code-cli.github.io/redcodecli' src/packages/tui/src/app.tsx
           grep -q 'ASSISTANT_TEXT_FOLD' src/packages/tui/src/routes/session/message-parts.tsx
           grep -q 'sessionTabs.groupExpanded(sessionID, groupID) ?? false' src/packages/tui/src/routes/session/index.tsx
