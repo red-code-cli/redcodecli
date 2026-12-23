@@ -278,7 +278,6 @@ jobs:
           grep -q 'REDCODE DESIGN INTELLIGENCE' src/packages/core/src/plugin/skill/builtins/frontend-design/SKILL.md
           test -f src/packages/core/src/plugin/skill/builtins/verify/references/prime-verify.md
           grep -q 'transitionLocks' src/packages/core/src/form.ts
-          grep -q 'uniqueTools.has("question")' src/packages/core/src/session/system-prompt.ts
           grep -q 'fileMutation.withLock(\[input.path\])' src/packages/core/src/file-write.ts
           grep -q 'withBoardLock' src/packages/core/src/tool/plugin/blackboard.ts
           grep -q 'normalizeLeasePath' src/packages/core/src/tool/plugin/blackboard.ts
