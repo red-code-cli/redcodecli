@@ -101,7 +101,7 @@ jobs:
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt-astra.txt
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt-astra-6.3.txt
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/trinity.txt
-          grep -qi "Roshan Hacker" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
+          grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/claude-agent.txt
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/skill/redcode.md
           grep -q "https://redcode-docs.netlify.app/" src/packages/core/src/plugin/skill/redcode.md
           grep -q "https://redcode-docs.netlify.app/changelog/" src/packages/core/src/plugin/skill/redcode.md
@@ -134,7 +134,7 @@ jobs:
           grep -q "CodeModeRepl.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
           grep -q "GatewayDiscoveryPlugin.Plugin" src/packages/core/src/plugin/redcode-plugins.ts
           grep -qi "You are RedCode" src/packages/core/src/plugin/system-prompt/trinity.txt
-          grep -qi "running in RedCode" src/packages/core/src/plugin/provider/claude-agent/language-model/system-prompt.ts
+          grep -qi "running in RedCode" src/packages/core/src/plugin/system-prompt/claude-agent.txt
           grep -qi "future RedCode sessions" src/packages/core/src/plugin/command/initialize.txt
           test -f src/packages/core/src/plugin/skill/redcode.md
           test -f src/packages/core/src/plugin/skill/redcode-api.md
@@ -145,7 +145,7 @@ jobs:
           ! grep -q "github.com/redcodecli/redcodecli" src/packages/core/src/plugin/skill/redcode.md
           ! grep -q "redcodecli.github.io" src/packages/core/src/plugin/skill/redcode.md
           ! grep -q "127.0.0.1:4440" src/packages/core/src/plugin/skill/redcode.md
-          ! grep -q "cli.json" src/packages/core/src/plugin/skill/redcode.md
+          grep -q "cli.json" src/packages/core/src/plugin/skill/redcode.md
           ! grep -qi "opencode" src/packages/core/src/plugin/skill/redcode.md
           grep -q 'Agent.Name.make("Chat")' src/packages/core/src/plugin/agent.ts
           grep -q "BUILTIN_PROTECTED_AGENTS" src/packages/core/src/config/plugin/agent.ts
