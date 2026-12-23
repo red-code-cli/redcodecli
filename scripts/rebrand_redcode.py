@@ -462,14 +462,14 @@ RULES: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "packages/tui/src/component/dialog-update.tsx",
         [
-            ('"Updating OpenCode"', '"Updating Redcode"'),
-            ("you'll be prompted to restart OpenCode.", "you'll be prompted to restart Redcode."),
-            ("`Installing OpenCode ${current.version}…`", "`Installing Redcode ${current.version}…`"),
+            ('"Updating OpenCode"', '"◆ Updating RedCode"'),
+            ("you'll be prompted to restart OpenCode.", "you'll be prompted to restart RedCode."),
+            ("`Installing OpenCode ${current.version}…`", "`Installing RedCode ${current.version}…`"),
             (
                 "Update successful! Restart closes OpenCode, then run opencode to use the new version.",
-                "Update successful! Restart closes Redcode, then run redcode to use the new version.",
+                "Update successful! Restart closes RedCode, then run redcode to use the new version.",
             ),
-            ("OpenCode is already up to date.", "Redcode is already up to date."),
+            ("OpenCode is already up to date.", "◆ RedCode is already up to date."),
         ],
     ),
     (
