@@ -93,6 +93,7 @@ jobs:
           patch -p1 -d src < patches/redcode-worktree-and-namespace.patch
           patch -p1 -d src < patches/redcode-ui-ux-polish.patch
           patch -p1 -d src < patches/redcode-opencode-v267-sync.patch
+          patch -p1 -d src < patches/redcode-branding-proprietary-v260.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan Hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt.txt
@@ -288,6 +289,10 @@ jobs:
           ! grep -q 'opencode\.ai/v2/install' src/packages/cli/src/services/updater.ts
           ! grep -q 'opencode\.ai/docs' src/packages/tui/src/app.tsx
           grep -q 'redcode-docs.netlify.app' src/packages/core/src/plugin/skill/redcode.md
+          grep -q 'redcode-docs.netlify.app/favicon.svg' src/packages/app/src/runtime/platform/web.ts
+          grep -q 'redcode-docs.netlify.app/favicon.svg' src/packages/ui/src/data-display/project-avatar/project-avatar.tsx
+          grep -q 'REDCODE' src/packages/tui/src/component/reconnecting.tsx
+          ! grep -q 'opencode.ai/favicon' src/packages/app/src/runtime/platform/web.ts
           grep -q 'red-code-cli.github.io/redcodecli' src/packages/tui/src/app.tsx
           grep -q 'ASSISTANT_TEXT_FOLD' src/packages/tui/src/routes/session/message-parts.tsx
           grep -q 'sessionTabs.groupExpanded(sessionID, groupID) ?? false' src/packages/tui/src/routes/session/index.tsx
