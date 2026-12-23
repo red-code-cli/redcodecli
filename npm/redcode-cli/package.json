@@ -1,6 +1,6 @@
 {
   "name": "redcode-cli",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "redcodeRelease": "2.6.0",
   "description": "RedCode CLI v2.6.0 — Autonomous terminal and web coding agent with Chat, Plan, and Build modes, RedCode internal plugin registry, Persistent Mode, Cancel, Classify, Cross-Session, Code Mode REPL, Gateway Discovery, and Web UI for Linux ARM64",
   "bin": {
