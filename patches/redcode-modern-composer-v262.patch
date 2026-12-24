@@ -1,0 +1,693 @@
+diff --git a/packages/app/src/composer/editor/editor.tsx b/packages/app/src/composer/editor/editor.tsx
+index 22be44c..1331cd5 100644
+--- a/packages/app/src/composer/editor/editor.tsx
++++ b/packages/app/src/composer/editor/editor.tsx
+@@ -257,10 +257,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
+         ref={composer}
+         data-component="composer"
+         data-dock-border-underlay={props.borderUnderlay ? "true" : undefined}
+-        class="group/composer relative w-full overflow-clip rounded-[24px] border border-v2-border-border-base bg-v2-background-bg-base transition-[border-color,box-shadow] duration-200"
++        data-mode={mode()}
++        class="group/composer redcode-composer-shell relative w-full overflow-clip rounded-[24px] border border-v2-border-border-base bg-v2-background-bg-base transition-[border-color,box-shadow,background-color] duration-200"
+         style={{ height: historyHeight() === undefined ? undefined : `${historyHeight()}px` }}
+         classList={{
+-          "shadow-[var(--v2-elevation-raised)]": !props.borderUnderlay,
+           "flex flex-col": historyHeight() !== undefined,
+         }}
+         onSubmit={(event) => {
+@@ -293,6 +293,15 @@ export function ComposerEditor(props: ComposerEditorProps) {
+             editor.focus({ preventScroll: true })
+           }}
+         >
++          <Show when={mode() === "shell"}>
++            <div data-slot="composer-mode-banner" class="flex items-center justify-between gap-2 px-4 pt-3 pb-0.5">
++              <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--redcode-brand-soft)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.02em] text-v2-text-text-accent">
++                <Icon name="outline-console" size="small" />
++                SHELL
++              </span>
++              <span class="text-[11px] text-v2-text-text-faint">Command executes directly in workspace</span>
++            </div>
++          </Show>
+           <Show when={mode() === "normal"}>
+             <ComposerAttachments
+               attachments={props.controller.attachments()}
+@@ -344,7 +353,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+               spellcheck={mode() === "normal"}
+               // @ts-expect-error
+               autocomplete="off"
+-              class="relative z-10 block w-full whitespace-pre-wrap bg-transparent ps-4 pe-[var(--composer-scroll-end)] pt-4 pb-2 text-[15px] font-[440] leading-6 text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type [&_[data-mention=reference]]:text-v2-text-text-muted"
++              class="relative z-10 block w-full min-h-[56px] whitespace-pre-wrap bg-transparent px-4 sm:px-5 pt-4 pb-2 text-[15.5px] font-[440] leading-[1.55] text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type [&_[data-mention=reference]]:text-v2-text-text-muted"
+               classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell", "opacity-50": props.disabled }}
+               style={{
+                 "unicode-bidi": mode() === "normal" ? "plaintext" : undefined,
+@@ -461,7 +470,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+             <Show when={!props.controller.value()}>
+               <div
+                 dir={mode() === "normal" ? "auto" : "ltr"}
+-                class="pointer-events-none absolute inset-x-0 top-0 ps-4 pe-[var(--composer-scroll-end)] pt-4 text-[15px] font-[440] leading-6 text-v2-text-text-faint"
++                class="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-5 pt-4 text-[15.5px] font-[440] leading-[1.55] text-v2-text-text-faint"
+                 classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell" }}
+                 style={{ "unicode-bidi": mode() === "normal" ? "plaintext" : undefined, "text-align": "start" }}
+               >
+@@ -474,14 +483,38 @@ export function ComposerEditor(props: ComposerEditorProps) {
+           </div>
+         </div>
+ 
+-        <div class="flex h-12 shrink-0 items-center px-3 pb-1" classList={{ hidden: touch() && mode() === "shell" }}>
++        <div
++          data-slot="composer-toolbar"
++          class="flex min-h-[48px] shrink-0 items-center gap-1.5 px-3 pb-2.5 pt-1"
++          classList={{ hidden: touch() && mode() === "shell" }}
++        >
+           <Show when={!touch()}>
+             <div
+-              class="flex shrink-0 items-center"
++              class="flex shrink-0 items-center gap-1.5"
+               aria-hidden={mode() === "shell"}
+               inert={mode() === "shell" ? true : undefined}
+               style={buttons()}
+             >
++              <Tooltip
++                placement="top"
++                value={
++                  <>
++                    {i18n.t("ui.promptInput.attachments")}
++                    <Keybind keys={props.attachKeybind ?? ["Mod", "U"]} variant="neutral" />
++                  </>
++                }
++              >
++                <button
++                  type="button"
++                  data-action="composer-attach-quick"
++                  disabled={view.draftOnly || mode() === "shell"}
++                  aria-label={i18n.t("ui.promptInput.attachments")}
++                  class="flex size-8 shrink-0 items-center justify-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 text-v2-icon-icon-muted transition-colors hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base disabled:opacity-40"
++                  onClick={props.controller.attach}
++                >
++                  <Icon name="plus" size="small" />
++                </button>
++              </Tooltip>
+               <ComposerEditorAddMenu
+                 disabled={view.draftOnly || mode() === "shell"}
+                 title={i18n.t("ui.promptInput.add")}
+@@ -504,7 +537,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+             data-overflow-start={overflow.start}
+             data-overflow-end={overflow.end}
+             class="h-full min-w-0 flex-1 overflow-x-auto overscroll-x-contain no-scrollbar"
+-            classList={{ "ms-1 me-3": !touch() }}
++            classList={{ "me-2": !touch() }}
+             onScroll={updateOverflow}
+             // Chromium leaves a partly visible control where it is when it takes focus, cut off by the edge.
+             onFocusIn={() => document.activeElement?.scrollIntoView({ block: "nearest", inline: "nearest" })}
+@@ -512,7 +545,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
+             inert={mode() === "shell" ? true : undefined}
+             style={buttons()}
+           >
+-            <div ref={controlsContent} class="flex h-full w-max min-w-full items-center gap-0.5">
++            <div ref={controlsContent} class="flex h-full w-max min-w-full items-center gap-1.5">
+               <Show when={view.agent} keyed>
+                 {(control) => (
+                   <ComposerEditorConfiguredSelect
+@@ -1042,23 +1075,24 @@ function ComposerEditorAddMenu(props: {
+         </>
+       }
+     >
+-      <Menu gutter={6} modal={false} placement="top-start">
++      <Menu gutter={8} modal={false} placement="top-start">
+         <Menu.Trigger
+           {...focus.trigger}
+-          as={IconButton}
++          as="button"
+           data-action="composer-attach"
+           type="button"
+-          icon={<Icon name="plus" />}
+-          variant="ghost-muted"
+-          size="large"
+           disabled={props.disabled}
+           aria-label={props.title}
+-        />
++          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 px-3 text-[12.5px] font-medium text-v2-text-text-muted transition-colors hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base disabled:opacity-40"
++        >
++          <Icon name="outline-sliders" size="small" />
++          <span>Tools</span>
++        </Menu.Trigger>
+         <Menu.Portal>
+           <Menu.Content
+             onCloseAutoFocus={focus.onCloseAutoFocus}
+-            class="[&_[data-slot=menu-v2-item-shortcut]]:w-5 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
+-            style={{ "min-width": "180px" }}
++            class="rounded-[16px] p-1.5 [&_[data-slot=menu-v2-item-shortcut]]:w-6 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
++            style={{ "min-width": "204px" }}
+           >
+             <Menu.Item onSelect={props.onAttach} shortcut={props.attachShortcut}>
+               {props.attachLabel}
+@@ -1352,7 +1386,7 @@ function ComposerEditorPopover(props: {
+       <div
+         ref={container}
+         data-component="composer-suggestions"
+-        class="absolute inset-x-0 -top-2 z-40 flex -translate-y-full scroll-pb-[18px] flex-col rounded-2xl border border-v2-border-border-muted bg-v2-background-bg-base p-1.5 shadow-[var(--v2-elevation-floating)] no-scrollbar"
++        class="redcode-composer-popover absolute inset-x-0 -top-2.5 z-40 flex -translate-y-full scroll-pb-[18px] flex-col rounded-[20px] border border-v2-border-border-base bg-v2-background-bg-base/95 p-1.5 shadow-[var(--v2-elevation-overlay)] backdrop-blur-md no-scrollbar"
+         classList={{ "overflow-auto": !props.history, "overflow-hidden": !!props.history }}
+         style={{ "max-height": `${store.maxHeight}px` }}
+         onMouseDown={(event) => event.preventDefault()}
+@@ -1451,8 +1485,8 @@ function ComposerEditorPopover(props: {
+                 type="button"
+                 data-suggestion-id={item().id}
+                 data-active={active(item().id) ? "" : undefined}
+-                class="flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 py-1 text-start"
+-                classList={{ "bg-v2-overlay-simple-overlay-hover": active(item().id) }}
++                class="flex min-h-[34px] w-full shrink-0 items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-start transition-colors"
++                classList={{ "bg-[var(--redcode-brand-soft)] text-v2-text-text-base": active(item().id) }}
+                 onPointerMove={(event) => {
+                   if (event.movementX || event.movementY) props.onActiveChange(item())
+                 }}
+@@ -1589,7 +1623,7 @@ function ComposerEditorSubmitButton(props: {
+         }
+         aria-busy={props.busy && !props.stopping}
+         variant="submit"
+-        class="size-[34px] rounded-full p-0 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
++        class="size-9 rounded-full p-0 transition-all duration-150 hover:scale-[1.04] active:scale-[0.94]"
+         aria-label={props.stopping ? props.stopLabel : props.sendLabel}
+         onClick={(event) => {
+           event.preventDefault()
+@@ -1655,40 +1689,43 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
+   return (
+     <div
+       data-slot="composer-touch-bar"
+-      class="flex shrink-0 items-center gap-1 bg-v2-background-bg-base"
++      class="flex shrink-0 items-center gap-2 backdrop-blur-xl"
+       classList={{
+-        "mt-2 h-14 rounded-xl border border-v2-border-border-base px-1.5": !props.docked,
+-        "box-content h-14 border-t border-v2-border-border-base px-2 pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))]":
++        "mt-2 min-h-[54px] rounded-full border border-v2-border-border-muted bg-v2-background-bg-base/95 px-2 py-1.5 shadow-[var(--redcode-composer-shadow,var(--v2-elevation-raised))]":
++          !props.docked,
++        "box-content min-h-[54px] border-t border-v2-border-border-muted bg-v2-background-bg-base/92 px-3 py-1.5 pb-[max(8px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))]":
+           !!props.docked,
+       }}
+     >
+       <Show
+         when={props.controller.mode() === "normal"}
+         fallback={
+-          <Button
++          <button
++            type="button"
+             data-action="composer-exit-shell"
+-            variant="ghost-muted"
+-            class="h-11 rounded-lg px-3 text-[15px] leading-5"
++            class="inline-flex h-10 items-center gap-1.5 rounded-full border border-v2-border-border-base bg-v2-background-bg-layer-01 px-4 text-[13.5px] font-medium text-v2-text-text-base active:scale-[0.97]"
+             onMouseDown={keep}
+             onClick={() => {
+               props.controller.restoreFocus()
+               props.controller.dispatch({ type: "mode.normal" })
+             }}
+           >
++            <Icon name="outline-console" size="small" />
+             {i18n.t("ui.promptInput.exitShell")}
+-          </Button>
++          </button>
+         }
+       >
+-        <IconButton
++        <button
++          type="button"
+           data-action="composer-attach-file"
+-          variant="ghost-muted"
+-          class="size-11 rounded-lg"
+-          icon={<Icon name="plus" />}
++          class="flex size-10 shrink-0 items-center justify-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 text-v2-icon-icon-base transition-transform active:scale-[0.94] disabled:opacity-40"
+           aria-label={i18n.t("ui.promptInput.add")}
+           disabled={view.draftOnly}
+           onMouseDown={keep}
+           onClick={props.controller.attach}
+-        />
++        >
++          <Icon name="plus" />
++        </button>
+         <For
+           each={
+             [
+@@ -1699,16 +1736,17 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
+           }
+         >
+           {(key) => (
+-            <IconButton
++            <button
++              type="button"
+               data-action={key.action}
+-              variant="ghost-muted"
+-              class="size-11 rounded-lg"
+-              icon={<span class="font-mono text-[17px] leading-5">{key.glyph}</span>}
++              class="flex size-10 shrink-0 items-center justify-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 font-mono text-[14px] font-semibold text-v2-text-text-muted transition-all active:scale-[0.94] active:text-v2-text-text-base disabled:opacity-40"
+               aria-label={i18n.t(key.label)}
+               disabled={view.draftOnly}
+               onMouseDown={keep}
+               onClick={() => props.controller[key.run]()}
+-            />
++            >
++              {key.glyph}
++            </button>
+           )}
+         </For>
+       </Show>
+@@ -1716,45 +1754,47 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
+       <Show
+         when={!view.submit.stopping()}
+         fallback={
+-          <Button
++          <button
++            type="button"
+             data-action="composer-submit"
+-            variant="neutral"
+-            class="h-11 gap-2 rounded-xl px-4 text-[15px] leading-5"
++            data-variant="stop"
++            class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-v2-text-text-base px-4 text-[13.5px] font-semibold text-v2-text-text-inverse shadow-sm transition-transform active:scale-[0.95]"
+             onMouseDown={keep}
+             onClick={props.controller.stop}
+           >
+-            <Icon name="stop" />
++            <Icon name="stop" size="small" />
+             {i18n.t("ui.promptInput.stop")}
+-          </Button>
++          </button>
+         }
+       >
+         <Show when={alternate()} keyed>
+           {(delivery) => (
+-            <Button
++            <button
++              type="button"
+               data-action="composer-alternate-delivery"
+-              variant="neutral"
+-              class="h-11 rounded-xl px-4 text-[15px] leading-5"
++              class="inline-flex h-10 shrink-0 items-center rounded-full border border-v2-border-border-base bg-v2-background-bg-layer-01 px-3.5 text-[13px] font-medium text-v2-text-text-base active:scale-[0.96]"
+               onMouseDown={keep}
+               onClick={() => props.controller.submit({ alternate: true })}
+             >
+               {delivery === "steer" ? i18n.t("ui.promptInput.steer") : i18n.t("ui.promptInput.queue")}
+-            </Button>
++            </button>
+           )}
+         </Show>
+-        <Button
++        <button
++          type="button"
+           data-action="composer-submit"
+-          variant="submit"
+-          class="h-11 gap-1.5 rounded-xl px-4 text-[15px] leading-5"
++          data-variant="submit"
++          class="flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_4px_14px_rgba(200,40,56,0.3)] transition-all active:scale-[0.92] disabled:shadow-none"
++          aria-label={label()}
+           disabled={!props.controller.canSubmit()}
+           aria-busy={busy()}
+           onMouseDown={keep}
+           onClick={() => props.controller.submit()}
+         >
+-          {label()}
+           <Show when={busy()} fallback={<Icon name={props.controller.mode() === "shell" ? "enter" : "arrow-up"} />}>
+             <Loader class="size-4" />
+           </Show>
+-        </Button>
++        </button>
+       </Show>
+     </div>
+   )
+diff --git a/packages/app/src/composer/editor/editor.css b/packages/app/src/composer/editor/editor.css
+index e5b1d96..2ec4929 100644
+--- a/packages/app/src/composer/editor/editor.css
++++ b/packages/app/src/composer/editor/editor.css
+@@ -91,7 +91,11 @@
+   [data-component="composer-suggestions"]:has(~ [data-component="composer"][data-dock-border-underlay="true"]),
+ [data-color-scheme="dark"] [data-component="session-composer-dock"] [data-component="composer-suggestions"],
+ [data-color-scheme="dark"] [data-component="new-session"] [data-component="composer-suggestions"] {
+-  background: var(--v2-background-bg-layer-01);
++  background: #1d2026;
++  border-color: rgba(255, 255, 255, 0.11);
++  box-shadow:
++    inset 0 1px 0 rgba(255, 255, 255, 0.05),
++    0 14px 36px rgba(0, 0, 0, 0.42);
+ }
+ 
+ [data-moving][data-dock-border-underlay]
+@@ -100,24 +104,53 @@
+   box-shadow: none !important;
+ }
+ 
+-/* RedCode floating composer card, pill controls & responsive touch ergonomics */
++/* RedCode 2027 floating studio composer card, pill controls & touch bar */
+ [data-component="composer"] {
+   box-shadow: var(--redcode-composer-shadow, var(--v2-elevation-raised));
+ }
+ 
++[data-component="composer"][data-mode="shell"] {
++  border-color: color-mix(in srgb, var(--redcode-brand, #c82838) 38%, var(--v2-border-border-base));
++}
++
+ [data-component="composer"]:focus-within {
+-  border-color: color-mix(in srgb, var(--redcode-brand, var(--v2-text-text-accent)) 45%, var(--v2-border-border-base));
++  border-color: color-mix(in srgb, var(--redcode-brand, var(--v2-text-text-accent)) 52%, var(--v2-border-border-base));
++  box-shadow:
++    0 0 0 4px var(--redcode-brand-soft, rgba(200, 40, 56, 0.08)),
++    0 18px 42px rgba(15, 23, 42, 0.09);
++}
++
++[data-color-scheme="dark"] [data-component="composer"]:focus-within {
+   box-shadow:
+-    0 0 0 3px var(--redcode-brand-soft, rgba(200, 40, 56, 0.08)),
+-    var(--redcode-composer-shadow, var(--v2-elevation-raised));
++    inset 0 1px 0 rgba(255, 255, 255, 0.07),
++    0 0 0 4px var(--redcode-brand-soft, rgba(255, 70, 85, 0.14)),
++    0 18px 46px rgba(0, 0, 0, 0.5);
+ }
+ 
+ [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
+   border-radius: 9999px;
+-  height: 30px;
+-  padding-inline: 11px;
++  height: 32px;
++  padding-inline: 12px;
++  background: var(--v2-background-bg-layer-01);
+   border: 1px solid var(--v2-border-border-muted);
+-  transition: background-color 160ms ease, border-color 160ms ease;
++  font-size: 12.5px;
++  font-weight: 500;
++  transition:
++    background-color 150ms ease,
++    border-color 150ms ease,
++    color 150ms ease;
++}
++
++[data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"]:hover {
++  background: var(--v2-background-bg-layer-02);
++  border-color: var(--v2-border-border-strong);
++}
++
++[data-color-scheme="dark"] [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"],
++[data-color-scheme="dark"] [data-component="composer"] [data-action="composer-attach"],
++[data-color-scheme="dark"] [data-component="composer"] [data-action="composer-attach-quick"] {
++  background: #252932;
++  border-color: rgba(255, 255, 255, 0.09);
+ }
+ 
+ [data-component="composer"] [data-action="composer-attach"] {
+@@ -125,33 +158,54 @@
+ }
+ 
+ /* Primary circular send/stop button (crisp white glyph on RedCode crimson) */
+-[data-component="composer"] [data-action="composer-submit"][data-variant="submit"] {
+-  background: var(--redcode-brand, var(--v2-background-bg-accent)) !important;
++:is([data-component="composer"], [data-slot="composer-touch-bar"]) [data-action="composer-submit"][data-variant="submit"] {
++  background: linear-gradient(180deg, var(--redcode-brand-hover, #e03244) 0%, var(--redcode-brand, #c82838) 100%) !important;
+   color: #ffffff !important;
+-  box-shadow: none !important;
++  box-shadow: 0 4px 14px rgba(200, 40, 56, 0.28) !important;
+   transition:
+-    background-color 150ms ease,
+-    transform 150ms ease,
+-    opacity 150ms ease;
++    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
++    filter 140ms ease,
++    opacity 140ms ease,
++    box-shadow 140ms ease;
+ }
+ 
+-[data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:hover:not(:disabled) {
+-  background: var(--redcode-brand-hover, var(--v2-background-bg-accent)) !important;
++:is([data-component="composer"], [data-slot="composer-touch-bar"])
++  [data-action="composer-submit"][data-variant="submit"]:hover:not(:disabled) {
++  filter: brightness(1.06);
++  box-shadow: 0 6px 18px rgba(200, 40, 56, 0.36) !important;
+ }
+ 
+-[data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:disabled {
++:is([data-component="composer"], [data-slot="composer-touch-bar"])
++  [data-action="composer-submit"][data-variant="submit"]:disabled {
+   background: var(--v2-background-bg-layer-03) !important;
+   color: var(--v2-text-text-faint) !important;
++  box-shadow: none !important;
+   opacity: 0.9;
+ }
+ 
++[data-color-scheme="dark"] [data-slot="composer-touch-bar"] {
++  background: rgba(23, 25, 29, 0.92);
++}
++
++[data-color-scheme="dark"] [data-slot="composer-touch-bar"] button:not([data-action="composer-submit"]) {
++  background: #232730;
++  border-color: rgba(255, 255, 255, 0.09);
++}
++
+ @media (max-width: 767px) {
+   [data-component="composer"] {
+-    border-radius: 20px;
++    border-radius: 22px;
++  }
++
++  [data-component="composer"] [data-slot="composer-toolbar"] {
++    padding-inline: 12px;
++    padding-bottom: 10px;
++    min-height: 44px;
+   }
+ 
+   [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
+-    min-height: 34px;
++    height: 32px;
++    padding-inline: 11px;
+   }
+ }
+ 
+diff --git a/packages/app/src/new-session/view.tsx b/packages/app/src/new-session/view.tsx
+index 7d19610..3f021c7 100644
+--- a/packages/app/src/new-session/view.tsx
++++ b/packages/app/src/new-session/view.tsx
+@@ -112,17 +112,21 @@ export function NewSessionView(props: {
+         <div class="relative z-10 flex h-full min-h-0 flex-col overflow-y-auto px-3 sm:px-6 md:px-10">
+           <div class={`mx-auto flex flex-1 min-h-0 w-full flex-col ${NEW_SESSION_CONTENT_WIDTH}`}>
+             <div class="flex flex-1 flex-col items-center justify-center pt-8 pb-5 md:flex-none md:mt-auto md:pt-0 md:pb-7">
+-              <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-2.5 text-center select-none">
+-                <div class="inline-flex items-center gap-2 rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 px-3 py-1 text-[11.5px] font-medium text-v2-text-text-muted">
+-                  <span class="size-1.5 rounded-full bg-[var(--redcode-brand,#c82838)]" />
+-                  <span>RedCode</span>
++              <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-3 text-center select-none">
++                <div
++                  aria-hidden="true"
++                  class="flex size-11 items-center justify-center rounded-[14px] bg-gradient-to-b from-[var(--redcode-brand-hover,#e03244)] to-[var(--redcode-brand,#c82838)] text-[14px] font-bold tracking-[-0.03em] text-white shadow-[0_8px_22px_rgba(200,40,56,0.28)]"
++                >
++                  RC
++                </div>
++                <div class="flex flex-col items-center gap-1.5">
++                  <h1 class="text-[27px] sm:text-[34px] md:text-[38px] font-semibold tracking-[-0.04em] leading-[1.12] text-v2-text-text-base">
++                    What are we <span class="text-v2-text-text-accent">building</span> today?
++                  </h1>
++                  <p class="max-w-[460px] text-[13.5px] sm:text-[14.5px] leading-5 text-v2-text-text-muted">
++                    Research, plan architecture, ship code, and verify every change in one studio.
++                  </p>
+                 </div>
+-                <h1 class="text-[26px] sm:text-[32px] md:text-[36px] font-semibold tracking-[-0.035em] leading-[1.15] text-v2-text-text-base">
+-                  What are we <span class="text-v2-text-text-accent">building</span> today?
+-                </h1>
+-                <p class="max-w-[460px] text-[13.5px] sm:text-[14.5px] leading-5 text-v2-text-text-muted">
+-                  Research, plan architecture, write code, and verify changes in one workspace.
+-                </p>
+               </div>
+             </div>
+             <div class="mt-auto flex flex-col gap-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] md:mt-0 md:mb-auto md:pb-6">
+@@ -164,6 +168,12 @@ export function NewSessionView(props: {
+               <Show when={props.project.empty()}>
+                 <PromptProjectAddButton controller={props.project} />
+               </Show>
++              <p
++                data-slot="redcode-composer-hints"
++                class="hidden md:block pt-1 text-center text-[11.5px] tracking-[-0.01em] text-v2-text-text-faint select-none"
++              >
++                Enter to send · Shift+Enter newline · / commands · @ context · ! shell
++              </p>
+             </div>
+           </div>
+         </div>
+diff --git a/packages/app/src/shell/mobile-drawer.css b/packages/app/src/shell/mobile-drawer.css
+index 094c718..ad230bb 100644
+--- a/packages/app/src/shell/mobile-drawer.css
++++ b/packages/app/src/shell/mobile-drawer.css
+@@ -3,6 +3,8 @@
+   inset: 0;
+   z-index: 50;
+   background: var(--v2-overlay-simple-overlay-scrim);
++  backdrop-filter: blur(6px);
++  -webkit-backdrop-filter: blur(6px);
+   animation: mobile-drawer-backdrop-in 240ms ease-out;
+ }
+ 
+diff --git a/packages/app/src/shell/titlebar/tab-nav.css b/packages/app/src/shell/titlebar/tab-nav.css
+index 56036b0..aadd5db 100644
+--- a/packages/app/src/shell/titlebar/tab-nav.css
++++ b/packages/app/src/shell/titlebar/tab-nav.css
+@@ -595,6 +595,7 @@
+ [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"] {
+   --tab-base: var(--dsw-sidebar-active, var(--v2-background-bg-layer-02));
+   --tab-overlay: transparent;
++  box-shadow: inset 2.5px 0 0 var(--redcode-brand, #c82838);
+ }
+ 
+ [data-slot="vertical-tabs-sidebar"]
+diff --git a/packages/app/src/index.css b/packages/app/src/index.css
+index 1750ec1..3a46462 100644
+--- a/packages/app/src/index.css
++++ b/packages/app/src/index.css
+@@ -597,10 +597,23 @@
+ 
+   [data-component="composer"] [data-action="composer-model"] {
+     border-radius: 9999px;
+-    height: 30px;
+-    padding-inline: 11px;
++    height: 32px;
++    padding-inline: 12px;
++    background: var(--v2-background-bg-layer-01);
+     border: 1px solid var(--v2-border-border-muted);
+-    transition: background-color 160ms ease, border-color 160ms ease;
++    font-size: 12.5px;
++    font-weight: 500;
++    transition: background-color 150ms ease, border-color 150ms ease;
++  }
++
++  [data-component="composer"] [data-action="composer-model"]:hover {
++    background: var(--v2-background-bg-layer-02);
++    border-color: var(--v2-border-border-strong);
++  }
++
++  [data-color-scheme="dark"] [data-component="composer"] [data-action="composer-model"] {
++    background: #252932;
++    border-color: rgba(255, 255, 255, 0.09);
+   }
+ 
+   /* RedCode Web UI v2.6.1 redesign: responsive frame, quick-action chips & bottom workspace card */
+@@ -617,12 +630,24 @@
+   }
+ 
+   .redcode-quick-action {
+-    min-height: 36px;
+-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
++    min-height: 38px;
++    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+   }
+ 
+   .redcode-quick-action:hover {
+     transform: translateY(-1px);
++    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
++  }
++
++  [data-color-scheme="dark"] .redcode-quick-action {
++    background: #1b1e24;
++    border-color: rgba(255, 255, 255, 0.09);
++    box-shadow: none;
++  }
++
++  [data-color-scheme="dark"] .redcode-quick-action:hover {
++    background: #232730;
++    border-color: rgba(255, 255, 255, 0.16);
+   }
+ 
+   [data-slot="sidebar-workspace-card"] {
+diff --git a/packages/session-ui/src/components/message-part.css b/packages/session-ui/src/components/message-part.css
+index a07eac5..3e13c1a 100644
+--- a/packages/session-ui/src/components/message-part.css
++++ b/packages/session-ui/src/components/message-part.css
+@@ -166,12 +166,12 @@
+     overflow: hidden;
+     unicode-bidi: plaintext;
+     background: var(--dsw-user-bubble, var(--v2-background-bg-layer-02));
+-    border: none;
+-    padding: 10px 16px;
+-    border-radius: 22px;
++    border: 1px solid color-mix(in srgb, var(--redcode-brand, #c82838) 12%, var(--v2-border-border-muted));
++    padding: 11px 16px;
++    border-radius: 20px;
+     /* Where two bubbles of a run meet, their trailing corners tighten to 6px. */
+-    border-start-end-radius: calc(22px - 16px * var(--user-run-top, 0));
+-    border-end-end-radius: calc(22px - 16px * var(--user-run-bottom, 0));
++    border-start-end-radius: calc(20px - 14px * var(--user-run-top, 0));
++    border-end-end-radius: calc(20px - 14px * var(--user-run-bottom, 0));
+     transition:
+       background-color 150ms ease-out,
+       color 150ms ease-out;
+@@ -900,9 +900,9 @@
+   direction: ltr;
+   unicode-bidi: isolate;
+   width: 100%;
+-  border: 0.5px solid var(--v2-border-border-base);
+-  border-radius: 6px;
+-  background: transparent;
++  border: 1px solid var(--v2-border-border-muted);
++  border-radius: 14px;
++  background: var(--v2-background-bg-layer-01);
+   position: relative;
+   overflow: hidden;
+ 
+diff --git a/packages/session-ui/src/components/markdown.css b/packages/session-ui/src/components/markdown.css
+index 45637ba..a8668d8 100644
+--- a/packages/session-ui/src/components/markdown.css
++++ b/packages/session-ui/src/components/markdown.css
+@@ -301,13 +301,13 @@
+   }
+ 
+   .highlights {
+-    background: var(--color-background-stronger);
++    background: var(--v2-background-bg-layer-01);
+     color: var(--v2-text-text-muted);
+     font-size: 13px;
+-    line-height: 20px;
+-    padding: 12px;
+-    border-radius: 6px;
+-    border: 0.5px solid var(--v2-border-border-base);
++    line-height: 21px;
++    padding: 14px 16px;
++    border-radius: 14px;
++    border: 1px solid var(--v2-border-border-muted);
+   }
+ 
+   [data-component="markdown-code"] {
+@@ -321,9 +321,9 @@
+     margin: 12px 0 24px;
+     padding: 16px;
+     overflow: auto;
+-    border: 0.5px solid var(--v2-border-border-base);
+-    border-radius: 6px;
+-    background: var(--v2-background-bg-layer-02);
++    border: 1px solid var(--v2-border-border-muted);
++    border-radius: 14px;
++    background: var(--v2-background-bg-layer-01);
+     direction: ltr;
+     unicode-bidi: isolate;
+   }
+diff --git a/packages/session-ui/src/components/session-turn.css b/packages/session-ui/src/components/session-turn.css
+index fbe989f..366fd54 100644
+--- a/packages/session-ui/src/components/session-turn.css
++++ b/packages/session-ui/src/components/session-turn.css
+@@ -49,17 +49,22 @@
+   }
+ 
+   [data-slot="session-turn-thinking"] {
+-    display: flex;
++    display: inline-flex;
+     align-items: center;
+     gap: 8px;
+-    width: 100%;
++    width: fit-content;
++    max-width: 100%;
+     min-width: 0;
+-    color: var(--v2-text-text-faint);
++    padding: 6px 12px;
++    border-radius: 9999px;
++    border: 1px solid var(--v2-border-border-muted);
++    background: var(--v2-background-bg-layer-01);
++    color: var(--v2-text-text-muted);
+     font-family: var(--font-family-sans);
+-    font-size: var(--font-size-base);
++    font-size: 13px;
+     font-weight: var(--font-weight-medium);
+-    line-height: 20px;
+-    min-height: 20px;
++    line-height: 18px;
++    min-height: 30px;
+     animation: redcode-turn-fade-in 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+ 
+     [data-component="spinner"] {
