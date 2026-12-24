@@ -1,0 +1,1047 @@
+diff --git a/packages/ui/src/styles/tokens/theme.css b/packages/ui/src/styles/tokens/theme.css
+index 0238b05..3840d11 100644
+--- a/packages/ui/src/styles/tokens/theme.css
++++ b/packages/ui/src/styles/tokens/theme.css
+@@ -2,49 +2,54 @@
+   :root {
+     color-scheme: light;
+ 
+-    /* ── Background (inspired by chat-demo crisp bluish-neutral surface hierarchy) ── */
++    /* ── Background (RedCode airy two-panel light frame) ── */
+     --v2-background-bg-base: #ffffffff;
+-    --v2-background-bg-deep: #f9fafbff;
+-    --v2-background-bg-layer-01: #f5f6f7ff;
+-    --v2-background-bg-layer-02: #f1f3f5ff;
+-    --v2-background-bg-layer-03: #ebeef2ff;
+-    --v2-background-bg-layer-04: #e1e5eeff;
+-    --v2-background-bg-inverse: var(--v2-grey-1100);
+-    --v2-background-bg-contrast: var(--v2-grey-1000);
++    --v2-background-bg-deep: #f4f5f7ff;
++    --v2-background-bg-layer-01: #f7f8faff;
++    --v2-background-bg-layer-02: #eef0f4ff;
++    --v2-background-bg-layer-03: #e5e8eeff;
++    --v2-background-bg-layer-04: #d8dce4ff;
++    --v2-background-bg-inverse: #14161aff;
++    --v2-background-bg-contrast: #1b1e24ff;
+     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
+     --v2-background-bg-button-neutral: #ffffffff;
+-    --v2-background-bg-accent: #3964feff;
++    --v2-background-bg-accent: #c82838ff;
+     --v2-background-bg-code-path: var(--v2-cyan-100);
+-    --dsw-user-bubble: #edf3feff;
+-    --dsw-sidebar-active: #d3e2ffff;
+-    --dsw-sidebar-hover: #f1f3f5ff;
++    --dsw-user-bubble: #fdf2f3ff;
++    --dsw-sidebar-active: #eceff4ff;
++    --dsw-sidebar-hover: #f2f4f7ff;
++    --redcode-brand: #c82838ff;
++    --redcode-brand-hover: #a91e2dff;
++    --redcode-brand-soft: rgba(200, 40, 56, 0.08);
++    --redcode-canvas-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(15, 23, 42, 0.04);
++    --redcode-composer-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.06);
+ 
+     /* ── Text ── */
+-    --v2-text-text-base: #0f1115ff;
+-    --v2-text-text-muted: #61666bff;
+-    --v2-text-text-faint: #81858cff;
+-    --v2-text-text-inverse: var(--v2-grey-50);
+-    --v2-text-text-contrast: var(--v2-grey-50);
+-    --v2-text-text-accent: #3964feff;
+-    --v2-text-text-accent-hover: #2c52e0ff;
++    --v2-text-text-base: #14161aff;
++    --v2-text-text-muted: #5a606cff;
++    --v2-text-text-faint: #7f8694ff;
++    --v2-text-text-inverse: #ffffffff;
++    --v2-text-text-contrast: #ffffffff;
++    --v2-text-text-accent: #c82838ff;
++    --v2-text-text-accent-hover: #a91e2dff;
+     --v2-text-text-code-accent: var(--v2-blue-900);
+     --v2-text-text-code-path: var(--v2-blue-900);
+ 
+     /* ── Icon ── */
+-    --v2-icon-icon-base: var(--v2-grey-800);
+-    --v2-icon-icon-muted: var(--v2-grey-600);
+-    --v2-icon-icon-faint: var(--v2-grey-500);
+-    --v2-icon-icon-inverse: var(--v2-grey-50);
+-    --v2-icon-icon-contrast: var(--v2-grey-100);
+-    --v2-icon-icon-accent: var(--v2-blue-600);
+-    --v2-icon-icon-accent-hover: var(--v2-blue-700);
++    --v2-icon-icon-base: #2a2e36ff;
++    --v2-icon-icon-muted: #666d7aff;
++    --v2-icon-icon-faint: #8c93a0ff;
++    --v2-icon-icon-inverse: #ffffffff;
++    --v2-icon-icon-contrast: #f4f5f7ff;
++    --v2-icon-icon-accent: #c82838ff;
++    --v2-icon-icon-accent-hover: #a91e2dff;
+ 
+     /* ── Border ── */
+-    --v2-border-border-muted: var(--v2-alpha-dark-8);
+-    --v2-border-border-base: var(--v2-alpha-dark-10);
+-    --v2-border-border-strong: var(--v2-alpha-dark-20);
+-    --v2-border-border-inverse: var(--v2-grey-1000);
+-    --v2-border-border-focus: var(--v2-blue-500);
++    --v2-border-border-muted: rgba(20, 22, 26, 0.07);
++    --v2-border-border-base: rgba(20, 22, 26, 0.11);
++    --v2-border-border-strong: rgba(20, 22, 26, 0.18);
++    --v2-border-border-inverse: #1b1e24ff;
++    --v2-border-border-focus: rgba(200, 40, 56, 0.55);
+ 
+     /* ── Overlay ── */
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-dark-4);
+@@ -269,42 +274,50 @@
+   [data-color-scheme="light"] {
+     color-scheme: light;
+ 
+-    --v2-background-bg-base: var(--v2-grey-50);
+-    --v2-background-bg-deep: var(--v2-grey-100);
+-    --v2-background-bg-layer-01: var(--v2-grey-100);
+-    --v2-background-bg-layer-02: var(--v2-grey-200);
+-    --v2-background-bg-layer-03: var(--v2-grey-300);
+-    --v2-background-bg-layer-04: var(--v2-grey-400);
+-    --v2-background-bg-inverse: var(--v2-grey-1100);
+-    --v2-background-bg-contrast: var(--v2-grey-1000);
++    --v2-background-bg-base: #ffffffff;
++    --v2-background-bg-deep: #f4f5f7ff;
++    --v2-background-bg-layer-01: #f7f8faff;
++    --v2-background-bg-layer-02: #eef0f4ff;
++    --v2-background-bg-layer-03: #e5e8eeff;
++    --v2-background-bg-layer-04: #d8dce4ff;
++    --v2-background-bg-inverse: #14161aff;
++    --v2-background-bg-contrast: #1b1e24ff;
+     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
+-    --v2-background-bg-button-neutral: var(--v2-grey-50);
+-    --v2-background-bg-accent: var(--v2-blue-600);
++    --v2-background-bg-button-neutral: #ffffffff;
++    --v2-background-bg-accent: #c82838ff;
+     --v2-background-bg-code-path: var(--v2-cyan-100);
+-
+-    --v2-text-text-base: var(--v2-grey-1100);
+-    --v2-text-text-muted: var(--v2-grey-700);
+-    --v2-text-text-faint: var(--v2-grey-600);
+-    --v2-text-text-inverse: var(--v2-grey-50);
+-    --v2-text-text-contrast: var(--v2-grey-50);
+-    --v2-text-text-accent: var(--v2-blue-600);
+-    --v2-text-text-accent-hover: var(--v2-blue-700);
++    --dsw-user-bubble: #fdf2f3ff;
++    --dsw-sidebar-active: #eceff4ff;
++    --dsw-sidebar-hover: #f2f4f7ff;
++    --redcode-brand: #c82838ff;
++    --redcode-brand-hover: #a91e2dff;
++    --redcode-brand-soft: rgba(200, 40, 56, 0.08);
++    --redcode-canvas-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(15, 23, 42, 0.04);
++    --redcode-composer-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.06);
++
++    --v2-text-text-base: #14161aff;
++    --v2-text-text-muted: #5a606cff;
++    --v2-text-text-faint: #7f8694ff;
++    --v2-text-text-inverse: #ffffffff;
++    --v2-text-text-contrast: #ffffffff;
++    --v2-text-text-accent: #c82838ff;
++    --v2-text-text-accent-hover: #a91e2dff;
+     --v2-text-text-code-accent: var(--v2-blue-900);
+     --v2-text-text-code-path: var(--v2-blue-900);
+ 
+-    --v2-icon-icon-base: var(--v2-grey-800);
+-    --v2-icon-icon-muted: var(--v2-grey-600);
+-    --v2-icon-icon-faint: var(--v2-grey-500);
+-    --v2-icon-icon-inverse: var(--v2-grey-50);
+-    --v2-icon-icon-contrast: var(--v2-grey-100);
+-    --v2-icon-icon-accent: var(--v2-blue-600);
+-    --v2-icon-icon-accent-hover: var(--v2-blue-700);
++    --v2-icon-icon-base: #2a2e36ff;
++    --v2-icon-icon-muted: #666d7aff;
++    --v2-icon-icon-faint: #8c93a0ff;
++    --v2-icon-icon-inverse: #ffffffff;
++    --v2-icon-icon-contrast: #f4f5f7ff;
++    --v2-icon-icon-accent: #c82838ff;
++    --v2-icon-icon-accent-hover: #a91e2dff;
+ 
+-    --v2-border-border-muted: var(--v2-alpha-dark-8);
+-    --v2-border-border-base: var(--v2-alpha-dark-10);
+-    --v2-border-border-strong: var(--v2-alpha-dark-20);
+-    --v2-border-border-inverse: var(--v2-grey-1000);
+-    --v2-border-border-focus: var(--v2-blue-500);
++    --v2-border-border-muted: rgba(20, 22, 26, 0.07);
++    --v2-border-border-base: rgba(20, 22, 26, 0.11);
++    --v2-border-border-strong: rgba(20, 22, 26, 0.18);
++    --v2-border-border-inverse: #1b1e24ff;
++    --v2-border-border-focus: rgba(200, 40, 56, 0.55);
+ 
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-dark-4);
+     --v2-overlay-simple-overlay-pressed: var(--v2-alpha-dark-8);
+@@ -398,45 +411,50 @@
+   [data-color-scheme="dark"] {
+     color-scheme: dark;
+ 
+-    --v2-background-bg-base: #151517ff;
+-    --v2-background-bg-deep: #1b1b1cff;
+-    --v2-background-bg-layer-01: #2c2c2eff;
+-    --v2-background-bg-layer-02: #353638ff;
+-    --v2-background-bg-layer-03: #43454aff;
+-    --v2-background-bg-layer-04: #61666bff;
+-    --v2-background-bg-inverse: var(--v2-grey-50);
+-    --v2-background-bg-contrast: var(--v2-grey-700);
++    --v2-background-bg-base: #17191dff;
++    --v2-background-bg-deep: #101114ff;
++    --v2-background-bg-layer-01: #1c1f24ff;
++    --v2-background-bg-layer-02: #22262dff;
++    --v2-background-bg-layer-03: #2b3038ff;
++    --v2-background-bg-layer-04: #373c46ff;
++    --v2-background-bg-inverse: #f0f1f3ff;
++    --v2-background-bg-contrast: #2a2f38ff;
+     --v2-background-bg-icon-button-contrast: var(--v2-grey-400);
+-    --v2-background-bg-button-neutral: #2c2c2eff;
+-    --v2-background-bg-accent: #5686feff;
++    --v2-background-bg-button-neutral: #202329ff;
++    --v2-background-bg-accent: #ff4655ff;
+     --v2-background-bg-code-path: var(--v2-cyan-1200);
+-    --dsw-user-bubble: #2c2c2eff;
+-    --dsw-sidebar-active: #353638ff;
+-    --dsw-sidebar-hover: #2c2c2eff;
+-
+-    --v2-text-text-base: #f9fafbff;
+-    --v2-text-text-muted: #adb2b8ff;
+-    --v2-text-text-faint: #81858cff;
+-    --v2-text-text-inverse: #ffffffff;
+-    --v2-text-text-contrast: var(--v2-grey-50);
+-    --v2-text-text-accent: #679efeff;
+-    --v2-text-text-accent-hover: var(--v2-blue-300);
++    --dsw-user-bubble: #23272eff;
++    --dsw-sidebar-active: #202329ff;
++    --dsw-sidebar-hover: #1b1e24ff;
++    --redcode-brand: #ff4655ff;
++    --redcode-brand-hover: #ff6470ff;
++    --redcode-brand-soft: rgba(255, 70, 85, 0.12);
++    --redcode-canvas-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.28);
++    --redcode-composer-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.34);
++
++    --v2-text-text-base: #f0f1f3ff;
++    --v2-text-text-muted: #b4b8c2ff;
++    --v2-text-text-faint: #8e95a3ff;
++    --v2-text-text-inverse: #101114ff;
++    --v2-text-text-contrast: #f0f1f3ff;
++    --v2-text-text-accent: #ff6470ff;
++    --v2-text-text-accent-hover: #ff828cff;
+     --v2-text-text-code-accent: var(--v2-blue-400);
+     --v2-text-text-code-path: var(--v2-blue-300);
+ 
+-    --v2-icon-icon-base: var(--v2-grey-400);
+-    --v2-icon-icon-muted: var(--v2-grey-600);
+-    --v2-icon-icon-faint: var(--v2-grey-700);
+-    --v2-icon-icon-inverse: var(--v2-grey-1100);
+-    --v2-icon-icon-contrast: var(--v2-grey-100);
+-    --v2-icon-icon-accent: var(--v2-blue-400);
+-    --v2-icon-icon-accent-hover: var(--v2-blue-300);
+-
+-    --v2-border-border-muted: var(--v2-alpha-light-8);
+-    --v2-border-border-base: var(--v2-alpha-light-10);
+-    --v2-border-border-strong: var(--v2-alpha-light-20);
+-    --v2-border-border-inverse: var(--v2-grey-100);
+-    --v2-border-border-focus: var(--v2-blue-400);
++    --v2-icon-icon-base: #d4d8e0ff;
++    --v2-icon-icon-muted: #989fadff;
++    --v2-icon-icon-faint: #757c8aff;
++    --v2-icon-icon-inverse: #101114ff;
++    --v2-icon-icon-contrast: #f0f1f3ff;
++    --v2-icon-icon-accent: #ff6470ff;
++    --v2-icon-icon-accent-hover: #ff828cff;
++
++    --v2-border-border-muted: rgba(255, 255, 255, 0.07);
++    --v2-border-border-base: rgba(255, 255, 255, 0.11);
++    --v2-border-border-strong: rgba(255, 255, 255, 0.18);
++    --v2-border-border-inverse: #f0f1f3ff;
++    --v2-border-border-focus: rgba(255, 100, 112, 0.6);
+ 
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-light-6);
+     --v2-overlay-simple-overlay-pressed: var(--v2-alpha-light-10);
+diff --git a/packages/app/src/shell/shell.tsx b/packages/app/src/shell/shell.tsx
+index 26be61b..8bc475a 100644
+--- a/packages/app/src/shell/shell.tsx
++++ b/packages/app/src/shell/shell.tsx
+@@ -55,7 +55,7 @@ export default function Layout(props: ParentProps) {
+     tabsAside: HTMLElement | undefined
+     tabsPanel: HTMLElement | undefined
+   }>({
+-    tabsWidth: 261,
++    tabsWidth: 264,
+     tabsMount: undefined,
+     tabsAside: undefined,
+     tabsPanel: undefined,
+@@ -215,23 +215,25 @@ export default function Layout(props: ParentProps) {
+     <div
+       class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+       style={{
+-        // Mobile panels only need clearance for their outer border.
+-        "--shell-inline-inset": mobile() ? "1px" : "8px",
+-        "--session-header-inset-end": verticalTabs() ? "10px" : "12px",
++        // Mobile panels run edge-to-edge; desktop frames the workspace beside the sidebar.
++        "--shell-inline-inset": mobile() ? "0px" : "10px",
++        "--session-header-inset-end": verticalTabs() ? "12px" : "12px",
+         "--sidebar-inset-start": "12px",
+-        "--sidebar-inset-end": "8px",
++        "--sidebar-inset-end": "10px",
+         "--sidebar-divider-bleed":
+           preferences.appearance.tabLayout() === "inbox" || organizedSidebar() ? "var(--shell-inline-inset)" : "0px",
+         // A bottom mobile titlebar leaves main's top edge to the safe area. Native Windows chrome supplies the gap;
+         // retain outer-outline clearance.
+-        "--shell-top-inset": bottomTitlebar()
++        "--shell-top-inset": bottomTitlebar() || mobile()
+           ? "0px"
+           : platform.platform === "desktop" && platform.os === "windows"
+             ? "1px"
+-            : "8px",
++            : "10px",
+         "--shell-bottom-inset": bottomTitlebar()
+           ? "8px"
+-          : "max(0px, calc(8px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
++          : mobile()
++            ? "0px"
++            : "max(0px, calc(10px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
+       }}
+     >
+       <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
+@@ -284,10 +286,11 @@ export default function Layout(props: ParentProps) {
+               <div
+                 ref={(element) => setState("tabsMount", element)}
+                 data-slot="vertical-tabs-mount"
+-                class="absolute inset-y-0 end-0 contain-strict [overflow-clip-margin:var(--sidebar-divider-bleed,0px)] will-change-[opacity] flex min-h-0 flex-col border-e border-v2-border-border-muted bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pb-[var(--shell-bottom-inset,8px)] pt-[var(--shell-top-inset,8px)]"
++                data-slot-surface="redcode-sidebar"
++                class="absolute inset-y-0 end-0 contain-strict [overflow-clip-margin:var(--sidebar-divider-bleed,0px)] will-change-[opacity] flex min-h-0 flex-col border-e border-v2-border-border-muted bg-v2-background-bg-base dark:bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pb-[var(--shell-bottom-inset,10px)] pt-[var(--shell-top-inset,10px)]"
+                 style={{
+                   width: "var(--sidebar-peek-width)",
+-                  "padding-bottom": "max(10px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
++                  "padding-bottom": "max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+                 }}
+               />
+             </div>
+@@ -310,7 +313,8 @@ export default function Layout(props: ParentProps) {
+         </Show>
+         {/* Size containment collapses percentage-height descendants in WebKit. */}
+         <main
+-          class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content"
++          data-slot="redcode-main-frame"
++          class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-stretch contain-content md:p-[var(--shell-top-inset,10px)] md:ps-[var(--shell-inline-inset,10px)] md:pe-[var(--shell-inline-inset,10px)] md:pb-[var(--shell-bottom-inset,10px)]"
+           style={{
+             "padding-top": bottomTitlebar() ? "env(safe-area-inset-top, 0px)" : "0px",
+             // A docked composer touch bar takes over the safe area.
+diff --git a/packages/app/src/shell/sidebar-toggle.tsx b/packages/app/src/shell/sidebar-toggle.tsx
+index 86485a0..8dd3390 100644
+--- a/packages/app/src/shell/sidebar-toggle.tsx
++++ b/packages/app/src/shell/sidebar-toggle.tsx
+@@ -233,7 +233,7 @@ export function CollapsedSidebarToggle() {
+         class={`absolute top-[calc(var(--shell-top-inset,8px)+10px)] start-[calc(var(--shell-inline-inset,8px)+10px)] z-40 flex shrink-0 justify-end`}
+         inert={slot.open()}
+       >
+-        <div class="flex shrink-0 items-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-base/95 p-0.5 shadow-[var(--v2-elevation-raised)] backdrop-blur-sm dark:bg-v2-background-bg-layer-01/95">
++        <div class="flex shrink-0 items-center rounded-[10px] border border-v2-border-border-muted bg-v2-background-bg-base/95 p-0.5 shadow-[var(--v2-elevation-raised)] backdrop-blur-sm dark:bg-v2-background-bg-layer-01/95">
+           <SidebarToggle handoff="in" />
+         </div>
+       </div>
+diff --git a/packages/app/src/shell/mobile-drawer.css b/packages/app/src/shell/mobile-drawer.css
+index 2ba731a..094c718 100644
+--- a/packages/app/src/shell/mobile-drawer.css
++++ b/packages/app/src/shell/mobile-drawer.css
+@@ -18,12 +18,13 @@
+   z-index: 51;
+   display: flex;
+   flex-direction: column;
+-  max-height: min(75dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 16px));
+-  padding: 0 12px max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+-  padding-left: max(12px, env(safe-area-inset-left, 0px));
+-  padding-right: max(12px, env(safe-area-inset-right, 0px));
+-  border-radius: 16px 16px 0 0;
+-  background: var(--v2-background-bg-deep);
++  max-height: min(82dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 12px));
++  padding: 0 14px max(14px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
++  padding-left: max(14px, env(safe-area-inset-left, 0px));
++  padding-right: max(14px, env(safe-area-inset-right, 0px));
++  border-top: 1px solid var(--v2-border-border-muted);
++  border-radius: 20px 20px 0 0;
++  background: var(--v2-background-bg-base);
+   color: var(--v2-text-text-base);
+   box-shadow: var(--v2-elevation-overlay);
+   outline: none;
+diff --git a/packages/app/src/shell/titlebar/titlebar.tsx b/packages/app/src/shell/titlebar/titlebar.tsx
+index ab65065..5ea9610 100644
+--- a/packages/app/src/shell/titlebar/titlebar.tsx
++++ b/packages/app/src/shell/titlebar/titlebar.tsx
+@@ -99,7 +99,7 @@ function SidebarAction(props: {
+       data-titlebar-tab-action
+       data-action={props.action}
+       data-state={props.pressed || props.current ? "pressed" : undefined}
+-      class="group flex h-8 w-full shrink-0 items-center gap-2.5 rounded-[12px] px-2.5 text-[13px] font-medium leading-[var(--line-height-compact)] text-v2-text-text-muted transition-colors duration-150 hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
++      class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium leading-[var(--line-height-compact)] text-v2-text-text-muted transition-colors duration-150 hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base data-[state=pressed]:bg-[var(--dsw-sidebar-active)] data-[state=pressed]:text-v2-text-text-base"
+       aria-label={props.label}
+       aria-pressed={props.pressed}
+       aria-current={props.current ? "page" : undefined}
+@@ -238,10 +238,10 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+         height:
+           platform.platform === "web"
+             ? bottom()
+-              ? "calc(28px + max(8px, var(--shell-safe-area-bottom, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))))"
++              ? "calc(44px + max(8px, var(--shell-safe-area-bottom, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))))"
+               : mobileTop()
+-                ? `calc(28px + ${mobileTopClearance} + env(safe-area-inset-top, 0px))`
+-                : "calc(28px + max(8px, env(safe-area-inset-top, 0px)))"
++                ? `calc(44px + ${mobileTopClearance} + env(safe-area-inset-top, 0px))`
++                : "calc(36px + max(8px, env(safe-area-inset-top, 0px)))"
+             : undefined,
+         "padding-top": bottom()
+           ? "0px"
+@@ -540,20 +540,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+               />
+             )
+ 
+-            const settingsButton = () => {
+-              const show = useSettingsCommand()
+-
+-              return (
+-                <SidebarAction
+-                  action="vertical-tabs-settings"
+-                  icon="settings-gear"
+-                  label={language.t("sidebar.settings")}
+-                  keybind={command.keybindParts("settings.open")}
+-                  current={layout.route().type === "settings"}
+-                  onClick={show}
+-                />
+-              )
+-            }
++            const openSettingsCommand = useSettingsCommand()
+ 
+             const automationsButton = (vertical = false) => (
+               <Show
+@@ -844,7 +831,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                     return (
+                       <div
+                         ref={titlebarRow}
+-                        class="h-full flex-1 overflow-hidden flex flex-row items-center gap-1.5 px-2 md:pe-3"
++                        class="h-full flex-1 overflow-hidden flex flex-row items-center gap-1.5 px-1.5 md:px-2 md:pe-3"
+                         classList={{
+                           "pt-[max(0px,calc(8px-env(safe-area-inset-top,0px)))]":
+                             !bottom() && !windows() && !mobileTop(),
+@@ -874,60 +861,42 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                         <Show
+                           when={!mobile()}
+                           fallback={
+-                            <MobileDrawer
+-                              open={selectMobileTabsOpen(mobileTabsState())}
+-                              onOpenChange={(open) => dispatchMobileTabs({ type: "drawer.changed", open })}
+-                              onContentPresentChange={(present) =>
+-                                dispatchMobileTabs({ type: "content.present", present })
+-                              }
++                            <div
++                              data-slot="redcode-mobile-topbar"
++                              class="flex min-w-0 flex-1 items-center gap-1.5 border-b border-v2-border-border-muted bg-v2-background-bg-base px-1 py-1"
+                             >
+-                              <MobileDrawerTrigger
+-                                data-slot="mobile-tabs-trigger"
+-                                class="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-base focus-visible:-outline-offset-2 [app-region:no-drag]"
+-                                aria-label={language.t("titlebar.tabs")}
++                              <MobileDrawer
++                                open={selectMobileTabsOpen(mobileTabsState())}
++                                onOpenChange={(open) => dispatchMobileTabs({ type: "drawer.changed", open })}
++                                onContentPresentChange={(present) =>
++                                  dispatchMobileTabs({ type: "content.present", present })
++                                }
+                               >
+-                                <Show when={currentTab()} fallback={<Icon name="sessions-stack" class="shrink-0" />}>
+-                                  {(tab) => (
+-                                    <span
+-                                      data-slot="project-avatar-slot"
+-                                      class="flex size-4 shrink-0 items-center justify-center"
+-                                    >
+-                                      <Show
+-                                        when={session()}
+-                                        fallback={
+-                                          tab().type === "draft" ? (
+-                                            <Icon name="edit" />
+-                                          ) : (
+-                                            <span
+-                                              class="block size-4 rounded-[3px] border border-v2-border-border-muted"
+-                                              aria-hidden="true"
+-                                            />
+-                                          )
+-                                        }
+-                                      >
+-                                        {(value) => (
+-                                          <SessionTabAvatarView
+-                                            project={currentProject()}
+-                                            directory={value().location.directory}
+-                                            unread={currentStatus.unread() && !currentStatus.loading()}
+-                                          />
+-                                        )}
+-                                      </Show>
+-                                    </span>
+-                                  )}
+-                                </Show>
+-                                <span
+-                                  data-slot="mobile-tab-title"
+-                                  dir="auto"
+-                                  class="min-w-0 flex-1 truncate text-start"
++                                <MobileDrawerTrigger
++                                  data-slot="mobile-tabs-trigger"
++                                  class="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 text-[14px] font-medium leading-5 text-v2-text-text-base transition-colors hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2 [app-region:no-drag]"
++                                  aria-label={language.t("titlebar.tabs")}
+                                 >
+-                                  {currentTitle()}
+-                                </span>
+-                                <Show when={preparing() || currentStatus.loading()}>
+-                                  <ActivityRing />
+-                                </Show>
+-                                <span class="shrink-0 text-v2-text-text-muted">{tabsStore.length}</span>
+-                              </MobileDrawerTrigger>
++                                  <span
++                                    aria-hidden="true"
++                                    class="flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-[var(--redcode-brand,#c82838)] text-[10px] font-bold tracking-[-0.02em] text-white"
++                                  >
++                                    RC
++                                  </span>
++                                  <span
++                                    data-slot="mobile-tab-title"
++                                    dir="auto"
++                                    class="min-w-0 flex-1 truncate text-start"
++                                  >
++                                    {currentTitle()}
++                                  </span>
++                                  <Show when={preparing() || currentStatus.loading()}>
++                                    <ActivityRing />
++                                  </Show>
++                                  <span class="shrink-0 rounded-full bg-v2-background-bg-layer-02 px-2 py-0.5 text-[11px] font-medium tabular-nums text-v2-text-text-muted">
++                                    {tabsStore.length}
++                                  </span>
++                                </MobileDrawerTrigger>
+                               <MobileDrawerContent>
+                                 <MobileDrawerLabel class="sr-only">{language.t("titlebar.tabs")}</MobileDrawerLabel>
+                                 <div data-slot="mobile-tabs-drawer" data-corvu-no-drag>
+@@ -952,7 +921,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                   <button
+                                     type="button"
+                                     data-action="mobile-tabs-new-session"
+-                                    class="flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                    class="flex min-h-[44px] w-full shrink-0 items-center gap-2.5 rounded-[12px] bg-[var(--redcode-brand-soft)] px-3 text-[14px] font-medium leading-5 text-v2-text-text-accent hover:opacity-90 focus-visible:-outline-offset-2"
+                                     onClick={() => {
+                                       openNewTab()
+                                       closeMobileTabs()
+@@ -965,7 +934,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                     <button
+                                       type="button"
+                                       data-action="mobile-tabs-projects"
+-                                      class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                      class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
+                                       onClick={() => {
+                                         closeMobileTabs()
+                                         browseProjects()
+@@ -978,7 +947,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                       <button
+                                         type="button"
+                                         data-action="mobile-tabs-terminal"
+-                                        class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
+                                         onClick={() => {
+                                           closeMobileTabs()
+                                           openTerminal()
+@@ -993,7 +962,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                       data-action="mobile-tabs-home"
+                                       data-state={layout.route().type === "home" ? "pressed" : undefined}
+                                       aria-current={layout.route().type === "home" ? "page" : undefined}
+-                                      class="flex h-8 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-[14px] leading-5 text-v2-text-text-faint data-[state=pressed]:text-v2-text-text-base focus-visible:-outline-offset-2"
++                                      class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-muted data-[state=pressed]:bg-[var(--dsw-sidebar-active)] data-[state=pressed]:text-v2-text-text-base focus-visible:-outline-offset-2"
+                                       onClick={() => {
+                                         if (layout.route().type !== "home") toggleHome()
+                                         closeMobileTabs()
+@@ -1002,11 +971,11 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                       <Icon name="sessions-stack" />
+                                       {language.t("home.title")}
+                                     </button>
+-                                    <div class="flex items-center gap-1">
++                                    <div class="flex items-center gap-1 pt-1">
+                                       <button
+                                         type="button"
+                                         data-action="mobile-tabs-settings"
+-                                        class="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[10px] px-3 text-[13.5px] leading-4 text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
+                                         onClick={() => dispatchMobileTabs({ type: "settings.requested" })}
+                                       >
+                                         <Icon name="settings-gear" />
+@@ -1015,10 +984,10 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                       <button
+                                         type="button"
+                                         data-action="mobile-tabs-help"
+-                                        class="flex h-7 shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex min-h-[44px] shrink-0 items-center gap-2 rounded-[10px] px-3 text-[13.5px] leading-4 text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
+                                         onClick={() => {
+                                           closeMobileTabs()
+-                                          platform.openExternal("https://opencode.ai/desktop-feedback")
++                                          platform.openExternal("https://redcode-docs.netlify.app/")
+                                         }}
+                                       >
+                                         <Icon name="help" />
+@@ -1029,6 +998,16 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                 </div>
+                               </MobileDrawerContent>
+                             </MobileDrawer>
++                              <button
++                                type="button"
++                                data-action="mobile-topbar-new-session"
++                                class="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-v2-text-text-muted transition-colors hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base [app-region:no-drag]"
++                                aria-label={language.t("command.session.new")}
++                                onClick={openNewTab}
++                              >
++                                <Icon name="edit" />
++                              </button>
++                            </div>
+                           }
+                         >
+                           <Show
+@@ -1108,25 +1087,28 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                           type="button"
+                                           data-slot="sidebar-brand"
+                                           onClick={toggleHome}
+-                                          class="flex min-w-0 items-center gap-2 rounded-[10px] px-1.5 py-1 text-start transition-opacity hover:opacity-85 [app-region:no-drag]"
++                                          class="flex min-w-0 items-center gap-2.5 rounded-[10px] px-1 py-1 text-start transition-opacity hover:opacity-85 [app-region:no-drag]"
+                                           aria-label={language.t("home.title")}
+                                         >
+-                                          <span class="size-2 shrink-0 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" />
+-                                          <span class="truncate text-[18px] font-semibold tracking-[-0.02em] text-v2-text-text-base">
++                                          <span
++                                            aria-hidden="true"
++                                            class="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--redcode-brand,#c82838)] text-[11px] font-bold tracking-[-0.03em] text-white shadow-[0_2px_8px_rgba(200,40,56,0.28)]"
++                                          >
++                                            RC
++                                          </span>
++                                          <span class="truncate text-[17px] font-semibold tracking-[-0.025em] text-v2-text-text-base">
+                                             Red<span class="text-v2-text-text-accent">Code</span>
+                                           </span>
+                                         </button>
+                                         <SidebarToggle handoff="out" />
+                                       </div>
+                                     </Show>
+-                                    <div class="flex w-full shrink-0 flex-col gap-2 pb-1">
+-                                      <div class="px-0.5">{newSessionButton()}</div>
+-                                      <div class="flex w-full flex-col gap-0.5 pt-1">
+-                                        {projectsButton()}
+-                                        {searchButton(true)}
+-                                        {terminalButton()}
+-                                        {automationsButton(true)}
+-                                      </div>
++                                    <div class="flex w-full shrink-0 flex-col gap-0.5 pb-2 pt-1">
++                                      {newSessionButton()}
++                                      {searchButton(true)}
++                                      {projectsButton()}
++                                      {terminalButton()}
++                                      {automationsButton(true)}
+                                     </div>
+                                     <Show
+                                       when={isGroupedSidebarList()}
+@@ -1162,14 +1144,41 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+                                     </div>
+                                     <div
+                                       data-slot="vertical-tabs-bottom"
+-                                      class="mt-2 flex w-full shrink-0 flex-col gap-1 border-t border-v2-border-border-muted pt-2"
++                                      class="mt-2 flex w-full shrink-0 flex-col gap-1.5 pt-2"
+                                     >
+-                                      {settingsButton()}
+                                       <Show when={titlebarItems.ids().length > 0}>
+                                         <div data-slot="vertical-tabs-footer" class="flex w-full shrink-0 flex-col">
+                                           <TitlebarItems items={titlebarItems} vertical />
+                                         </div>
+                                       </Show>
++                                      <div data-slot="sidebar-workspace-card" class="flex items-center justify-between gap-2 rounded-[14px] border border-v2-border-border-muted px-2.5 py-2">
++                                        <div class="flex min-w-0 items-center gap-2">
++                                          <span
++                                            aria-hidden="true"
++                                            class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--redcode-brand-soft)] text-[10px] font-bold text-v2-text-text-accent"
++                                          >
++                                            RC
++                                          </span>
++                                          <div class="min-w-0 flex flex-col">
++                                            <span class="truncate text-[12.5px] font-semibold leading-4 text-v2-text-text-base">
++                                              RedCode
++                                            </span>
++                                            <span class="truncate text-[11px] leading-3.5 text-v2-text-text-faint">
++                                              Workspace
++                                            </span>
++                                          </div>
++                                        </div>
++                                        <button
++                                          type="button"
++                                          data-action="vertical-tabs-settings"
++                                          class="flex h-7 shrink-0 items-center gap-1 rounded-full border border-v2-border-border-muted bg-v2-background-bg-base px-2.5 text-[11.5px] font-medium text-v2-text-text-base transition-colors hover:bg-v2-background-bg-layer-02"
++                                          aria-label={language.t("sidebar.settings")}
++                                          onClick={openSettingsCommand}
++                                        >
++                                          <Icon name="settings-gear" size="small" />
++                                          <span>{language.t("sidebar.settings")}</span>
++                                        </button>
++                                      </div>
+                                     </div>
+                                   </Portal>
+                                 )}
+diff --git a/packages/app/src/shell/titlebar/titlebar.css b/packages/app/src/shell/titlebar/titlebar.css
+index 78934d2..0e3e8a1 100644
+--- a/packages/app/src/shell/titlebar/titlebar.css
++++ b/packages/app/src/shell/titlebar/titlebar.css
+@@ -30,9 +30,12 @@
+ }
+ 
+ [data-slot="mobile-tabs-trigger"][aria-expanded="true"] {
+-  background:
+-    linear-gradient(var(--v2-overlay-simple-overlay-hover), var(--v2-overlay-simple-overlay-hover)),
+-    var(--v2-background-bg-layer-02);
++  background: var(--v2-background-bg-layer-02);
++}
++
++[data-slot="redcode-mobile-topbar"] {
++  width: 100%;
++  min-height: 44px;
+ }
+ 
+ [data-action="mobile-tabs-home"][data-state="pressed"] {
+diff --git a/packages/app/src/shell/titlebar/tab-nav.css b/packages/app/src/shell/titlebar/tab-nav.css
+index 5057e30..56036b0 100644
+--- a/packages/app/src/shell/titlebar/tab-nav.css
++++ b/packages/app/src/shell/titlebar/tab-nav.css
+@@ -580,11 +580,16 @@
+   outline-offset: -2px;
+ }
+ 
+-/* chat-demo inspired vertical sidebar pill styling & smooth hover/active states */
++/* RedCode redesigned sidebar rows & crisp hierarchy */
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab],
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action] {
++  --tab-base: transparent;
++}
++
+ [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"] {
+-  border-radius: 12px;
+-  min-height: 36px;
+-  transition: background-color 150ms ease, color 150ms ease;
++  border-radius: 10px;
++  min-height: 34px;
++  transition: background-color 140ms ease, color 140ms ease;
+ }
+ 
+ [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"] {
+@@ -600,3 +605,7 @@
+ [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action]:hover {
+   background-color: var(--dsw-sidebar-hover, var(--v2-overlay-simple-overlay-hover));
+ }
++
++[data-slot="vertical-tabs-sidebar"] [data-slot="sidebar-project-row"] {
++  border-radius: 10px;
++}
+diff --git a/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx b/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
+index b381fe7..67bb64e 100644
+--- a/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
++++ b/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
+@@ -112,13 +112,13 @@ export function RecentlyClosedTabsMenu(props: {
+           type="button"
+           data-redcode-new-session
+           data-action="vertical-tabs-new-session"
+-          class="group flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-full border border-v2-border-border-muted bg-v2-background-bg-base px-4 text-[14px] font-medium leading-5 text-v2-text-text-base shadow-[var(--v2-elevation-raised)] transition-all duration-200 hover:shadow-[var(--v2-elevation-floating)] dark:bg-v2-background-bg-layer-01 dark:border-transparent"
++          class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium leading-5 text-v2-text-text-base transition-colors duration-150 hover:bg-[var(--dsw-sidebar-hover)]"
+           onClick={props.onNewTab}
+           aria-label={language.t("command.session.new")}
+         >
+           <Icon name="edit" class="shrink-0 text-v2-text-text-accent" />
+           <span class="min-w-0 truncate">{language.t("command.session.new")}</span>
+-          <div class="hidden shrink-0 opacity-70 group-hover:block group-focus-visible:block" aria-hidden="true">
++          <div class="ms-auto hidden shrink-0 opacity-75 group-hover:block group-focus-visible:block" aria-hidden="true">
+             <Keybind keys={props.keybind ?? []} variant="neutral" dir="ltr" />
+           </div>
+         </Menu.Context.Trigger>
+diff --git a/packages/app/src/shell/titlebar/sidebar-customized.tsx b/packages/app/src/shell/titlebar/sidebar-customized.tsx
+index 63bd486..65f1e32 100644
+--- a/packages/app/src/shell/titlebar/sidebar-customized.tsx
++++ b/packages/app/src/shell/titlebar/sidebar-customized.tsx
+@@ -625,15 +625,15 @@ export function SidebarCustomized(props: {
+             {label()}
+           </span>
+         </button>
+-        <span class="relative flex size-5 shrink-0 items-center justify-center">
+-          <Show when={group().collapsed && group().open > 0}>
++        <span class="relative flex min-w-6 h-5 shrink-0 items-center justify-center">
++          <Show when={group().open > 0}>
+             <span
+-              class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint"
++              class="rounded-full bg-v2-background-bg-layer-02 px-1.5 text-[10.5px] font-medium leading-4 tabular-nums text-v2-text-text-muted"
+               classList={{
+                 "group-hover/sidebar-group:invisible group-has-[:focus-visible]/sidebar-group:invisible": !!project(),
+               }}
+             >
+-              {group().open}
++              {String(group().open).padStart(2, "0")}
+             </span>
+           </Show>
+           <Show when={project()}>
+diff --git a/packages/app/src/new-session/layout.ts b/packages/app/src/new-session/layout.ts
+index 69fc87d..c1f3586 100644
+--- a/packages/app/src/new-session/layout.ts
++++ b/packages/app/src/new-session/layout.ts
+@@ -1,2 +1,2 @@
+ /** Allows the prompt to extend 80px beyond each side of the 720px wordmark. */
+-export const NEW_SESSION_CONTENT_WIDTH = "w-full max-w-[880px] px-0"
++export const NEW_SESSION_CONTENT_WIDTH = "w-full max-w-[780px] px-0"
+diff --git a/packages/app/src/new-session/view.tsx b/packages/app/src/new-session/view.tsx
+index 6c18363..7d19610 100644
+--- a/packages/app/src/new-session/view.tsx
++++ b/packages/app/src/new-session/view.tsx
+@@ -2,7 +2,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
+ import { Icon } from "@opencode/ui/icon"
+ import { Keybind } from "@opencode/ui/keybind"
+ import { useCommand } from "@/shell/commands/command"
+-import { Match, Show, Switch, createComputed, createMemo, createSignal, onCleanup, untrack } from "solid-js"
++import { For, Match, Show, Switch, createComputed, createMemo, createSignal, onCleanup, untrack } from "solid-js"
+ import { createStore } from "solid-js/store"
+ import { createResizeObserver } from "@solid-primitives/resize-observer"
+ import {
+@@ -42,6 +42,33 @@ export const WorkspaceOnboardingSchema = Persistence.struct({
+   used: Schema.Boolean,
+ })
+ 
++const QUICK_ACTIONS = [
++  {
++    id: "research",
++    label: "Deep Research",
++    icon: "magnifying-glass",
++    prompt: "Research the latest documentation and best practices for: ",
++  },
++  {
++    id: "plan",
++    label: "Plan Architecture",
++    icon: "outline-worktree",
++    prompt: "Create a structured step-by-step architecture plan for: ",
++  },
++  {
++    id: "build",
++    label: "Build & Ship",
++    icon: "outline-code-brackets",
++    prompt: "Build and verify a complete implementation for: ",
++  },
++  {
++    id: "images",
++    label: "Find Images",
++    icon: "outline-photo",
++    prompt: "Search and download high-resolution images for: ",
++  },
++] as const
++
+ export function NewSessionView(props: {
+   composer: ComposerModel
+   project: PromptProjectController
+@@ -62,32 +89,62 @@ export function NewSessionView(props: {
+       },
+     })
+ 
++  const applyQuickAction = (prompt: string) => {
++    props.composer.onInput(
++      prompt,
++      [{ type: "text", content: prompt, start: 0, end: prompt.length }, ...props.composer.attachments()],
++      prompt.length,
++    )
++    props.composer.restoreFocus()
++  }
++
+   return (
+     <div class="@container relative flex flex-col min-h-0 h-full flex-1">
+       <div
+         data-component="new-session"
+         data-focus-scope
+-        class="relative isolate flex-1 min-h-0 overflow-hidden rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
++        class="relative isolate flex-1 min-h-0 overflow-hidden rounded-none md:rounded-[16px] md:border md:border-v2-border-border-muted bg-v2-background-bg-base md:shadow-[var(--redcode-canvas-shadow,var(--v2-elevation-raised))]"
+       >
+         <ComposerDropzone
+           active={props.composer.state.drag === "active"}
+           input={props.composer.model.selection.current()?.capabilities.input}
+         />
+-        <div class="absolute inset-x-0 top-[22%] flex justify-center px-6">
+-          <div class={NEW_SESSION_CONTENT_WIDTH}>
+-            <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-2 text-center select-none">
+-              <div class="inline-flex items-center gap-2.5">
+-                <span class="size-2.5 rounded-full bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.55)]" />
+-                <span class="text-[28px] font-semibold tracking-[-0.03em] text-v2-text-text-base">
+-                  Red<span class="text-v2-text-text-accent">Code</span>
+-                </span>
++        <div class="relative z-10 flex h-full min-h-0 flex-col overflow-y-auto px-3 sm:px-6 md:px-10">
++          <div class={`mx-auto flex flex-1 min-h-0 w-full flex-col ${NEW_SESSION_CONTENT_WIDTH}`}>
++            <div class="flex flex-1 flex-col items-center justify-center pt-8 pb-5 md:flex-none md:mt-auto md:pt-0 md:pb-7">
++              <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-2.5 text-center select-none">
++                <div class="inline-flex items-center gap-2 rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 px-3 py-1 text-[11.5px] font-medium text-v2-text-text-muted">
++                  <span class="size-1.5 rounded-full bg-[var(--redcode-brand,#c82838)]" />
++                  <span>RedCode</span>
++                </div>
++                <h1 class="text-[26px] sm:text-[32px] md:text-[36px] font-semibold tracking-[-0.035em] leading-[1.15] text-v2-text-text-base">
++                  What are we <span class="text-v2-text-text-accent">building</span> today?
++                </h1>
++                <p class="max-w-[460px] text-[13.5px] sm:text-[14.5px] leading-5 text-v2-text-text-muted">
++                  Research, plan architecture, write code, and verify changes in one workspace.
++                </p>
+               </div>
+-              <p class="text-[14px] leading-5 text-v2-text-text-muted">
+-                How can I help you build today?
+-              </p>
+             </div>
+-            <div class="mt-7 flex flex-col gap-3">
+-              <div data-slot="new-session-composer" class="flex flex-col gap-1">
++            <div class="mt-auto flex flex-col gap-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] md:mt-0 md:mb-auto md:pb-6">
++              <div
++                data-slot="redcode-quick-actions"
++                class="order-first flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar md:order-last md:mt-2 md:flex-wrap md:justify-center md:overflow-visible md:pb-0"
++              >
++                <For each={QUICK_ACTIONS}>
++                  {(action) => (
++                    <button
++                      type="button"
++                      data-action={`quick-action-${action.id}`}
++                      class="redcode-quick-action inline-flex shrink-0 items-center gap-2 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-3.5 text-[13px] font-medium text-v2-text-text-muted transition-all duration-150 hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-01 hover:text-v2-text-text-base active:scale-[0.98]"
++                      onClick={() => applyQuickAction(action.prompt)}
++                    >
++                      <Icon name={action.icon} size="small" class="shrink-0 text-v2-icon-icon-muted" />
++                      <span class="whitespace-nowrap">{action.label}</span>
++                    </button>
++                  )}
++                </For>
++              </div>
++              <div data-slot="new-session-composer" class="flex flex-col gap-1.5">
+                 <div class="relative z-10">
+                   <Composer model={props.composer} />
+                 </div>
+diff --git a/packages/app/src/composer/editor/editor.css b/packages/app/src/composer/editor/editor.css
+index 40b1019..e5b1d96 100644
+--- a/packages/app/src/composer/editor/editor.css
++++ b/packages/app/src/composer/editor/editor.css
+@@ -100,29 +100,33 @@
+   box-shadow: none !important;
+ }
+ 
+-/* chat-demo inspired composer polish, pill controls & popover motion */
++/* RedCode floating composer card, pill controls & responsive touch ergonomics */
++[data-component="composer"] {
++  box-shadow: var(--redcode-composer-shadow, var(--v2-elevation-raised));
++}
++
+ [data-component="composer"]:focus-within {
+-  border-color: color-mix(in srgb, var(--v2-text-text-accent) 42%, var(--v2-border-border-base));
++  border-color: color-mix(in srgb, var(--redcode-brand, var(--v2-text-text-accent)) 45%, var(--v2-border-border-base));
+   box-shadow:
+-    0 6px 24px rgba(0, 0, 0, 0.06),
+-    var(--v2-elevation-raised);
++    0 0 0 3px var(--redcode-brand-soft, rgba(200, 40, 56, 0.08)),
++    var(--redcode-composer-shadow, var(--v2-elevation-raised));
+ }
+ 
+ [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
+   border-radius: 9999px;
+-  height: 32px;
+-  padding-inline: 12px;
++  height: 30px;
++  padding-inline: 11px;
+   border: 1px solid var(--v2-border-border-muted);
+-  transition: background-color 180ms ease, border-color 180ms ease;
++  transition: background-color 160ms ease, border-color 160ms ease;
+ }
+ 
+ [data-component="composer"] [data-action="composer-attach"] {
+   border-radius: 9999px;
+ }
+ 
+-/* chat-demo primary circular send/stop button (always crisp white glyph on brand accent) */
++/* Primary circular send/stop button (crisp white glyph on RedCode crimson) */
+ [data-component="composer"] [data-action="composer-submit"][data-variant="submit"] {
+-  background: var(--v2-background-bg-accent) !important;
++  background: var(--redcode-brand, var(--v2-background-bg-accent)) !important;
+   color: #ffffff !important;
+   box-shadow: none !important;
+   transition:
+@@ -132,11 +136,23 @@
+ }
+ 
+ [data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:hover:not(:disabled) {
+-  background: color-mix(in srgb, var(--v2-background-bg-accent) 88%, #ffffff) !important;
++  background: var(--redcode-brand-hover, var(--v2-background-bg-accent)) !important;
+ }
+ 
+ [data-component="composer"] [data-action="composer-submit"][data-variant="submit"]:disabled {
+-  opacity: 0.4;
++  background: var(--v2-background-bg-layer-03) !important;
++  color: var(--v2-text-text-faint) !important;
++  opacity: 0.9;
++}
++
++@media (max-width: 767px) {
++  [data-component="composer"] {
++    border-radius: 20px;
++  }
++
++  [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
++    min-height: 34px;
++  }
+ }
+ 
+ [data-component="composer-suggestions"] {
+diff --git a/packages/app/src/index.css b/packages/app/src/index.css
+index 835710d..1750ec1 100644
+--- a/packages/app/src/index.css
++++ b/packages/app/src/index.css
+@@ -597,9 +597,58 @@
+ 
+   [data-component="composer"] [data-action="composer-model"] {
+     border-radius: 9999px;
+-    height: 32px;
+-    padding-inline: 12px;
++    height: 30px;
++    padding-inline: 11px;
+     border: 1px solid var(--v2-border-border-muted);
+-    transition: background-color 180ms ease, border-color 180ms ease;
++    transition: background-color 160ms ease, border-color 160ms ease;
++  }
++
++  /* RedCode Web UI v2.6.1 redesign: responsive frame, quick-action chips & bottom workspace card */
++  html,
++  body,
++  #root {
++    max-width: 100%;
++    overflow-x: clip;
++  }
++
++  [data-slot="redcode-main-frame"] > div {
++    width: 100%;
++    min-width: 0;
++  }
++
++  .redcode-quick-action {
++    min-height: 36px;
++    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
++  }
++
++  .redcode-quick-action:hover {
++    transform: translateY(-1px);
++  }
++
++  [data-slot="sidebar-workspace-card"] {
++    background: linear-gradient(
++      135deg,
++      var(--redcode-brand-soft, rgba(200, 40, 56, 0.06)) 0%,
++      var(--v2-background-bg-layer-01) 100%
++    );
++  }
++
++  [data-color-scheme="dark"] [data-slot="sidebar-workspace-card"] {
++    background: var(--v2-background-bg-layer-01);
++  }
++
++  @media (max-width: 767px) {
++    .redcode-quick-action {
++      min-height: 44px;
++      padding-inline: 14px;
++    }
++
++    [data-component="session-composer-dock"] {
++      padding-bottom: max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
++    }
++
++    [data-component="composer"] [data-action="composer-model"] {
++      min-height: 34px;
++    }
+   }
+ }
