@@ -309,7 +309,10 @@ jobs:
           ! grep -q '#3964feff\|#5686feff' src/packages/ui/src/styles/tokens/theme.css
           grep -q 'composer-attach-quick' src/packages/app/src/composer/editor/editor.tsx
           grep -q 'composer-mode-banner' src/packages/app/src/composer/editor/editor.tsx
-          grep -q 'redcode-composer-hints' src/packages/app/src/new-session/view.tsx
+          grep -q 'redcode-composer-plugins-shelf' src/packages/app/src/composer/editor/editor.tsx
+          grep -q 'redcode-collapsed-rail' src/packages/app/src/shell/shell.tsx
+          grep -q 'side="left"' src/packages/app/src/shell/titlebar/titlebar.tsx
+          ! grep -qi '#c82838\|#ff4655\|#fdf2f3' src/packages/ui/src/styles/tokens/theme.css
           echo "patches and rebrand applied"
 
       - name: Set up Node

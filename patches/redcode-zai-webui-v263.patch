@@ -1,0 +1,2116 @@
+--- a/packages/ui/src/styles/tokens/theme.css
++++ b/packages/ui/src/styles/tokens/theme.css
+@@ -2,54 +2,55 @@
+   :root {
+     color-scheme: light;
+ 
+-    /* ── Background (RedCode airy two-panel light frame) ── */
++    /* ── Background (RedCode minimalist two-panel light frame) ── */
+     --v2-background-bg-base: #ffffffff;
+-    --v2-background-bg-deep: #f4f5f7ff;
+-    --v2-background-bg-layer-01: #f7f8faff;
+-    --v2-background-bg-layer-02: #eef0f4ff;
+-    --v2-background-bg-layer-03: #e5e8eeff;
+-    --v2-background-bg-layer-04: #d8dce4ff;
+-    --v2-background-bg-inverse: #14161aff;
+-    --v2-background-bg-contrast: #1b1e24ff;
++    --v2-background-bg-deep: #f7f7f7ff;
++    --v2-background-bg-layer-01: #f5f5f5ff;
++    --v2-background-bg-layer-02: #efefefeff;
++    --v2-background-bg-layer-03: #e8e8e8ff;
++    --v2-background-bg-layer-04: #dcdcdcff;
++    --v2-background-bg-inverse: #171717ff;
++    --v2-background-bg-contrast: #1f1f1fff;
+     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
+     --v2-background-bg-button-neutral: #ffffffff;
+-    --v2-background-bg-accent: #c82838ff;
++    --v2-background-bg-accent: #1c1c1cff;
+     --v2-background-bg-code-path: var(--v2-cyan-100);
+-    --dsw-user-bubble: #fdf2f3ff;
+-    --dsw-sidebar-active: #eceff4ff;
+-    --dsw-sidebar-hover: #f2f4f7ff;
+-    --redcode-brand: #c82838ff;
+-    --redcode-brand-hover: #a91e2dff;
+-    --redcode-brand-soft: rgba(200, 40, 56, 0.08);
+-    --redcode-canvas-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(15, 23, 42, 0.04);
+-    --redcode-composer-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.06);
++    --dsw-user-bubble: #f3f3f3ff;
++    --dsw-sidebar-active: #ecececff;
++    --dsw-sidebar-hover: #efefefeff;
++    --redcode-brand: #1c1c1cff;
++    --redcode-brand-hover: #0d0d0dff;
++    --redcode-brand-soft: rgba(0, 0, 0, 0.055);
++    --redcode-shelf-bg: #f3f3f3ff;
++    --redcode-canvas-shadow: none;
++    --redcode-composer-shadow: 0 2px 16px rgba(0, 0, 0, 0.045), 0 1px 3px rgba(0, 0, 0, 0.03);
+ 
+     /* ── Text ── */
+-    --v2-text-text-base: #14161aff;
+-    --v2-text-text-muted: #5a606cff;
+-    --v2-text-text-faint: #7f8694ff;
++    --v2-text-text-base: #171717ff;
++    --v2-text-text-muted: #666666ff;
++    --v2-text-text-faint: #999999ff;
+     --v2-text-text-inverse: #ffffffff;
+     --v2-text-text-contrast: #ffffffff;
+-    --v2-text-text-accent: #c82838ff;
+-    --v2-text-text-accent-hover: #a91e2dff;
++    --v2-text-text-accent: #171717ff;
++    --v2-text-text-accent-hover: #000000ff;
+     --v2-text-text-code-accent: var(--v2-blue-900);
+     --v2-text-text-code-path: var(--v2-blue-900);
+ 
+     /* ── Icon ── */
+-    --v2-icon-icon-base: #2a2e36ff;
+-    --v2-icon-icon-muted: #666d7aff;
+-    --v2-icon-icon-faint: #8c93a0ff;
++    --v2-icon-icon-base: #262626ff;
++    --v2-icon-icon-muted: #6e6e6eff;
++    --v2-icon-icon-faint: #9e9e9eff;
+     --v2-icon-icon-inverse: #ffffffff;
+-    --v2-icon-icon-contrast: #f4f5f7ff;
+-    --v2-icon-icon-accent: #c82838ff;
+-    --v2-icon-icon-accent-hover: #a91e2dff;
++    --v2-icon-icon-contrast: #f7f7f7ff;
++    --v2-icon-icon-accent: #171717ff;
++    --v2-icon-icon-accent-hover: #000000ff;
+ 
+     /* ── Border ── */
+-    --v2-border-border-muted: rgba(20, 22, 26, 0.07);
+-    --v2-border-border-base: rgba(20, 22, 26, 0.11);
+-    --v2-border-border-strong: rgba(20, 22, 26, 0.18);
+-    --v2-border-border-inverse: #1b1e24ff;
+-    --v2-border-border-focus: rgba(200, 40, 56, 0.55);
++    --v2-border-border-muted: rgba(0, 0, 0, 0.06);
++    --v2-border-border-base: rgba(0, 0, 0, 0.09);
++    --v2-border-border-strong: rgba(0, 0, 0, 0.15);
++    --v2-border-border-inverse: #171717ff;
++    --v2-border-border-focus: rgba(0, 0, 0, 0.35);
+ 
+     /* ── Overlay ── */
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-dark-4);
+@@ -275,49 +276,50 @@
+     color-scheme: light;
+ 
+     --v2-background-bg-base: #ffffffff;
+-    --v2-background-bg-deep: #f4f5f7ff;
+-    --v2-background-bg-layer-01: #f7f8faff;
+-    --v2-background-bg-layer-02: #eef0f4ff;
+-    --v2-background-bg-layer-03: #e5e8eeff;
+-    --v2-background-bg-layer-04: #d8dce4ff;
+-    --v2-background-bg-inverse: #14161aff;
+-    --v2-background-bg-contrast: #1b1e24ff;
++    --v2-background-bg-deep: #f7f7f7ff;
++    --v2-background-bg-layer-01: #f5f5f5ff;
++    --v2-background-bg-layer-02: #efefefeff;
++    --v2-background-bg-layer-03: #e8e8e8ff;
++    --v2-background-bg-layer-04: #dcdcdcff;
++    --v2-background-bg-inverse: #171717ff;
++    --v2-background-bg-contrast: #1f1f1fff;
+     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
+     --v2-background-bg-button-neutral: #ffffffff;
+-    --v2-background-bg-accent: #c82838ff;
++    --v2-background-bg-accent: #1c1c1cff;
+     --v2-background-bg-code-path: var(--v2-cyan-100);
+-    --dsw-user-bubble: #fdf2f3ff;
+-    --dsw-sidebar-active: #eceff4ff;
+-    --dsw-sidebar-hover: #f2f4f7ff;
+-    --redcode-brand: #c82838ff;
+-    --redcode-brand-hover: #a91e2dff;
+-    --redcode-brand-soft: rgba(200, 40, 56, 0.08);
+-    --redcode-canvas-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(15, 23, 42, 0.04);
+-    --redcode-composer-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.06);
+-
+-    --v2-text-text-base: #14161aff;
+-    --v2-text-text-muted: #5a606cff;
+-    --v2-text-text-faint: #7f8694ff;
++    --dsw-user-bubble: #f3f3f3ff;
++    --dsw-sidebar-active: #ecececff;
++    --dsw-sidebar-hover: #efefefeff;
++    --redcode-brand: #1c1c1cff;
++    --redcode-brand-hover: #0d0d0dff;
++    --redcode-brand-soft: rgba(0, 0, 0, 0.055);
++    --redcode-shelf-bg: #f3f3f3ff;
++    --redcode-canvas-shadow: none;
++    --redcode-composer-shadow: 0 2px 16px rgba(0, 0, 0, 0.045), 0 1px 3px rgba(0, 0, 0, 0.03);
++
++    --v2-text-text-base: #171717ff;
++    --v2-text-text-muted: #666666ff;
++    --v2-text-text-faint: #999999ff;
+     --v2-text-text-inverse: #ffffffff;
+     --v2-text-text-contrast: #ffffffff;
+-    --v2-text-text-accent: #c82838ff;
+-    --v2-text-text-accent-hover: #a91e2dff;
++    --v2-text-text-accent: #171717ff;
++    --v2-text-text-accent-hover: #000000ff;
+     --v2-text-text-code-accent: var(--v2-blue-900);
+     --v2-text-text-code-path: var(--v2-blue-900);
+ 
+-    --v2-icon-icon-base: #2a2e36ff;
+-    --v2-icon-icon-muted: #666d7aff;
+-    --v2-icon-icon-faint: #8c93a0ff;
++    --v2-icon-icon-base: #262626ff;
++    --v2-icon-icon-muted: #6e6e6eff;
++    --v2-icon-icon-faint: #9e9e9eff;
+     --v2-icon-icon-inverse: #ffffffff;
+-    --v2-icon-icon-contrast: #f4f5f7ff;
+-    --v2-icon-icon-accent: #c82838ff;
+-    --v2-icon-icon-accent-hover: #a91e2dff;
+-
+-    --v2-border-border-muted: rgba(20, 22, 26, 0.07);
+-    --v2-border-border-base: rgba(20, 22, 26, 0.11);
+-    --v2-border-border-strong: rgba(20, 22, 26, 0.18);
+-    --v2-border-border-inverse: #1b1e24ff;
+-    --v2-border-border-focus: rgba(200, 40, 56, 0.55);
++    --v2-icon-icon-contrast: #f7f7f7ff;
++    --v2-icon-icon-accent: #171717ff;
++    --v2-icon-icon-accent-hover: #000000ff;
++
++    --v2-border-border-muted: rgba(0, 0, 0, 0.06);
++    --v2-border-border-base: rgba(0, 0, 0, 0.09);
++    --v2-border-border-strong: rgba(0, 0, 0, 0.15);
++    --v2-border-border-inverse: #171717ff;
++    --v2-border-border-focus: rgba(0, 0, 0, 0.35);
+ 
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-dark-4);
+     --v2-overlay-simple-overlay-pressed: var(--v2-alpha-dark-8);
+@@ -411,50 +413,51 @@
+   [data-color-scheme="dark"] {
+     color-scheme: dark;
+ 
+-    --v2-background-bg-base: #17191dff;
+-    --v2-background-bg-deep: #101114ff;
+-    --v2-background-bg-layer-01: #1c1f24ff;
+-    --v2-background-bg-layer-02: #22262dff;
+-    --v2-background-bg-layer-03: #2b3038ff;
+-    --v2-background-bg-layer-04: #373c46ff;
+-    --v2-background-bg-inverse: #f0f1f3ff;
+-    --v2-background-bg-contrast: #2a2f38ff;
++    --v2-background-bg-base: #141414ff;
++    --v2-background-bg-deep: #191919ff;
++    --v2-background-bg-layer-01: #1f1f1fff;
++    --v2-background-bg-layer-02: #262626ff;
++    --v2-background-bg-layer-03: #2e2e2eff;
++    --v2-background-bg-layer-04: #383838ff;
++    --v2-background-bg-inverse: #f5f5f5ff;
++    --v2-background-bg-contrast: #2e2e2eff;
+     --v2-background-bg-icon-button-contrast: var(--v2-grey-400);
+-    --v2-background-bg-button-neutral: #202329ff;
+-    --v2-background-bg-accent: #ff4655ff;
++    --v2-background-bg-button-neutral: #222222ff;
++    --v2-background-bg-accent: #f2f2f2ff;
+     --v2-background-bg-code-path: var(--v2-cyan-1200);
+-    --dsw-user-bubble: #23272eff;
+-    --dsw-sidebar-active: #202329ff;
+-    --dsw-sidebar-hover: #1b1e24ff;
+-    --redcode-brand: #ff4655ff;
+-    --redcode-brand-hover: #ff6470ff;
+-    --redcode-brand-soft: rgba(255, 70, 85, 0.12);
+-    --redcode-canvas-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.28);
+-    --redcode-composer-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.34);
+-
+-    --v2-text-text-base: #f0f1f3ff;
+-    --v2-text-text-muted: #b4b8c2ff;
+-    --v2-text-text-faint: #8e95a3ff;
+-    --v2-text-text-inverse: #101114ff;
+-    --v2-text-text-contrast: #f0f1f3ff;
+-    --v2-text-text-accent: #ff6470ff;
+-    --v2-text-text-accent-hover: #ff828cff;
++    --dsw-user-bubble: #242424ff;
++    --dsw-sidebar-active: #282828ff;
++    --dsw-sidebar-hover: #212121ff;
++    --redcode-brand: #f2f2f2ff;
++    --redcode-brand-hover: #ffffffff;
++    --redcode-brand-soft: rgba(255, 255, 255, 0.08);
++    --redcode-shelf-bg: #202020ff;
++    --redcode-canvas-shadow: none;
++    --redcode-composer-shadow: 0 2px 18px rgba(0, 0, 0, 0.36);
++
++    --v2-text-text-base: #ecececff;
++    --v2-text-text-muted: #a3a3a3ff;
++    --v2-text-text-faint: #787878ff;
++    --v2-text-text-inverse: #141414ff;
++    --v2-text-text-contrast: #141414ff;
++    --v2-text-text-accent: #f5f5f5ff;
++    --v2-text-text-accent-hover: #ffffffff;
+     --v2-text-text-code-accent: var(--v2-blue-400);
+     --v2-text-text-code-path: var(--v2-blue-300);
+ 
+-    --v2-icon-icon-base: #d4d8e0ff;
+-    --v2-icon-icon-muted: #989fadff;
+-    --v2-icon-icon-faint: #757c8aff;
+-    --v2-icon-icon-inverse: #101114ff;
+-    --v2-icon-icon-contrast: #f0f1f3ff;
+-    --v2-icon-icon-accent: #ff6470ff;
+-    --v2-icon-icon-accent-hover: #ff828cff;
++    --v2-icon-icon-base: #d8d8d8ff;
++    --v2-icon-icon-muted: #999999ff;
++    --v2-icon-icon-faint: #707070ff;
++    --v2-icon-icon-inverse: #141414ff;
++    --v2-icon-icon-contrast: #f5f5f5ff;
++    --v2-icon-icon-accent: #f5f5f5ff;
++    --v2-icon-icon-accent-hover: #ffffffff;
+ 
+     --v2-border-border-muted: rgba(255, 255, 255, 0.07);
+     --v2-border-border-base: rgba(255, 255, 255, 0.11);
+     --v2-border-border-strong: rgba(255, 255, 255, 0.18);
+-    --v2-border-border-inverse: #f0f1f3ff;
+-    --v2-border-border-focus: rgba(255, 100, 112, 0.6);
++    --v2-border-border-inverse: #f5f5f5ff;
++    --v2-border-border-focus: rgba(255, 255, 255, 0.42);
+ 
+     --v2-overlay-simple-overlay-hover: var(--v2-alpha-light-6);
+     --v2-overlay-simple-overlay-pressed: var(--v2-alpha-light-10);
+--- a/packages/app/src/shell/shell.tsx
++++ b/packages/app/src/shell/shell.tsx
+@@ -52,11 +52,13 @@
+   const [state, setState] = createStore<{
+     tabsWidth: number
+     tabsMount: HTMLElement | undefined
++    tabsRail: HTMLElement | undefined
+     tabsAside: HTMLElement | undefined
+     tabsPanel: HTMLElement | undefined
+   }>({
+-    tabsWidth: 264,
++    tabsWidth: 248,
+     tabsMount: undefined,
++    tabsRail: undefined,
+     tabsAside: undefined,
+     tabsPanel: undefined,
+   })
+@@ -215,55 +217,48 @@
+     <div
+       class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+       style={{
+-        // Mobile panels run edge-to-edge; desktop frames the workspace beside the sidebar.
+-        "--shell-inline-inset": mobile() ? "0px" : "10px",
+-        "--session-header-inset-end": verticalTabs() ? "12px" : "12px",
+-        "--sidebar-inset-start": "12px",
++        "--shell-inline-inset": "0px",
++        "--session-header-inset-end": "14px",
++        "--sidebar-inset-start": "10px",
+         "--sidebar-inset-end": "10px",
+-        "--sidebar-divider-bleed":
+-          preferences.appearance.tabLayout() === "inbox" || organizedSidebar() ? "var(--shell-inline-inset)" : "0px",
+-        // A bottom mobile titlebar leaves main's top edge to the safe area. Native Windows chrome supplies the gap;
+-        // retain outer-outline clearance.
+-        "--shell-top-inset": bottomTitlebar() || mobile()
+-          ? "0px"
+-          : platform.platform === "desktop" && platform.os === "windows"
+-            ? "1px"
+-            : "10px",
+-        "--shell-bottom-inset": bottomTitlebar()
+-          ? "8px"
+-          : mobile()
+-            ? "0px"
+-            : "max(0px, calc(10px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
++        "--sidebar-divider-bleed": "0px",
++        "--shell-top-inset": "0px",
++        "--shell-bottom-inset": "0px",
+       }}
+     >
+-      <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
++      <Titlebar
++        verticalTabs={verticalTabs() ? { mount: state.tabsMount, rail: state.tabsRail } : undefined}
++      />
+       <div class="relative flex flex-1 min-h-0 min-w-0 flex-row">
+-        {/* The empty inset above the panels moves the window, as the titlebar does. */}
+         <Show when={dragInset()}>
+           <div
+             data-slot="shell-drag-inset"
+             aria-hidden="true"
+-            class="absolute inset-x-0 top-0 h-[var(--shell-top-inset,8px)]"
++            class="absolute inset-x-0 top-0 h-[var(--shell-top-inset,0px)]"
+             data-tauri-drag-region
+           />
+         </Show>
+         <Show when={verticalTabs()}>
+           <aside
++            data-slot="redcode-collapsed-rail"
++            ref={(element) => setState("tabsRail", element)}
++            class="relative z-10 flex h-full w-[52px] shrink-0 flex-col items-center border-e border-v2-border-border-muted bg-v2-background-bg-deep py-2.5"
++            classList={{ hidden: preferences.appearance.sidebarOpen() }}
++          />
++        </Show>
++        <Show when={verticalTabs()}>
++          <aside
+             id="vertical-tabs-sidebar"
+             data-slot="vertical-tabs-sidebar"
+             data-focus-scope
+             data-state={preferences.appearance.sidebarOpen() ? "open" : "closed"}
+             data-peek={peek.shown() ? "" : undefined}
+             style={{
+-              "--sidebar-peek-width": peek.shown()
+-                ? `calc(${state.tabsWidth}px + var(--shell-inline-inset, 8px))`
+-                : `${state.tabsWidth}px`,
++              "--sidebar-peek-width": `${state.tabsWidth}px`,
+             }}
+             ref={(element) => setState("tabsAside", element)}
+             class="relative z-10 h-full min-h-0 shrink-0"
+           >
+-            {/* Skipped rather than display: none or inert, so neither direction restyles the sidebar's contents and
+-                  a reopen reuses their layout. */}
+             <div
+               ref={(element) => setState("tabsPanel", element)}
+               data-slot="vertical-tabs-panel"
+@@ -274,8 +269,6 @@
+                 "[content-visibility:hidden]": !sidebarMotion.present() && !peek.shown(),
+               }}
+             >
+-              {/* Under a peek's contents, so they dim over the sidebar's own background, as when docking, rather than
+-                  showing the content beneath through them. */}
+               <div
+                 ref={peekSurface}
+                 data-slot="vertical-tabs-peek-surface"
+@@ -287,14 +280,13 @@
+                 ref={(element) => setState("tabsMount", element)}
+                 data-slot="vertical-tabs-mount"
+                 data-slot-surface="redcode-sidebar"
+-                class="absolute inset-y-0 end-0 contain-strict [overflow-clip-margin:var(--sidebar-divider-bleed,0px)] will-change-[opacity] flex min-h-0 flex-col border-e border-v2-border-border-muted bg-v2-background-bg-base dark:bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pb-[var(--shell-bottom-inset,10px)] pt-[var(--shell-top-inset,10px)]"
++                class="absolute inset-y-0 end-0 contain-strict will-change-[opacity] flex min-h-0 flex-col border-e border-v2-border-border-muted bg-v2-background-bg-deep ps-[var(--sidebar-inset-start)] pe-[var(--sidebar-inset-end)] pt-2.5"
+                 style={{
+                   width: "var(--sidebar-peek-width)",
+-                  "padding-bottom": "max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
++                  "padding-bottom": "max(10px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+                 }}
+               />
+             </div>
+-            {/* Takes the pointer while the sidebar closes, without restyling its contents. */}
+             <div
+               class="absolute inset-0 z-20"
+               classList={{ hidden: preferences.appearance.sidebarOpen() || !sidebarMotion.present() }}
+@@ -303,21 +295,19 @@
+               <ResizeHandle
+                 direction="horizontal"
+                 size={state.tabsWidth}
+-                min={136}
+-                max={640}
++                min={200}
++                max={420}
+                 onResize={(width) => setState("tabsWidth", width)}
+                 onDraggingChange={setPanelResizing}
+               />
+             </Show>
+           </aside>
+         </Show>
+-        {/* Size containment collapses percentage-height descendants in WebKit. */}
+         <main
+           data-slot="redcode-main-frame"
+-          class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-stretch contain-content md:p-[var(--shell-top-inset,10px)] md:ps-[var(--shell-inline-inset,10px)] md:pe-[var(--shell-inline-inset,10px)] md:pb-[var(--shell-bottom-inset,10px)]"
++          class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-stretch bg-v2-background-bg-base contain-content"
+           style={{
+             "padding-top": bottomTitlebar() ? "env(safe-area-inset-top, 0px)" : "0px",
+-            // A docked composer touch bar takes over the safe area.
+             "padding-bottom":
+               bottomTitlebar() || settings.active()
+                 ? "0px"
+@@ -333,8 +323,6 @@
+         </main>
+         <CollapsedSidebarToggle />
+       </div>
+-      {/* On touch devices the active composer moves its actions here: the bottom edge, or the top of the keyboard.
+-          Last in order, so it stays below a bottom titlebar (also order-last, but earlier in the DOM). */}
+       <div data-slot="composer-touch-bar-mount" class="order-last shrink-0" />
+       <PluginSlot at="window.bottom" input={{}} />
+       <ToastRegion />
+--- a/packages/app/src/shell/sidebar-toggle.tsx
++++ b/packages/app/src/shell/sidebar-toggle.tsx
+@@ -162,8 +162,6 @@
+   }
+ }
+ 
+-const slotClass = "flex shrink-0 justify-end overflow-hidden"
+-
+ // How far closed the left sidebar is, from 0 to 1. The shell paints it on every frame of the sidebar's motion; the
+ // space headers keep for the collapsed toggle grows with it, so header contents travel with the sidebar's edge.
+ const collapsed = { closed: 0, slots: new Set<() => void>() }
+@@ -215,41 +213,23 @@
+   }
+ }
+ 
+-/** A ref for a slot that is `width` wide while the sidebar is closed. */
+-function slotRef(width: () => number) {
+-  return collapsedRef((slot, closed) => (slot.style.width = `${width() * closed}px`))
+-}
+-
+-// Floats over the top of every screen, centered on the session header's 48px row, where the content starts once the
+-// sidebar has closed. It sits outside the sidebar and the content, so neither clips it as it travels.
+ export function CollapsedSidebarToggle() {
+   const slot = useCollapsedSlot()
+ 
+   return (
+-    <Show when={slot.visible()}>
++    <Show when={false && slot.visible()}>
+       <div
+         data-slot="collapsed-sidebar-toggle"
+         style={{ width: `${slot.width()}px` }}
+-        class={`absolute top-[calc(var(--shell-top-inset,8px)+10px)] start-[calc(var(--shell-inline-inset,8px)+10px)] z-40 flex shrink-0 justify-end`}
++        class="hidden"
+         inert={slot.open()}
+       >
+-        <div class="flex shrink-0 items-center rounded-[10px] border border-v2-border-border-muted bg-v2-background-bg-base/95 p-0.5 shadow-[var(--v2-elevation-raised)] backdrop-blur-sm dark:bg-v2-background-bg-layer-01/95">
+-          <SidebarToggle handoff="in" />
+-        </div>
++        <SidebarToggle handoff="in" />
+       </div>
+     </Show>
+   )
+ }
+ 
+-// Reserves the floating toggle's room in a header, pushing its contents along while the toggle is shown. `start` is where
+-// the space begins, in pixels from the content area's start edge, so every header's contents line up after the toggle.
+-export function CollapsedSidebarToggleSpace(props: { start?: number; class?: string }) {
+-  const slot = useCollapsedSlot()
+-  const ref = slotRef(() => slot.width() + contentStart - (props.start ?? contentStart))
+-
+-  return (
+-    <Show when={slot.visible()}>
+-      <div ref={ref} aria-hidden="true" class={`${slotClass} ${props.class ?? ""}`} />
+-    </Show>
+-  )
++export function CollapsedSidebarToggleSpace(_props: { start?: number; class?: string }) {
++  return null
+ }
+--- a/packages/app/src/shell/mobile-drawer.tsx
++++ b/packages/app/src/shell/mobile-drawer.tsx
+@@ -8,6 +8,7 @@
+     open: boolean
+     onOpenChange: (open: boolean) => void
+     onContentPresentChange?: (present: boolean) => void
++    side?: "bottom" | "left"
+     initialFocus?: () => HTMLElement | undefined
+     returnFocus?: () => HTMLElement | undefined
+     onFinalFocus?: (event: Event) => void
+@@ -19,7 +20,7 @@
+       open={props.open}
+       onOpenChange={props.onOpenChange}
+       onContentPresentChange={props.onContentPresentChange}
+-      side="bottom"
++      side={props.side ?? "bottom"}
+       initialFocusEl={props.initialFocus?.()}
+       finalFocusEl={props.returnFocus?.()}
+       onFinalFocus={props.onFinalFocus}
+@@ -32,13 +33,18 @@
+ 
+ export const MobileDrawerTrigger = Drawer.Trigger
+ 
+-export function MobileDrawerContent(props: ParentProps) {
++export function MobileDrawerContent(props: ParentProps<{ side?: "bottom" | "left" }>) {
+   const language = useLanguage()
+ 
+   return (
+     <Drawer.Portal forceMount>
+       <Drawer.Overlay data-slot="mobile-drawer-overlay" />
+-      <Drawer.Content forceMount data-slot="mobile-drawer-content" dir={language.direction()}>
++      <Drawer.Content
++        forceMount
++        data-slot="mobile-drawer-content"
++        data-side={props.side ?? "bottom"}
++        dir={language.direction()}
++      >
+         <div data-slot="mobile-drawer-handle" aria-hidden="true">
+           <span />
+         </div>
+--- a/packages/app/src/shell/mobile-drawer.css
++++ b/packages/app/src/shell/mobile-drawer.css
+@@ -2,14 +2,12 @@
+   position: fixed;
+   inset: 0;
+   z-index: 50;
+-  background: var(--v2-overlay-simple-overlay-scrim);
+-  backdrop-filter: blur(6px);
+-  -webkit-backdrop-filter: blur(6px);
+-  animation: mobile-drawer-backdrop-in 240ms ease-out;
++  background: rgba(0, 0, 0, 0.28);
++  animation: mobile-drawer-backdrop-in 220ms ease-out;
+ }
+ 
+ [data-slot="mobile-drawer-overlay"]:is([data-closing], [data-closed]) {
+-  animation: mobile-drawer-backdrop-out 200ms ease-in forwards;
++  animation: mobile-drawer-backdrop-out 180ms ease-in forwards;
+ }
+ 
+ [data-slot="mobile-drawer-content"] {
+@@ -25,20 +23,38 @@
+   padding-left: max(14px, env(safe-area-inset-left, 0px));
+   padding-right: max(14px, env(safe-area-inset-right, 0px));
+   border-top: 1px solid var(--v2-border-border-muted);
+-  border-radius: 20px 20px 0 0;
++  border-radius: 22px 22px 0 0;
+   background: var(--v2-background-bg-base);
+   color: var(--v2-text-text-base);
+-  box-shadow: var(--v2-elevation-overlay);
++  box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.12);
+   outline: none;
+   app-region: no-drag;
+ }
+ 
++[data-slot="mobile-drawer-content"][data-side="left"] {
++  inset-block: 0;
++  inset-inline-start: 0;
++  inset-inline-end: auto;
++  width: min(84vw, 310px);
++  max-width: 100vw;
++  height: 100dvh;
++  max-height: 100dvh;
++  padding: max(14px, env(safe-area-inset-top, 0px)) 10px
++    max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
++  padding-inline-start: max(12px, env(safe-area-inset-left, 0px));
++  border-top: none;
++  border-inline-end: 1px solid var(--v2-border-border-muted);
++  border-radius: 0;
++  background: var(--v2-background-bg-deep);
++  box-shadow: 8px 0 36px rgba(0, 0, 0, 0.14);
++}
++
+ [data-slot="mobile-drawer-content"][data-transitioning] {
+-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
++  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+ }
+ 
+ [data-slot="mobile-drawer-content"][data-closing] {
+-  transition-duration: 200ms;
++  transition-duration: 180ms;
+ }
+ 
+ [data-slot="mobile-drawer-content"][data-closed] {
+@@ -62,6 +78,10 @@
+   background: var(--v2-border-border-strong);
+ }
+ 
++[data-slot="mobile-drawer-content"][data-side="left"] [data-slot="mobile-drawer-handle"] {
++  display: none;
++}
++
+ @keyframes mobile-drawer-backdrop-in {
+   from {
+     opacity: 0;
+--- a/packages/app/src/shell/titlebar/titlebar.tsx
++++ b/packages/app/src/shell/titlebar/titlebar.tsx
+@@ -83,6 +83,21 @@
+ // titlebar row stays 16px clear of it, as ChatGPT's phone header does. Without one, 8px matches the content gap below.
+ const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1000))"
+ 
++function RedCodeMark(props: { size?: "sm" | "md" }) {
++  return (
++    <span
++      aria-hidden="true"
++      class="flex shrink-0 items-center justify-center rounded-[7px] bg-v2-background-bg-inverse font-bold tracking-[-0.04em] text-v2-text-text-inverse select-none"
++      classList={{
++        "size-6 text-[11px]": props.size === "sm",
++        "size-7 text-[13px]": props.size !== "sm",
++      }}
++    >
++      R
++    </span>
++  )
++}
++
+ function SidebarAction(props: {
+   action: string
+   icon: string
+@@ -99,17 +114,17 @@
+       data-titlebar-tab-action
+       data-action={props.action}
+       data-state={props.pressed || props.current ? "pressed" : undefined}
+-      class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium leading-[var(--line-height-compact)] text-v2-text-text-muted transition-colors duration-150 hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base data-[state=pressed]:bg-[var(--dsw-sidebar-active)] data-[state=pressed]:text-v2-text-text-base"
++      class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-normal leading-[var(--line-height-compact)] text-v2-text-text-base transition-colors duration-150 hover:bg-[var(--dsw-sidebar-hover)] data-[state=pressed]:bg-[var(--dsw-sidebar-active)]"
+       aria-label={props.label}
+       aria-pressed={props.pressed}
+       aria-current={props.current ? "page" : undefined}
+       onClick={props.onClick}
+     >
+-      <Icon name={props.icon} class="shrink-0" />
++      <Icon name={props.icon} class="shrink-0 text-v2-icon-icon-base" />
+       <span class="min-w-0 truncate">{props.label}</span>
+       <Show when={props.count}>
+         <span
+-          class="ms-auto text-[12px] tabular-nums"
++          class="ms-auto text-[12px] tabular-nums text-v2-text-text-muted"
+           classList={{ "group-hover:hidden group-focus-visible:hidden": props.keybind.length > 0 }}
+         >
+           {props.count}
+@@ -124,13 +139,14 @@
+   )
+ }
+ 
+-export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
++export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement; rail?: HTMLElement } }) {
+   const platform = usePlatform()
+   const command = useCommand()
+   const language = useLanguage()
+   const settings = useSettings()
+ 
+   const openSettings = useSettingsDialog()
++  const openPlugins = useSettingsDialog("extensions")
+   const dialog = useDialog()
+   const location = useLocation()
+   const mobile = createMediaQuery("(max-width: 767px)")
+@@ -231,7 +247,7 @@
+       data-focus-scope
+       hidden={hideVerticalTitlebar()}
+       classList={{
+-        "shrink-0 relative flex flex-row h-9 bg-v2-background-bg-deep overflow-visible": true,
++        "shrink-0 relative flex flex-row h-12 md:h-9 bg-v2-background-bg-base md:bg-v2-background-bg-deep overflow-visible": true,
+         "order-last": bottom(),
+       }}
+       style={{
+@@ -540,6 +556,16 @@
+               />
+             )
+ 
++            const pluginsButton = () => (
++              <SidebarAction
++                action="vertical-tabs-plugins"
++                icon="mcp"
++                label="Plugins"
++                keybind={[]}
++                onClick={() => openPlugins()}
++              />
++            )
++
+             const openSettingsCommand = useSettingsCommand()
+ 
+             const automationsButton = (vertical = false) => (
+@@ -863,9 +889,10 @@
+                           fallback={
+                             <div
+                               data-slot="redcode-mobile-topbar"
+-                              class="flex min-w-0 flex-1 items-center gap-1.5 border-b border-v2-border-border-muted bg-v2-background-bg-base px-1 py-1"
++                              class="flex min-w-0 flex-1 items-center gap-1 bg-v2-background-bg-base px-2 py-1"
+                             >
+                               <MobileDrawer
++                                side="left"
+                                 open={selectMobileTabsOpen(mobileTabsState())}
+                                 onOpenChange={(open) => dispatchMobileTabs({ type: "drawer.changed", open })}
+                                 onContentPresentChange={(present) =>
+@@ -874,139 +901,205 @@
+                               >
+                                 <MobileDrawerTrigger
+                                   data-slot="mobile-tabs-trigger"
+-                                  class="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 text-[14px] font-medium leading-5 text-v2-text-text-base transition-colors hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2 [app-region:no-drag]"
++                                  class="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)] focus-visible:-outline-offset-2 [app-region:no-drag]"
+                                   aria-label={language.t("titlebar.tabs")}
+                                 >
+-                                  <span
+-                                    aria-hidden="true"
+-                                    class="flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-[var(--redcode-brand,#c82838)] text-[10px] font-bold tracking-[-0.02em] text-white"
+-                                  >
+-                                    RC
+-                                  </span>
+-                                  <span
+-                                    data-slot="mobile-tab-title"
+-                                    dir="auto"
+-                                    class="min-w-0 flex-1 truncate text-start"
+-                                  >
+-                                    {currentTitle()}
+-                                  </span>
+-                                  <Show when={preparing() || currentStatus.loading()}>
+-                                    <ActivityRing />
+-                                  </Show>
+-                                  <span class="shrink-0 rounded-full bg-v2-background-bg-layer-02 px-2 py-0.5 text-[11px] font-medium tabular-nums text-v2-text-text-muted">
+-                                    {tabsStore.length}
+-                                  </span>
++                                  <Icon name="layout-left" />
+                                 </MobileDrawerTrigger>
+-                              <MobileDrawerContent>
+-                                <MobileDrawerLabel class="sr-only">{language.t("titlebar.tabs")}</MobileDrawerLabel>
+-                                <div data-slot="mobile-tabs-drawer" data-corvu-no-drag>
+-                                  <div data-slot="mobile-tabs-drawer-list">
+-                                    <TitlebarTabStrip
+-                                      orientation="vertical"
+-                                      tabs={tabsStore}
+-                                      currentTab={currentTab()}
+-                                      onNavigate={(tab) => {
+-                                        tabs.select(tab)
+-                                        closeMobileTabs()
+-                                      }}
+-                                      onClose={(tab) => {
+-                                        const index = tabsStore.findIndex((item) => tabKey(item) === tabKey(tab))
+-
+-                                        if (index !== -1) tabsStoreActions.closeTab(index)
+-                                      }}
+-                                      onCloseTabs={(items, keep) => tabsStoreActions.closeTabs(items.map(tabKey), keep)}
+-                                      onReorder={(keys) => tabsStoreActions.reorder(keys)}
+-                                    />
+-                                  </div>
+-                                  <button
+-                                    type="button"
+-                                    data-action="mobile-tabs-new-session"
+-                                    class="flex min-h-[44px] w-full shrink-0 items-center gap-2.5 rounded-[12px] bg-[var(--redcode-brand-soft)] px-3 text-[14px] font-medium leading-5 text-v2-text-text-accent hover:opacity-90 focus-visible:-outline-offset-2"
+-                                    onClick={() => {
+-                                      openNewTab()
+-                                      closeMobileTabs()
+-                                    }}
+-                                  >
+-                                    <Icon name="plus" />
+-                                    {language.t("command.session.new")}
+-                                  </button>
+-                                  <div class="flex shrink-0 flex-col gap-1 border-t border-v2-border-border-muted pt-2">
+-                                    <button
+-                                      type="button"
+-                                      data-action="mobile-tabs-projects"
+-                                      class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
+-                                      onClick={() => {
+-                                        closeMobileTabs()
+-                                        browseProjects()
+-                                      }}
+-                                    >
+-                                      <Icon name="folder" />
+-                                      {language.t("project.browse.title")}
+-                                    </button>
+-                                    <Show when={command.title("terminal.toggle")}>
++                                <MobileDrawerContent side="left">
++                                  <MobileDrawerLabel class="sr-only">{language.t("titlebar.tabs")}</MobileDrawerLabel>
++                                  <div data-slot="mobile-tabs-drawer" data-corvu-no-drag class="flex h-full min-h-0 flex-col">
++                                    <div class="flex shrink-0 items-center justify-between px-1.5 pb-3 pt-0.5">
++                                      <button
++                                        type="button"
++                                        data-slot="mobile-drawer-brand"
++                                        class="flex items-center gap-2 rounded-[8px] transition-opacity hover:opacity-80"
++                                        onClick={() => {
++                                          if (layout.route().type !== "home") toggleHome()
++                                          closeMobileTabs()
++                                        }}
++                                        aria-label={language.t("home.title")}
++                                      >
++                                        <RedCodeMark />
++                                      </button>
+                                       <button
+                                         type="button"
+-                                        data-action="mobile-tabs-terminal"
+-                                        class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-base hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-v2-icon-icon-muted transition-colors hover:bg-[var(--dsw-sidebar-hover)] hover:text-v2-text-text-base"
++                                        aria-label={language.t("common.close")}
++                                        onClick={closeMobileTabs}
++                                      >
++                                        <Icon name="layout-left" />
++                                      </button>
++                                    </div>
++                                    <nav class="flex shrink-0 flex-col gap-0.5 pb-3">
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-new-session"
++                                        class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] focus-visible:-outline-offset-2"
+                                         onClick={() => {
++                                          openNewTab()
+                                           closeMobileTabs()
+-                                          openTerminal()
+                                         }}
+                                       >
+-                                        <Icon name="terminal" />
+-                                        {language.t("desktop.menu.toggleTerminal")}
++                                        <Icon name="new-session" class="shrink-0 text-v2-icon-icon-base" />
++                                        <span class="truncate">{language.t("command.session.new")}</span>
+                                       </button>
+-                                    </Show>
+-                                    <button
+-                                      type="button"
+-                                      data-action="mobile-tabs-home"
+-                                      data-state={layout.route().type === "home" ? "pressed" : undefined}
+-                                      aria-current={layout.route().type === "home" ? "page" : undefined}
+-                                      class="flex min-h-[44px] w-full items-center gap-2.5 rounded-[12px] px-3 text-[14px] leading-5 text-v2-text-text-muted data-[state=pressed]:bg-[var(--dsw-sidebar-active)] data-[state=pressed]:text-v2-text-text-base focus-visible:-outline-offset-2"
+-                                      onClick={() => {
+-                                        if (layout.route().type !== "home") toggleHome()
+-                                        closeMobileTabs()
+-                                      }}
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-automations"
++                                        data-state={layout.route().type === "automations" ? "pressed" : undefined}
++                                        class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] data-[state=pressed]:bg-[var(--dsw-sidebar-active)] focus-visible:-outline-offset-2"
++                                        onClick={() => {
++                                          closeMobileTabs()
++                                          toggleAutomations()
++                                        }}
++                                      >
++                                        <Icon name="clock" class="shrink-0 text-v2-icon-icon-base" />
++                                        <span class="truncate">{language.t("automations.title")}</span>
++                                      </button>
++                                      <Show when={command.title("terminal.toggle")}>
++                                        <button
++                                          type="button"
++                                          data-action="mobile-tabs-terminal"
++                                          class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] focus-visible:-outline-offset-2"
++                                          onClick={() => {
++                                            closeMobileTabs()
++                                            openTerminal()
++                                          }}
++                                        >
++                                          <Icon name="terminal" class="shrink-0 text-v2-icon-icon-base" />
++                                          <span class="truncate">{language.t("desktop.menu.toggleTerminal")}</span>
++                                        </button>
++                                      </Show>
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-plugins"
++                                        class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] focus-visible:-outline-offset-2"
++                                        onClick={() => {
++                                          closeMobileTabs()
++                                          openPlugins()
++                                        }}
++                                      >
++                                        <Icon name="mcp" class="shrink-0 text-v2-icon-icon-base" />
++                                        <span class="truncate">Plugins</span>
++                                      </button>
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-projects"
++                                        class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] focus-visible:-outline-offset-2"
++                                        onClick={() => {
++                                          closeMobileTabs()
++                                          browseProjects()
++                                        }}
++                                      >
++                                        <Icon name="folder" class="shrink-0 text-v2-icon-icon-base" />
++                                        <span class="truncate">{language.t("project.browse.title")}</span>
++                                      </button>
++                                      <button
++                                        type="button"
++                                        data-action="mobile-tabs-home"
++                                        data-state={layout.route().type === "home" ? "pressed" : undefined}
++                                        aria-current={layout.route().type === "home" ? "page" : undefined}
++                                        class="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] font-normal leading-5 text-v2-text-text-base hover:bg-[var(--dsw-sidebar-hover)] data-[state=pressed]:bg-[var(--dsw-sidebar-active)] focus-visible:-outline-offset-2"
++                                        onClick={() => {
++                                          if (layout.route().type !== "home") toggleHome()
++                                          closeMobileTabs()
++                                        }}
++                                      >
++                                        <Icon name="magnifying-glass" class="shrink-0 text-v2-icon-icon-base" />
++                                        <span class="truncate">{language.t("command.session.search")}</span>
++                                      </button>
++                                    </nav>
++                                    <div class="px-2.5 pb-1.5 pt-2 text-[12px] font-medium text-v2-text-text-muted">
++                                      Recents
++                                    </div>
++                                    <div data-slot="mobile-tabs-drawer-list">
++                                      <TitlebarTabStrip
++                                        orientation="vertical"
++                                        tabs={tabsStore}
++                                        currentTab={currentTab()}
++                                        onNavigate={(tab) => {
++                                          tabs.select(tab)
++                                          closeMobileTabs()
++                                        }}
++                                        onClose={(tab) => {
++                                          const index = tabsStore.findIndex((item) => tabKey(item) === tabKey(tab))
++
++                                          if (index !== -1) tabsStoreActions.closeTab(index)
++                                        }}
++                                        onCloseTabs={(items, keep) => tabsStoreActions.closeTabs(items.map(tabKey), keep)}
++                                        onReorder={(keys) => tabsStoreActions.reorder(keys)}
++                                      />
++                                    </div>
++                                    <div
++                                      data-slot="sidebar-workspace-card"
++                                      class="mt-auto flex shrink-0 items-center justify-between gap-2 px-1.5 pt-3"
+                                     >
+-                                      <Icon name="sessions-stack" />
+-                                      {language.t("home.title")}
+-                                    </button>
+-                                    <div class="flex items-center gap-1 pt-1">
+                                       <button
+                                         type="button"
+                                         data-action="mobile-tabs-settings"
+-                                        class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[10px] px-3 text-[13.5px] leading-4 text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-1 py-1 text-start transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
+                                         onClick={() => dispatchMobileTabs({ type: "settings.requested" })}
+                                       >
+-                                        <Icon name="settings-gear" />
+-                                        {language.t("sidebar.settings")}
++                                        <span
++                                          aria-hidden="true"
++                                          class="flex size-7 shrink-0 items-center justify-center rounded-full bg-v2-background-bg-inverse text-[10px] font-bold text-v2-text-text-inverse"
++                                        >
++                                          RC
++                                        </span>
++                                        <span class="truncate text-[13.5px] font-medium text-v2-text-text-base">
++                                          RedCode
++                                        </span>
+                                       </button>
+                                       <button
+                                         type="button"
+                                         data-action="mobile-tabs-help"
+-                                        class="flex min-h-[44px] shrink-0 items-center gap-2 rounded-[10px] px-3 text-[13.5px] leading-4 text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
++                                        class="flex h-6 shrink-0 items-center rounded-full bg-[var(--dsw-sidebar-active)] px-2.5 text-[11px] font-medium text-v2-text-text-muted transition-colors hover:text-v2-text-text-base"
+                                         onClick={() => {
+                                           closeMobileTabs()
+                                           platform.openExternal("https://redcode-docs.netlify.app/")
+                                         }}
+                                       >
+-                                        <Icon name="help" />
+-                                        {language.t("sidebar.help")}
++                                        Docs
+                                       </button>
+                                     </div>
+                                   </div>
+-                                </div>
+-                              </MobileDrawerContent>
+-                            </MobileDrawer>
++                                </MobileDrawerContent>
++                              </MobileDrawer>
+                               <button
+                                 type="button"
+                                 data-action="mobile-topbar-new-session"
+-                                class="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-v2-text-text-muted transition-colors hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base [app-region:no-drag]"
++                                class="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)] [app-region:no-drag]"
+                                 aria-label={language.t("command.session.new")}
+                                 onClick={openNewTab}
+                               >
+                                 <Icon name="edit" />
+                               </button>
++                              <span
++                                data-slot="mobile-tab-title"
++                                dir="auto"
++                                class="min-w-0 flex-1 truncate px-1.5 text-[15px] font-medium leading-5 text-v2-text-text-base"
++                              >
++                                {currentTitle()}
++                              </span>
++                              <Show when={preparing() || currentStatus.loading()}>
++                                <ActivityRing />
++                              </Show>
++                              <button
++                                type="button"
++                                data-action="mobile-topbar-share"
++                                class="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-v2-icon-icon-muted transition-colors hover:bg-[var(--dsw-sidebar-hover)] hover:text-v2-text-text-base [app-region:no-drag]"
++                                aria-label={language.t("command.review.toggle")}
++                                onClick={() => {
++                                  if (command.title("review.toggle")) {
++                                    void command.trigger("review.toggle")
++                                    return
++                                  }
++                                  openSettings()
++                                }}
++                              >
++                                <Icon name="square-arrow-top-right" />
++                              </button>
+                             </div>
+                           }
+                         >
+@@ -1049,140 +1142,227 @@
+                             }
+                           >
+                             {(vertical) => (
+-                              <Show when={vertical().mount} keyed>
+-                                {(mount) => (
+-                                  <Portal
+-                                    mount={mount}
+-                                    ref={(element) => (element.className = "flex size-full min-h-0 flex-col")}
+-                                  >
+-                                    <Show when={!windows()}>
+-                                      <div
+-                                        data-slot="sidebar-header"
+-                                        data-has-action={actionInSidebarHeader() || linux() ? "" : undefined}
+-                                        class="flex w-full shrink-0 items-center justify-between gap-2 pb-2 pt-1.5"
+-                                        style={{
+-                                          "min-height": macVerticalTabs()
+-                                            ? `${macTrafficLightsTopClearance / zoom()}px`
+-                                            : "44px",
+-                                        }}
+-                                        data-tauri-drag-region
+-                                      >
+-                                        <Show when={macTrafficLights()}>
+-                                          {/* The sidebar's start padding already covers part of the traffic lights. */}
+-                                          <div
+-                                            class="shrink-0"
+-                                            style={{
+-                                              width: `calc(${macVerticalTrafficLights(zoom()).width / zoom()}px - var(--sidebar-inset-start))`,
+-                                            }}
+-                                            aria-hidden="true"
+-                                          />
+-                                        </Show>
+-                                        <Show when={linux()}>
+-                                          {/* The menu glyph sits 2px further into its slot than the sidebar icons sit into their rows. */}
+-                                          <div class="-ms-0.5 shrink-0">
+-                                            <WindowsAppMenu command={command} platform={platform} />
+-                                          </div>
+-                                        </Show>
++                              <>
++                                <Show when={vertical().rail} keyed>
++                                  {(rail) => (
++                                    <Portal
++                                      mount={rail}
++                                      ref={(element) => (element.className = "flex h-full w-full flex-col items-center gap-1")}
++                                    >
++                                      <div class="pb-1">
++                                        <SidebarToggle />
++                                      </div>
++                                      <Tooltip placement="right" value={language.t("command.session.new")}>
++                                        <button
++                                          type="button"
++                                          data-action="rail-new-session"
++                                          aria-label={language.t("command.session.new")}
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          onClick={openNewTab}
++                                        >
++                                          <Icon name="new-session" />
++                                        </button>
++                                      </Tooltip>
++                                      <Tooltip placement="right" value={language.t("automations.title")}>
++                                        <button
++                                          type="button"
++                                          data-action="rail-automations"
++                                          aria-label={language.t("automations.title")}
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          classList={{ "bg-[var(--dsw-sidebar-active)]": layout.route().type === "automations" }}
++                                          onClick={toggleAutomations}
++                                        >
++                                          <Icon name="clock" />
++                                        </button>
++                                      </Tooltip>
++                                      <Tooltip placement="right" value={language.t("desktop.menu.toggleTerminal")}>
++                                        <button
++                                          type="button"
++                                          data-action="rail-terminal"
++                                          aria-label={language.t("desktop.menu.toggleTerminal")}
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          onClick={openTerminal}
++                                        >
++                                          <Icon name="terminal" />
++                                        </button>
++                                      </Tooltip>
++                                      <Tooltip placement="right" value="Plugins">
++                                        <button
++                                          type="button"
++                                          data-action="rail-plugins"
++                                          aria-label="Plugins"
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          onClick={() => openPlugins()}
++                                        >
++                                          <Icon name="mcp" />
++                                        </button>
++                                      </Tooltip>
++                                      <Tooltip placement="right" value={language.t("project.browse.title")}>
++                                        <button
++                                          type="button"
++                                          data-action="rail-projects"
++                                          aria-label={language.t("project.browse.title")}
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          onClick={() => browseProjects()}
++                                        >
++                                          <Icon name="folder" />
++                                        </button>
++                                      </Tooltip>
++                                      <Tooltip placement="right" value={language.t("command.session.search")}>
+                                         <button
+                                           type="button"
+-                                          data-slot="sidebar-brand"
+-                                          onClick={toggleHome}
+-                                          class="flex min-w-0 items-center gap-2.5 rounded-[10px] px-1 py-1 text-start transition-opacity hover:opacity-85 [app-region:no-drag]"
+-                                          aria-label={language.t("home.title")}
++                                          data-action="rail-search"
++                                          aria-label={language.t("command.session.search")}
++                                          class="flex size-9 items-center justify-center rounded-[10px] text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                          onClick={() => command.trigger("sessions.search")}
+                                         >
+-                                          <span
+-                                            aria-hidden="true"
+-                                            class="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--redcode-brand,#c82838)] text-[11px] font-bold tracking-[-0.03em] text-white shadow-[0_2px_8px_rgba(200,40,56,0.28)]"
++                                          <Icon name="magnifying-glass" />
++                                        </button>
++                                      </Tooltip>
++                                      <div class="mt-auto pt-2">
++                                        <Tooltip placement="right" value={language.t("sidebar.settings")}>
++                                          <button
++                                            type="button"
++                                            data-action="rail-settings"
++                                            aria-label={language.t("sidebar.settings")}
++                                            class="flex size-8 items-center justify-center rounded-full bg-v2-background-bg-inverse text-[10px] font-bold text-v2-text-text-inverse transition-opacity hover:opacity-85"
++                                            onClick={openSettingsCommand}
+                                           >
+                                             RC
+-                                          </span>
+-                                          <span class="truncate text-[17px] font-semibold tracking-[-0.025em] text-v2-text-text-base">
+-                                            Red<span class="text-v2-text-text-accent">Code</span>
+-                                          </span>
+-                                        </button>
+-                                        <SidebarToggle handoff="out" />
++                                          </button>
++                                        </Tooltip>
+                                       </div>
+-                                    </Show>
+-                                    <div class="flex w-full shrink-0 flex-col gap-0.5 pb-2 pt-1">
+-                                      {newSessionButton()}
+-                                      {searchButton(true)}
+-                                      {projectsButton()}
+-                                      {terminalButton()}
+-                                      {automationsButton(true)}
+-                                    </div>
+-                                    <Show
+-                                      when={isGroupedSidebarList()}
+-                                      fallback={<div class="h-3 w-full shrink-0" aria-hidden="true" />}
+-                                    >
+-                                      <VerticalTabGroupsControls />
+-                                    </Show>
+-                                    <div class="flex min-h-0 flex-1 flex-col gap-1">
+-                                      <Switch fallback={defaultVerticalTabStrip()}>
+-                                        <Match when={prototype() && settings.appearance.navigation() === "list"}>
+-                                          <RecentSessions
+-                                            organize={{
+-                                              viewAll: () => {
+-                                                if (layout.route().type !== "home") toggleHome()
+-                                              },
+-                                            }}
+-                                            pinned={listPins}
+-                                          />
+-                                        </Match>
+-                                        <Match when={prototype()}>{pinnedVerticalStrip()}</Match>
+-                                        <Match when={settings.appearance.tabLayout() === "inbox"}>
+-                                          <SidebarInbox />
+-                                        </Match>
+-                                        <Match when={settings.general.sidebarOrganize() === "customize"}>
+-                                          <SidebarCustomized currentTab={currentTab()} onNewSession={openNewTab}>
+-                                            {(grouped) => verticalTabStrip(undefined, undefined, grouped)}
+-                                          </SidebarCustomized>
+-                                        </Match>
+-                                        <Match when={settings.general.sidebarOrganize() === "recent"}>
+-                                          <RecentSessions />
+-                                        </Match>
+-                                      </Switch>
+-                                    </div>
+-                                    <div
+-                                      data-slot="vertical-tabs-bottom"
+-                                      class="mt-2 flex w-full shrink-0 flex-col gap-1.5 pt-2"
++                                    </Portal>
++                                  )}
++                                </Show>
++                                <Show when={vertical().mount} keyed>
++                                  {(mount) => (
++                                    <Portal
++                                      mount={mount}
++                                      ref={(element) => (element.className = "flex size-full min-h-0 flex-col")}
+                                     >
+-                                      <Show when={titlebarItems.ids().length > 0}>
+-                                        <div data-slot="vertical-tabs-footer" class="flex w-full shrink-0 flex-col">
+-                                          <TitlebarItems items={titlebarItems} vertical />
++                                      <Show when={!windows()}>
++                                        <div
++                                          data-slot="sidebar-header"
++                                          data-has-action={actionInSidebarHeader() || linux() ? "" : undefined}
++                                          class="flex w-full shrink-0 items-center justify-between gap-2 px-1 pb-2.5 pt-0.5"
++                                          style={{
++                                            "min-height": macVerticalTabs()
++                                              ? `${macTrafficLightsTopClearance / zoom()}px`
++                                              : "38px",
++                                          }}
++                                          data-tauri-drag-region
++                                        >
++                                          <Show when={macTrafficLights()}>
++                                            <div
++                                              class="shrink-0"
++                                              style={{
++                                                width: `calc(${macVerticalTrafficLights(zoom()).width / zoom()}px - var(--sidebar-inset-start))`,
++                                              }}
++                                              aria-hidden="true"
++                                            />
++                                          </Show>
++                                          <Show when={linux()}>
++                                            <div class="-ms-0.5 shrink-0">
++                                              <WindowsAppMenu command={command} platform={platform} />
++                                            </div>
++                                          </Show>
++                                          <button
++                                            type="button"
++                                            data-slot="sidebar-brand"
++                                            onClick={toggleHome}
++                                            class="flex min-w-0 items-center gap-2 rounded-[8px] p-0.5 text-start transition-opacity hover:opacity-80 [app-region:no-drag]"
++                                            aria-label={language.t("home.title")}
++                                          >
++                                            <RedCodeMark />
++                                          </button>
++                                          <SidebarToggle handoff="out" />
+                                         </div>
+                                       </Show>
+-                                      <div data-slot="sidebar-workspace-card" class="flex items-center justify-between gap-2 rounded-[14px] border border-v2-border-border-muted px-2.5 py-2">
+-                                        <div class="flex min-w-0 items-center gap-2">
+-                                          <span
+-                                            aria-hidden="true"
+-                                            class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--redcode-brand-soft)] text-[10px] font-bold text-v2-text-text-accent"
++                                      <div class="flex w-full shrink-0 flex-col gap-0.5 pb-3 pt-0.5">
++                                        {newSessionButton()}
++                                        {automationsButton(true)}
++                                        {terminalButton()}
++                                        {pluginsButton()}
++                                        {projectsButton()}
++                                        {searchButton(true)}
++                                      </div>
++                                      <Show
++                                        when={isGroupedSidebarList()}
++                                        fallback={<div class="h-1 w-full shrink-0" aria-hidden="true" />}
++                                      >
++                                        <VerticalTabGroupsControls />
++                                      </Show>
++                                      <div class="flex min-h-0 flex-1 flex-col gap-1">
++                                        <Switch fallback={defaultVerticalTabStrip()}>
++                                          <Match when={prototype() && settings.appearance.navigation() === "list"}>
++                                            <RecentSessions
++                                              organize={{
++                                                viewAll: () => {
++                                                  if (layout.route().type !== "home") toggleHome()
++                                                },
++                                              }}
++                                              pinned={listPins}
++                                            />
++                                          </Match>
++                                          <Match when={prototype()}>{pinnedVerticalStrip()}</Match>
++                                          <Match when={settings.appearance.tabLayout() === "inbox"}>
++                                            <SidebarInbox />
++                                          </Match>
++                                          <Match when={settings.general.sidebarOrganize() === "customize"}>
++                                            <SidebarCustomized currentTab={currentTab()} onNewSession={openNewTab}>
++                                              {(grouped) => verticalTabStrip(undefined, undefined, grouped)}
++                                            </SidebarCustomized>
++                                          </Match>
++                                          <Match when={settings.general.sidebarOrganize() === "recent"}>
++                                            <RecentSessions />
++                                          </Match>
++                                        </Switch>
++                                      </div>
++                                      <div
++                                        data-slot="vertical-tabs-bottom"
++                                        class="mt-1 flex w-full shrink-0 flex-col gap-1 pt-2"
++                                      >
++                                        <Show when={titlebarItems.ids().length > 0}>
++                                          <div data-slot="vertical-tabs-footer" class="flex w-full shrink-0 flex-col">
++                                            <TitlebarItems items={titlebarItems} vertical />
++                                          </div>
++                                        </Show>
++                                        <div
++                                          data-slot="sidebar-workspace-card"
++                                          class="flex items-center justify-between gap-2 px-1 py-1"
++                                        >
++                                          <button
++                                            type="button"
++                                            class="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-1 py-1 text-start transition-colors hover:bg-[var(--dsw-sidebar-hover)]"
++                                            onClick={openSettingsCommand}
++                                            aria-label={language.t("sidebar.settings")}
+                                           >
+-                                            RC
+-                                          </span>
+-                                          <div class="min-w-0 flex flex-col">
+-                                            <span class="truncate text-[12.5px] font-semibold leading-4 text-v2-text-text-base">
+-                                              RedCode
++                                            <span
++                                              aria-hidden="true"
++                                              class="flex size-7 shrink-0 items-center justify-center rounded-full bg-v2-background-bg-inverse text-[10px] font-bold text-v2-text-text-inverse"
++                                            >
++                                              RC
+                                             </span>
+-                                            <span class="truncate text-[11px] leading-3.5 text-v2-text-text-faint">
+-                                              Workspace
++                                            <span class="truncate text-[13.5px] font-medium text-v2-text-text-base">
++                                              RedCode
+                                             </span>
+-                                          </div>
++                                          </button>
++                                          <button
++                                            type="button"
++                                            data-action="vertical-tabs-settings"
++                                            class="flex h-6 shrink-0 items-center rounded-full bg-[var(--dsw-sidebar-active)] px-2.5 text-[11px] font-medium text-v2-text-text-muted transition-colors hover:text-v2-text-text-base"
++                                            aria-label={language.t("sidebar.settings")}
++                                            onClick={openSettingsCommand}
++                                          >
++                                            {language.t("sidebar.settings")}
++                                          </button>
+                                         </div>
+-                                        <button
+-                                          type="button"
+-                                          data-action="vertical-tabs-settings"
+-                                          class="flex h-7 shrink-0 items-center gap-1 rounded-full border border-v2-border-border-muted bg-v2-background-bg-base px-2.5 text-[11.5px] font-medium text-v2-text-text-base transition-colors hover:bg-v2-background-bg-layer-02"
+-                                          aria-label={language.t("sidebar.settings")}
+-                                          onClick={openSettingsCommand}
+-                                        >
+-                                          <Icon name="settings-gear" size="small" />
+-                                          <span>{language.t("sidebar.settings")}</span>
+-                                        </button>
+                                       </div>
+-                                    </div>
+-                                  </Portal>
+-                                )}
+-                              </Show>
++                                    </Portal>
++                                  )}
++                                </Show>
++                              </>
+                             )}
+                           </Show>
+                         </Show>
+--- a/packages/app/src/shell/titlebar/titlebar.css
++++ b/packages/app/src/shell/titlebar/titlebar.css
+@@ -35,28 +35,30 @@
+ 
+ [data-slot="redcode-mobile-topbar"] {
+   width: 100%;
+-  min-height: 44px;
++  min-height: 48px;
++  background: var(--v2-background-bg-base);
+ }
+ 
+ [data-action="mobile-tabs-home"][data-state="pressed"] {
+-  background:
+-    linear-gradient(var(--v2-overlay-simple-overlay-pressed), var(--v2-overlay-simple-overlay-pressed)),
+-    var(--v2-background-bg-layer-02);
++  background: var(--dsw-sidebar-active);
+ }
+ 
+ /* Keep the strip mounted for tab shortcuts and session metadata while collapsed. */
+ [data-slot="mobile-tabs-drawer"] {
+   display: flex;
++  flex: 1;
+   min-height: 0;
+   flex-direction: column;
+-  gap: 8px;
+-  margin-block-start: 8px;
++  gap: 2px;
++  margin-block-start: 0;
+ }
+ 
+ [data-slot="mobile-tabs-drawer-list"] {
+   display: flex;
++  flex: 1;
+   min-height: 0;
+   flex-direction: column;
++  overflow-y: auto;
+ }
+ 
+ [data-slot="mobile-tabs-drawer"] [data-slot="vertical-tabs"] {
+--- a/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
++++ b/packages/app/src/shell/titlebar/recently-closed-tabs-menu.tsx
+@@ -112,13 +112,13 @@
+           type="button"
+           data-redcode-new-session
+           data-action="vertical-tabs-new-session"
+-          class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[13.5px] font-medium leading-5 text-v2-text-text-base transition-colors duration-150 hover:bg-[var(--dsw-sidebar-hover)]"
++          class="group flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-normal leading-5 text-v2-text-text-base transition-colors duration-150 hover:bg-[var(--dsw-sidebar-hover)]"
+           onClick={props.onNewTab}
+           aria-label={language.t("command.session.new")}
+         >
+-          <Icon name="edit" class="shrink-0 text-v2-text-text-accent" />
++          <Icon name="new-session" class="shrink-0 text-v2-icon-icon-base" />
+           <span class="min-w-0 truncate">{language.t("command.session.new")}</span>
+-          <div class="ms-auto hidden shrink-0 opacity-75 group-hover:block group-focus-visible:block" aria-hidden="true">
++          <div class="ms-auto hidden shrink-0 opacity-70 group-hover:block group-focus-visible:block" aria-hidden="true">
+             <Keybind keys={props.keybind ?? []} variant="neutral" dir="ltr" />
+           </div>
+         </Menu.Context.Trigger>
+--- a/packages/app/src/shell/titlebar/tab-nav.css
++++ b/packages/app/src/shell/titlebar/tab-nav.css
+@@ -580,25 +580,30 @@
+   outline-offset: -2px;
+ }
+ 
+-/* RedCode redesigned sidebar rows & crisp hierarchy */
++/* RedCode minimalist sidebar rows matching reference screenshots */
+ [data-slot="vertical-tabs-sidebar"] [data-titlebar-tab],
+-[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action] {
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab-action],
++[data-slot="mobile-tabs-drawer"] [data-titlebar-tab] {
+   --tab-base: transparent;
+ }
+ 
+-[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"] {
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"],
++[data-slot="mobile-tabs-drawer"] [data-titlebar-tab][data-orientation="vertical"] {
+   border-radius: 10px;
+-  min-height: 34px;
++  min-height: 36px;
+   transition: background-color 140ms ease, color 140ms ease;
+ }
+ 
+-[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"] {
++[data-slot="vertical-tabs-sidebar"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"],
++[data-slot="mobile-tabs-drawer"] [data-titlebar-tab][data-orientation="vertical"][data-state="pressed"] {
+   --tab-base: var(--dsw-sidebar-active, var(--v2-background-bg-layer-02));
+   --tab-overlay: transparent;
+-  box-shadow: inset 2.5px 0 0 var(--redcode-brand, #c82838);
++  box-shadow: none;
+ }
+ 
+ [data-slot="vertical-tabs-sidebar"]
++  [data-titlebar-tab][data-orientation="vertical"]:not([data-state="pressed"]):hover,
++[data-slot="mobile-tabs-drawer"]
+   [data-titlebar-tab][data-orientation="vertical"]:not([data-state="pressed"]):hover {
+   --tab-overlay: var(--dsw-sidebar-hover, var(--v2-overlay-simple-overlay-hover));
+ }
+--- a/packages/app/src/session/session-frame.tsx
++++ b/packages/app/src/session/session-frame.tsx
+@@ -16,12 +16,7 @@
+ 
+ export function SessionPanelFrame(props: ParentProps<{ raised?: boolean }>) {
+   return (
+-    <div
+-      class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] bg-v2-background-bg-base"
+-      classList={{
+-        "shadow-[var(--v2-elevation-raised)]": props.raised,
+-      }}
+-    >
++    <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none bg-v2-background-bg-base">
+       {props.children}
+     </div>
+   )
+--- a/packages/app/src/session/composer/session-composer-region.tsx
++++ b/packages/app/src/session/composer/session-composer-region.tsx
+@@ -45,13 +45,17 @@
+       ref={controller.setDockRef}
+       data-component="session-composer-dock"
+       data-focus-scope
+-      class="w-full shrink-0 flex flex-col justify-center items-center pb-3 pointer-events-none"
++      class="relative w-full shrink-0 flex flex-col justify-center items-center pt-5 pb-3 pointer-events-none"
++      style={{
++        background:
++          "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--v2-background-bg-base) 88%, transparent) 30%, var(--v2-background-bg-base) 56%)",
++      }}
+     >
+       {/* Only the docks and composer take the pointer; the gaps beside them belong to the timeline underneath. */}
+       <div
+         classList={{
+-          "w-full px-3 *:pointer-events-auto": true,
+-          "md:max-w-session md:mx-auto": controller.centered(),
++          "w-full px-3 sm:px-4 *:pointer-events-auto": true,
++          "md:max-w-[820px] md:mx-auto": controller.centered(),
+         }}
+       >
+         <div class="relative z-[70] flex flex-col">
+--- a/packages/app/src/composer/editor/editor.tsx
++++ b/packages/app/src/composer/editor/editor.tsx
+@@ -253,12 +253,49 @@
+           onSelect={(item) => props.controller.dispatch({ type: "popover.select", item })}
+         />
+       </Show>
++      <Show when={mode() === "normal" && !view.draftOnly}>
++        <div class="relative z-0 mx-3 -mb-3.5 flex items-center">
++          <Menu gutter={8} modal={false} placement="top-start">
++            <Menu.Trigger
++              as="button"
++              type="button"
++              data-slot="redcode-composer-plugins-shelf"
++              data-action="composer-attach"
++              class="inline-flex h-10 w-full items-start gap-1.5 px-3.5 pt-2 text-[13px] font-normal leading-4 focus-visible:-outline-offset-2"
++              aria-label="Plugins"
++            >
++              <Icon name="mcp" size="small" class="shrink-0 opacity-80" />
++              <span>Plugins</span>
++            </Menu.Trigger>
++            <Menu.Portal>
++              <Menu.Content
++                class="rounded-[16px] p-1.5 [&_[data-slot=menu-v2-item-shortcut]]:w-6 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
++                style={{ "min-width": "204px" }}
++              >
++                <Menu.Item onSelect={props.controller.attach} shortcut={props.attachShortcut ?? "Mod+U"}>
++                  {i18n.t("ui.promptInput.attachments")}
++                </Menu.Item>
++                <Menu.Separator />
++                <Menu.Item onSelect={props.controller.openCommands} shortcut="/">
++                  {i18n.t("ui.promptInput.commands")}
++                </Menu.Item>
++                <Menu.Item onSelect={props.controller.openContext} shortcut="@">
++                  {i18n.t("ui.promptInput.context")}
++                </Menu.Item>
++                <Menu.Item onSelect={props.controller.openShell} shortcut="!">
++                  {i18n.t("ui.promptInput.shell")}
++                </Menu.Item>
++              </Menu.Content>
++            </Menu.Portal>
++          </Menu>
++        </div>
++      </Show>
+       <form
+         ref={composer}
+         data-component="composer"
+         data-dock-border-underlay={props.borderUnderlay ? "true" : undefined}
+         data-mode={mode()}
+-        class="group/composer redcode-composer-shell relative w-full overflow-clip rounded-[24px] border border-v2-border-border-base bg-v2-background-bg-base transition-[border-color,box-shadow,background-color] duration-200"
++        class="group/composer redcode-composer-shell relative z-10 w-full overflow-clip rounded-[24px] border border-v2-border-border-muted bg-v2-background-bg-base transition-[border-color,box-shadow,background-color] duration-200"
+         style={{ height: historyHeight() === undefined ? undefined : `${historyHeight()}px` }}
+         classList={{
+           "flex flex-col": historyHeight() !== undefined,
+@@ -295,7 +332,7 @@
+         >
+           <Show when={mode() === "shell"}>
+             <div data-slot="composer-mode-banner" class="flex items-center justify-between gap-2 px-4 pt-3 pb-0.5">
+-              <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--redcode-brand-soft)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.02em] text-v2-text-text-accent">
++              <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--dsw-sidebar-active)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.02em] text-v2-text-text-base">
+                 <Icon name="outline-console" size="small" />
+                 SHELL
+               </span>
+@@ -470,14 +507,14 @@
+             <Show when={!props.controller.value()}>
+               <div
+                 dir={mode() === "normal" ? "auto" : "ltr"}
+-                class="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-5 pt-4 text-[15.5px] font-[440] leading-[1.55] text-v2-text-text-faint"
++                class="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-5 pt-4 text-[15px] font-normal leading-[1.55] text-v2-text-text-faint"
+                 classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell" }}
+                 style={{ "unicode-bidi": mode() === "normal" ? "plaintext" : undefined, "text-align": "start" }}
+               >
+                 {view.placeholder?.() ??
+                   (mode() === "shell"
+                     ? i18n.t("ui.promptInput.placeholder.shell")
+-                    : i18n.t("ui.promptInput.placeholder.normal", { slash: "/", at: "@" }))}
++                    : "Send a Message")}
+               </div>
+             </Show>
+           </div>
+@@ -485,7 +522,7 @@
+ 
+         <div
+           data-slot="composer-toolbar"
+-          class="flex min-h-[48px] shrink-0 items-center gap-1.5 px-3 pb-2.5 pt-1"
++          class="flex min-h-[46px] shrink-0 items-center gap-1.5 px-3 pb-2.5 pt-1"
+           classList={{ hidden: touch() && mode() === "shell" }}
+         >
+           <Show when={!touch()}>
+@@ -509,26 +546,12 @@
+                   data-action="composer-attach-quick"
+                   disabled={view.draftOnly || mode() === "shell"}
+                   aria-label={i18n.t("ui.promptInput.attachments")}
+-                  class="flex size-8 shrink-0 items-center justify-center rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 text-v2-icon-icon-muted transition-colors hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base disabled:opacity-40"
++                  class="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-v2-border-border-base bg-v2-background-bg-base text-v2-icon-icon-base transition-colors hover:bg-[var(--dsw-sidebar-hover)] disabled:opacity-40"
+                   onClick={props.controller.attach}
+                 >
+                   <Icon name="plus" size="small" />
+                 </button>
+               </Tooltip>
+-              <ComposerEditorAddMenu
+-                disabled={view.draftOnly || mode() === "shell"}
+-                title={i18n.t("ui.promptInput.add")}
+-                keybind={props.attachKeybind ?? ["Mod", "U"]}
+-                attachLabel={i18n.t("ui.promptInput.attachments")}
+-                attachShortcut={props.attachShortcut ?? "Mod+U"}
+-                commandsLabel={i18n.t("ui.promptInput.commands")}
+-                contextLabel={i18n.t("ui.promptInput.context")}
+-                shellLabel={i18n.t("ui.promptInput.shell")}
+-                onAttach={props.controller.attach}
+-                onCommands={props.controller.openCommands}
+-                onContext={props.controller.openContext}
+-                onShell={props.controller.openShell}
+-              />
+             </div>
+           </Show>
+           <div
+@@ -1049,71 +1072,6 @@
+   )
+ }
+ 
+-function ComposerEditorAddMenu(props: {
+-  disabled?: boolean
+-  title: string
+-  keybind?: string[]
+-  attachLabel: string
+-  attachShortcut?: string
+-  commandsLabel: string
+-  contextLabel: string
+-  shellLabel: string
+-  onAttach: () => void
+-  onCommands: () => void
+-  onContext: () => void
+-  onShell: () => void
+-}) {
+-  const focus = pointerFocusReturn()
+-
+-  return (
+-    <Tooltip
+-      placement="top"
+-      value={
+-        <>
+-          {props.title}
+-          <Keybind keys={props.keybind ?? []} variant="neutral" />
+-        </>
+-      }
+-    >
+-      <Menu gutter={8} modal={false} placement="top-start">
+-        <Menu.Trigger
+-          {...focus.trigger}
+-          as="button"
+-          data-action="composer-attach"
+-          type="button"
+-          disabled={props.disabled}
+-          aria-label={props.title}
+-          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-v2-border-border-muted bg-v2-background-bg-layer-01 px-3 text-[12.5px] font-medium text-v2-text-text-muted transition-colors hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base disabled:opacity-40"
+-        >
+-          <Icon name="outline-sliders" size="small" />
+-          <span>Tools</span>
+-        </Menu.Trigger>
+-        <Menu.Portal>
+-          <Menu.Content
+-            onCloseAutoFocus={focus.onCloseAutoFocus}
+-            class="rounded-[16px] p-1.5 [&_[data-slot=menu-v2-item-shortcut]]:w-6 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
+-            style={{ "min-width": "204px" }}
+-          >
+-            <Menu.Item onSelect={props.onAttach} shortcut={props.attachShortcut}>
+-              {props.attachLabel}
+-            </Menu.Item>
+-            <Menu.Separator />
+-            <Menu.Item onSelect={props.onCommands} shortcut="/">
+-              {props.commandsLabel}
+-            </Menu.Item>
+-            <Menu.Item onSelect={props.onContext} shortcut="@">
+-              {props.contextLabel}
+-            </Menu.Item>
+-            <Menu.Item onSelect={props.onShell} shortcut="!">
+-              {props.shellLabel}
+-            </Menu.Item>
+-          </Menu.Content>
+-        </Menu.Portal>
+-      </Menu>
+-    </Tooltip>
+-  )
+-}
+-
+ /**
+  * A menu returns focus to its trigger when it closes. Closing with Escape counts as keyboard use, so Chromium would
+  * ring a trigger the pointer opened; restore focus without the ring and keep it for keyboard opens.
+@@ -1486,7 +1444,7 @@
+                 data-suggestion-id={item().id}
+                 data-active={active(item().id) ? "" : undefined}
+                 class="flex min-h-[34px] w-full shrink-0 items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-start transition-colors"
+-                classList={{ "bg-[var(--redcode-brand-soft)] text-v2-text-text-base": active(item().id) }}
++                classList={{ "bg-[var(--dsw-sidebar-active)] text-v2-text-text-base": active(item().id) }}
+                 onPointerMove={(event) => {
+                   if (event.movementX || event.movementY) props.onActiveChange(item())
+                 }}
+--- a/packages/app/src/composer/editor/editor.css
++++ b/packages/app/src/composer/editor/editor.css
+@@ -91,11 +91,9 @@
+   [data-component="composer-suggestions"]:has(~ [data-component="composer"][data-dock-border-underlay="true"]),
+ [data-color-scheme="dark"] [data-component="session-composer-dock"] [data-component="composer-suggestions"],
+ [data-color-scheme="dark"] [data-component="new-session"] [data-component="composer-suggestions"] {
+-  background: #1d2026;
+-  border-color: rgba(255, 255, 255, 0.11);
+-  box-shadow:
+-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+-    0 14px 36px rgba(0, 0, 0, 0.42);
++  background: #1c1c1c;
++  border-color: rgba(255, 255, 255, 0.09);
++  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.42);
+ }
+ 
+ [data-moving][data-dock-border-underlay]
+@@ -104,91 +102,94 @@
+   box-shadow: none !important;
+ }
+ 
+-/* RedCode 2027 floating studio composer card, pill controls & touch bar */
++/* RedCode minimalist floating composer card & stacked Plugins shelf matching reference screenshots */
++[data-slot="redcode-composer-plugins-shelf"] {
++  background: var(--redcode-shelf-bg, #f3f3f3);
++  border: 1px solid var(--v2-border-border-muted);
++  border-bottom: none;
++  border-radius: 18px 18px 0 0;
++  color: var(--v2-text-text-muted);
++  transition: background-color 140ms ease, color 140ms ease;
++}
++
++[data-slot="redcode-composer-plugins-shelf"]:hover {
++  background: var(--v2-background-bg-layer-02);
++  color: var(--v2-text-text-base);
++}
++
+ [data-component="composer"] {
+-  box-shadow: var(--redcode-composer-shadow, var(--v2-elevation-raised));
++  background: var(--v2-background-bg-base);
++  border-color: var(--v2-border-border-muted);
++  box-shadow: var(--redcode-composer-shadow, 0 2px 16px rgba(0, 0, 0, 0.045));
+ }
+ 
+ [data-component="composer"][data-mode="shell"] {
+-  border-color: color-mix(in srgb, var(--redcode-brand, #c82838) 38%, var(--v2-border-border-base));
++  border-color: var(--v2-border-border-strong);
+ }
+ 
+ [data-component="composer"]:focus-within {
+-  border-color: color-mix(in srgb, var(--redcode-brand, var(--v2-text-text-accent)) 52%, var(--v2-border-border-base));
+-  box-shadow:
+-    0 0 0 4px var(--redcode-brand-soft, rgba(200, 40, 56, 0.08)),
+-    0 18px 42px rgba(15, 23, 42, 0.09);
++  border-color: var(--v2-border-border-base);
++  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.065), 0 1px 3px rgba(0, 0, 0, 0.04);
+ }
+ 
+ [data-color-scheme="dark"] [data-component="composer"]:focus-within {
+-  box-shadow:
+-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+-    0 0 0 4px var(--redcode-brand-soft, rgba(255, 70, 85, 0.14)),
+-    0 18px 46px rgba(0, 0, 0, 0.5);
++  border-color: rgba(255, 255, 255, 0.16);
++  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+ }
+ 
++/* Inline borderless secondary controls matching reference screenshot */
+ [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
+   border-radius: 9999px;
+-  height: 32px;
+-  padding-inline: 12px;
+-  background: var(--v2-background-bg-layer-01);
+-  border: 1px solid var(--v2-border-border-muted);
+-  font-size: 12.5px;
+-  font-weight: 500;
+-  transition:
+-    background-color 150ms ease,
+-    border-color 150ms ease,
+-    color 150ms ease;
++  height: 30px;
++  padding-inline: 8px;
++  background: transparent;
++  border: none;
++  font-size: 13px;
++  font-weight: 450;
++  color: var(--v2-text-text-muted);
++  transition: background-color 140ms ease, color 140ms ease;
+ }
+ 
+ [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"]:hover {
+-  background: var(--v2-background-bg-layer-02);
+-  border-color: var(--v2-border-border-strong);
++  background: var(--dsw-sidebar-hover);
++  color: var(--v2-text-text-base);
+ }
+ 
+-[data-color-scheme="dark"] [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"],
+-[data-color-scheme="dark"] [data-component="composer"] [data-action="composer-attach"],
+-[data-color-scheme="dark"] [data-component="composer"] [data-action="composer-attach-quick"] {
+-  background: #252932;
+-  border-color: rgba(255, 255, 255, 0.09);
+-}
+-
+-[data-component="composer"] [data-action="composer-attach"] {
++[data-component="composer"] [data-action="composer-attach"],
++[data-component="composer"] [data-action="composer-attach-quick"] {
+   border-radius: 9999px;
+ }
+ 
+-/* Primary circular send/stop button (crisp white glyph on RedCode crimson) */
++/* Primary circular monochrome send/stop button matching Screenshots 1 & 3 */
+ :is([data-component="composer"], [data-slot="composer-touch-bar"]) [data-action="composer-submit"][data-variant="submit"] {
+-  background: linear-gradient(180deg, var(--redcode-brand-hover, #e03244) 0%, var(--redcode-brand, #c82838) 100%) !important;
+-  color: #ffffff !important;
+-  box-shadow: 0 4px 14px rgba(200, 40, 56, 0.28) !important;
++  background: var(--v2-background-bg-inverse) !important;
++  color: var(--v2-text-text-inverse) !important;
++  box-shadow: none !important;
+   transition:
+     transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+-    filter 140ms ease,
+     opacity 140ms ease,
+-    box-shadow 140ms ease;
++    background-color 140ms ease;
+ }
+ 
+ :is([data-component="composer"], [data-slot="composer-touch-bar"])
+   [data-action="composer-submit"][data-variant="submit"]:hover:not(:disabled) {
+-  filter: brightness(1.06);
+-  box-shadow: 0 6px 18px rgba(200, 40, 56, 0.36) !important;
++  opacity: 0.86;
+ }
+ 
+ :is([data-component="composer"], [data-slot="composer-touch-bar"])
+   [data-action="composer-submit"][data-variant="submit"]:disabled {
+-  background: var(--v2-background-bg-layer-03) !important;
++  background: var(--v2-background-bg-layer-02) !important;
+   color: var(--v2-text-text-faint) !important;
+   box-shadow: none !important;
+-  opacity: 0.9;
++  opacity: 1;
+ }
+ 
+ [data-color-scheme="dark"] [data-slot="composer-touch-bar"] {
+-  background: rgba(23, 25, 29, 0.92);
++  background: rgba(20, 20, 20, 0.94);
+ }
+ 
+ [data-color-scheme="dark"] [data-slot="composer-touch-bar"] button:not([data-action="composer-submit"]) {
+-  background: #232730;
++  background: #242424;
+   border-color: rgba(255, 255, 255, 0.09);
+ }
+ 
+@@ -204,8 +205,8 @@
+   }
+ 
+   [data-component="composer"] [data-slot="composer-controls"] [data-component="button-v2"] {
+-    height: 32px;
+-    padding-inline: 11px;
++    height: 30px;
++    padding-inline: 7px;
+   }
+ }
+ 
+--- a/packages/app/src/new-session/view.tsx
++++ b/packages/app/src/new-session/view.tsx
+@@ -99,11 +99,11 @@
+   }
+ 
+   return (
+-    <div class="@container relative flex flex-col min-h-0 h-full flex-1">
++    <div class="@container relative flex flex-col min-h-0 h-full flex-1 bg-v2-background-bg-base">
+       <div
+         data-component="new-session"
+         data-focus-scope
+-        class="relative isolate flex-1 min-h-0 overflow-hidden rounded-none md:rounded-[16px] md:border md:border-v2-border-border-muted bg-v2-background-bg-base md:shadow-[var(--redcode-canvas-shadow,var(--v2-elevation-raised))]"
++        class="relative isolate flex-1 min-h-0 overflow-hidden bg-v2-background-bg-base"
+       >
+         <ComposerDropzone
+           active={props.composer.state.drag === "active"}
+@@ -111,43 +111,20 @@
+         />
+         <div class="relative z-10 flex h-full min-h-0 flex-col overflow-y-auto px-3 sm:px-6 md:px-10">
+           <div class={`mx-auto flex flex-1 min-h-0 w-full flex-col ${NEW_SESSION_CONTENT_WIDTH}`}>
+-            <div class="flex flex-1 flex-col items-center justify-center pt-8 pb-5 md:flex-none md:mt-auto md:pt-0 md:pb-7">
+-              <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-3 text-center select-none">
++            <div class="flex flex-1 flex-col items-center justify-center pt-10 pb-6 md:flex-none md:mt-auto md:pt-0 md:pb-8">
++              <div data-slot="redcode-welcome-hero" class="flex flex-col items-center gap-3.5 text-center select-none">
+                 <div
+                   aria-hidden="true"
+-                  class="flex size-11 items-center justify-center rounded-[14px] bg-gradient-to-b from-[var(--redcode-brand-hover,#e03244)] to-[var(--redcode-brand,#c82838)] text-[14px] font-bold tracking-[-0.03em] text-white shadow-[0_8px_22px_rgba(200,40,56,0.28)]"
++                  class="flex size-10 items-center justify-center rounded-[11px] bg-v2-background-bg-inverse text-[15px] font-bold tracking-[-0.04em] text-v2-text-text-inverse"
+                 >
+-                  RC
+-                </div>
+-                <div class="flex flex-col items-center gap-1.5">
+-                  <h1 class="text-[27px] sm:text-[34px] md:text-[38px] font-semibold tracking-[-0.04em] leading-[1.12] text-v2-text-text-base">
+-                    What are we <span class="text-v2-text-text-accent">building</span> today?
+-                  </h1>
+-                  <p class="max-w-[460px] text-[13.5px] sm:text-[14.5px] leading-5 text-v2-text-text-muted">
+-                    Research, plan architecture, ship code, and verify every change in one studio.
+-                  </p>
++                  R
+                 </div>
++                <h1 class="text-[24px] sm:text-[28px] font-medium tracking-[-0.025em] leading-[1.2] text-v2-text-text-base">
++                  How can I help you today?
++                </h1>
+               </div>
+             </div>
+-            <div class="mt-auto flex flex-col gap-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] md:mt-0 md:mb-auto md:pb-6">
+-              <div
+-                data-slot="redcode-quick-actions"
+-                class="order-first flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar md:order-last md:mt-2 md:flex-wrap md:justify-center md:overflow-visible md:pb-0"
+-              >
+-                <For each={QUICK_ACTIONS}>
+-                  {(action) => (
+-                    <button
+-                      type="button"
+-                      data-action={`quick-action-${action.id}`}
+-                      class="redcode-quick-action inline-flex shrink-0 items-center gap-2 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-3.5 text-[13px] font-medium text-v2-text-text-muted transition-all duration-150 hover:border-v2-border-border-strong hover:bg-v2-background-bg-layer-01 hover:text-v2-text-text-base active:scale-[0.98]"
+-                      onClick={() => applyQuickAction(action.prompt)}
+-                    >
+-                      <Icon name={action.icon} size="small" class="shrink-0 text-v2-icon-icon-muted" />
+-                      <span class="whitespace-nowrap">{action.label}</span>
+-                    </button>
+-                  )}
+-                </For>
+-              </div>
++            <div class="mt-auto flex flex-col gap-3 pb-[max(16px,env(safe-area-inset-bottom,0px))] md:mt-0 md:mb-auto md:pb-6">
+               <div data-slot="new-session-composer" class="flex flex-col gap-1.5">
+                 <div class="relative z-10">
+                   <Composer model={props.composer} />
+@@ -165,15 +142,27 @@
+                   )}
+                 </Show>
+               </div>
++              <div
++                data-slot="redcode-quick-actions"
++                class="flex flex-wrap items-center justify-center gap-2 pt-1"
++              >
++                <For each={QUICK_ACTIONS}>
++                  {(action) => (
++                    <button
++                      type="button"
++                      data-action={`quick-action-${action.id}`}
++                      class="redcode-quick-action inline-flex shrink-0 items-center gap-1.5 rounded-full border border-v2-border-border-muted bg-v2-background-bg-base px-3.5 text-[13px] font-normal text-v2-text-text-muted transition-colors hover:border-v2-border-border-base hover:bg-[var(--dsw-sidebar-hover)] hover:text-v2-text-text-base"
++                      onClick={() => applyQuickAction(action.prompt)}
++                    >
++                      <Icon name={action.icon} size="small" class="shrink-0 text-v2-icon-icon-muted" />
++                      <span class="whitespace-nowrap">{action.label}</span>
++                    </button>
++                  )}
++                </For>
++              </div>
+               <Show when={props.project.empty()}>
+                 <PromptProjectAddButton controller={props.project} />
+               </Show>
+-              <p
+-                data-slot="redcode-composer-hints"
+-                class="hidden md:block pt-1 text-center text-[11.5px] tracking-[-0.01em] text-v2-text-text-faint select-none"
+-              >
+-                Enter to send · Shift+Enter newline · / commands · @ context · ! shell
+-              </p>
+             </div>
+           </div>
+         </div>
+--- a/packages/app/src/index.css
++++ b/packages/app/src/index.css
+@@ -595,33 +595,34 @@
+     animation: none;
+   }
+ 
++  /* Inline borderless model selector matching reference screenshots */
+   [data-component="composer"] [data-action="composer-model"] {
+     border-radius: 9999px;
+-    height: 32px;
+-    padding-inline: 12px;
+-    background: var(--v2-background-bg-layer-01);
+-    border: 1px solid var(--v2-border-border-muted);
+-    font-size: 12.5px;
++    height: 30px;
++    padding-inline: 8px;
++    background: transparent;
++    border: none;
++    font-size: 13px;
+     font-weight: 500;
+-    transition: background-color 150ms ease, border-color 150ms ease;
++    color: var(--v2-text-text-base);
++    transition: background-color 140ms ease, color 140ms ease;
+   }
+ 
+   [data-component="composer"] [data-action="composer-model"]:hover {
+-    background: var(--v2-background-bg-layer-02);
+-    border-color: var(--v2-border-border-strong);
++    background: var(--dsw-sidebar-hover);
+   }
+ 
+   [data-color-scheme="dark"] [data-component="composer"] [data-action="composer-model"] {
+-    background: #252932;
+-    border-color: rgba(255, 255, 255, 0.09);
++    background: transparent;
++    border: none;
+   }
+ 
+-  /* RedCode Web UI v2.6.1 redesign: responsive frame, quick-action chips & bottom workspace card */
+   html,
+   body,
+   #root {
+     max-width: 100%;
+     overflow-x: clip;
++    background: var(--v2-background-bg-base);
+   }
+ 
+   [data-slot="redcode-main-frame"] > div {
+@@ -630,42 +631,29 @@
+   }
+ 
+   .redcode-quick-action {
+-    min-height: 38px;
+-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+-  }
+-
+-  .redcode-quick-action:hover {
+-    transform: translateY(-1px);
+-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
++    min-height: 34px;
++    box-shadow: none;
+   }
+ 
+   [data-color-scheme="dark"] .redcode-quick-action {
+-    background: #1b1e24;
+-    border-color: rgba(255, 255, 255, 0.09);
++    background: transparent;
++    border-color: rgba(255, 255, 255, 0.1);
+     box-shadow: none;
+   }
+ 
+   [data-color-scheme="dark"] .redcode-quick-action:hover {
+-    background: #232730;
++    background: rgba(255, 255, 255, 0.06);
+     border-color: rgba(255, 255, 255, 0.16);
+   }
+ 
+   [data-slot="sidebar-workspace-card"] {
+-    background: linear-gradient(
+-      135deg,
+-      var(--redcode-brand-soft, rgba(200, 40, 56, 0.06)) 0%,
+-      var(--v2-background-bg-layer-01) 100%
+-    );
+-  }
+-
+-  [data-color-scheme="dark"] [data-slot="sidebar-workspace-card"] {
+-    background: var(--v2-background-bg-layer-01);
++    background: transparent;
+   }
+ 
+   @media (max-width: 767px) {
+     .redcode-quick-action {
+-      min-height: 44px;
+-      padding-inline: 14px;
++      min-height: 36px;
++      padding-inline: 12px;
+     }
+ 
+     [data-component="session-composer-dock"] {
+@@ -673,7 +661,7 @@
+     }
+ 
+     [data-component="composer"] [data-action="composer-model"] {
+-      min-height: 34px;
++      min-height: 32px;
+     }
+   }
+ }
+--- a/packages/session-ui/src/components/message-part.css
++++ b/packages/session-ui/src/components/message-part.css
+@@ -165,10 +165,12 @@
+     word-break: break-word;
+     overflow: hidden;
+     unicode-bidi: plaintext;
+-    background: var(--dsw-user-bubble, var(--v2-background-bg-layer-02));
+-    border: 1px solid color-mix(in srgb, var(--redcode-brand, #c82838) 12%, var(--v2-border-border-muted));
+-    padding: 11px 16px;
++    background: var(--dsw-user-bubble, #f3f3f3);
++    border: none;
++    padding: 10px 16px;
+     border-radius: 20px;
++    font-size: 15px;
++    line-height: 1.5;
+     /* Where two bubbles of a run meet, their trailing corners tighten to 6px. */
+     border-start-end-radius: calc(20px - 14px * var(--user-run-top, 0));
+     border-end-end-radius: calc(20px - 14px * var(--user-run-bottom, 0));
+--- a/packages/session-ui/src/components/session-turn.css
++++ b/packages/session-ui/src/components/session-turn.css
+@@ -51,25 +51,25 @@
+   [data-slot="session-turn-thinking"] {
+     display: inline-flex;
+     align-items: center;
+-    gap: 8px;
++    gap: 6px;
+     width: fit-content;
+     max-width: 100%;
+     min-width: 0;
+-    padding: 6px 12px;
+-    border-radius: 9999px;
+-    border: 1px solid var(--v2-border-border-muted);
+-    background: var(--v2-background-bg-layer-01);
++    padding: 2px 0;
++    border-radius: 6px;
++    border: none;
++    background: transparent;
+     color: var(--v2-text-text-muted);
+     font-family: var(--font-family-sans);
+-    font-size: 13px;
+-    font-weight: var(--font-weight-medium);
+-    line-height: 18px;
+-    min-height: 30px;
++    font-size: 13.5px;
++    font-weight: var(--font-weight-regular);
++    line-height: 20px;
++    min-height: 26px;
+     animation: redcode-turn-fade-in 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+ 
+     [data-component="spinner"] {
+-      width: 16px;
+-      height: 16px;
++      width: 14px;
++      height: 14px;
+     }
+   }
+ 
+--- a/packages/session-ui/src/components/markdown.css
++++ b/packages/session-ui/src/components/markdown.css
+@@ -66,8 +66,8 @@
+   overflow-wrap: break-word;
+   color: var(--v2-text-text-base);
+   font-family: var(--font-family-sans);
+-  font-size: var(--font-size-base); /* 14px */
+-  line-height: 160%;
++  font-size: 15px;
++  line-height: 165%;
+   /* Shells such as the app's turn off selection for chrome; Markdown is content, so it stays selectable. */
+   -webkit-user-select: text;
+   user-select: text;
