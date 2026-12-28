@@ -96,6 +96,7 @@ jobs:
           patch -p1 -d src < patches/redcode-branding-proprietary-v260.patch
           patch -p1 -d src < patches/redcode-webui-redesign-v261.patch
           patch -p1 -d src < patches/redcode-modern-composer-v262.patch
+          patch -p1 -d src < patches/redcode-zai-webui-v263.patch
           python3 scripts/rebrand_redcode.py src
           grep -qi "Roshan Hacker" src/packages/core/src/session/runner/prompt/system.txt
           grep -qi "Roshan Hacker" src/packages/core/src/plugin/system-prompt/gpt.txt
